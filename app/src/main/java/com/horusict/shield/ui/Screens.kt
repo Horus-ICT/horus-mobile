@@ -864,7 +864,8 @@ fun AboutScreen() {
             HCard(Modifier.fillMaxWidth()) {
                 Text(L.t("تحديث التطبيق", "تحديث التطبيق", "App updates"), color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(L.t("نسختك الحالية: ", "النسخة اللي عندك: ", "Installed version: ") + BuildConfig.VERSION_NAME, color = C.Text2, fontSize = 13.sp)
-                Secondary(if (App.updateBusy && App.updateProgress < 0) L.t("جارٍ البحث...", "بيدوّر...", "Checking...") else L.t("ابحث عن تحديث", "دوّر على تحديث", "Check for updates"), { App.checkUpdate() }, Modifier.fillMaxWidth(), enabled = !App.updateBusy)
+                if (!BuildConfig.SELF_UPDATE) Text(L.t("تصلك التحديثات من Google Play.", "التحديثات بتوصلك من Google Play.", "Updates come through Google Play."), color = C.Text2, fontSize = 13.sp)
+                else Secondary(if (App.updateBusy && App.updateProgress < 0) L.t("جارٍ البحث...", "بيدوّر...", "Checking...") else L.t("ابحث عن تحديث", "دوّر على تحديث", "Check for updates"), { App.checkUpdate() }, Modifier.fillMaxWidth(), enabled = !App.updateBusy)
                 if (App.updateMsg.isNotEmpty() && App.update == null) Text(App.updateMsg, color = C.GoldLight, fontSize = 13.sp)
             }
             UpdateBanner()

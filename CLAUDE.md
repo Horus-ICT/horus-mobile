@@ -1,0 +1,71 @@
+# Horus Shield (Android) — working rules
+
+## What this is
+Android security app by Horus ICT. Package `com.horusict.shield`, Kotlin, minSdk 26,
+targetSdk/compileSdk 35. Scans the phone on the phone; read-only by design (fix buttons
+open system settings, the user decides). Arabic (MSA + Egyptian) and English.
+Target market: Egypt only, free, Google Play release planned.
+
+## Repos (all under github.com/medhatsaif010)
+- horus-mobile            this repo, the app (public)
+- horus-intel             signed threat pack the app downloads (public)
+- horus-mobile-releases   where CI publishes the APK users download
+- horusict-site           website + Horus Studio admin console (private, Cloudflare Pages)
+
+## Two builds (product flavours, dimension `dist`)
+- `direct`  the APK on GitHub releases (what users have today). Self-update and the optional
+            root tools. `BuildConfig.SELF_UPDATE = true`, `BuildConfig.ROOT_TOOLS = true`.
+- `play`    the Google Play bundle. No self-update, no `REQUEST_INSTALL_PACKAGES`, no
+            FileProvider, no root tools (su is never run). Both flags false.
+- Code that only the direct build may contain lives in `app/src/direct/` (`Updater.kt`, `Su.kt`,
+  and a manifest adding `REQUEST_INSTALL_PACKAGES` + the FileProvider). `app/src/play/` holds
+  stubs with the same API. Shared code gates UI on the BuildConfig flags.
+- `UpdateCheck`'s background worker exists in both builds: it also delivers Horus Studio alerts.
+- `tools/check-flavours.sh` (run in CI) fails if the play merged manifest gains the install
+  permission or the FileProvider, or if the direct one loses them.
+
+## Where to look
+- app/src/main/java/com/horusict/shield/   about 6,400 lines of Kotlin
+  - Collector.kt, Analyzer.kt, DeepScan.kt, AutoScan.kt   scan engine and scoring
+  - EgApps.kt, RepairCheck.kt                             Egyptian bank/wallet checks
+  - Intel.kt, IntelWork.kt                                threat pack: download, RSA-SHA256 verify
+  - UrlCheck.kt                                           link check (HEAD-only, local-target guard)
+  - UpdateCheck.kt                                        background update + Studio alert worker
+  - Trackers.kt                                           Bluetooth tracker radar
+  - ScamReports.kt, Studio.kt                             scam reporting, Studio integration
+  - RootScan.kt                                           root detection (both) + root tools (direct only, via Su)
+  - Actions.kt, History.kt, Model.kt, AppState.kt, MainActivity.kt
+  - ui/  AskHorus, Components, Guard (safety plan, WhatsApp step), Legal, Radar, Screens, Settings
+- app/src/direct/java/.../Updater.kt, Su.kt   direct-only (see above)
+- app/src/main/AndroidManifest.xml, app/src/direct/AndroidManifest.xml,
+  app/src/main/res/xml/network_security_config.xml
+- app/build.gradle.kts
+- .github/workflows/  build.yml (build, emulator test, sign, publish), guard.yml (hourly
+  health check), backup.yml, vault.yml, rekey.yml
+- tools/smoke.sh (emulator journey on API 34, runs the direct debug APK), tools/health.py,
+  tools/check-flavours.sh
+
+## Build
+- `gradle assembleDirectDebug` (what the emulator test runs), `bundlePlayDebug`,
+  `assembleDirectRelease` / `bundlePlayRelease` (need the official key; CI only).
+- CI renames the direct APKs to `app-debug.apk` / `app-release.apk`, so smoke and publish
+  steps are unchanged. The play AAB is uploaded as the `play-aab` CI artifact, never published.
+
+## Hard rules
+1. NEVER push to `main`. Every push to main is built, signed with the official key and
+   published to real users. Work on a branch and open a pull request; PRs get a debug
+   preview build and emulator screenshots in a `preview-pr-N` release.
+2. Never read, print, move or ask for the release keystore, the intel signing key, or any
+   GitHub Actions secret. Do not edit rekey.yml or vault.yml.
+3. Do not weaken: update checks (HTTPS + GitHub host + SHA-256 + same signer), intel
+   signature verification, the link-check local-target guard, or the CI signer-fingerprint
+   check. Release signer SHA-256:
+   3F:67:B5:BF:64:96:25:FC:2D:F6:84:BD:CD:B3:49:DE:E0:7F:33:2A:F8:14:C7:CC:1E:4F:DF:E2:DC:44:B0:42
+4. Privacy promise: nothing about the user leaves the phone. Any new network call needs a
+   line in the PR description saying what is sent, to whom, and why.
+5. No new permission without stating the Play policy that allows it.
+6. User-facing text: never claim "you are protected". Say "no signs found". Every new
+   string in English, Arabic (MSA) and Egyptian Arabic.
+7. Read a file fully before changing it. Run the build and tools/smoke.sh expectations
+   before opening a PR. Small PRs, one topic each, English titles.
+8. Anything that self-updates, installs packages or runs su belongs in `app/src/direct/` only.

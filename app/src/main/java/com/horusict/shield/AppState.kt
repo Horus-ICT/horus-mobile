@@ -246,7 +246,7 @@ object App {
     }
 
     fun checkUpdate(quiet: Boolean = false) {
-        if (updateBusy) return
+        if (!BuildConfig.SELF_UPDATE || updateBusy) return
         updateBusy = true
         if (!quiet) updateMsg = ""
         scope.launch {
@@ -264,7 +264,7 @@ object App {
     /** Download, verify and open Android's installer. Asks for the install permission first if needed. */
     fun installUpdate() {
         val info = update ?: return
-        if (updateBusy) return
+        if (!BuildConfig.SELF_UPDATE || updateBusy) return
         if (!Updater.canInstall(ctx)) { needInstallPermission = true; return }
         needInstallPermission = false
         updateBusy = true; updateProgress = 0; updateMsg = ""

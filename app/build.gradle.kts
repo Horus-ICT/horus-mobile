@@ -16,6 +16,24 @@ android {
         versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
     }
 
+    // Two ways to ship the same app:
+    //  direct  the APK on GitHub releases, as today: self-update and the optional root tools.
+    //  play    the Google Play build: Play delivers updates, so no Updater and no
+    //          REQUEST_INSTALL_PACKAGES, and no root tools (su is never run).
+    flavorDimensions += "dist"
+    productFlavors {
+        create("direct") {
+            dimension = "dist"
+            buildConfigField("boolean", "SELF_UPDATE", "true")
+            buildConfigField("boolean", "ROOT_TOOLS", "true")
+        }
+        create("play") {
+            dimension = "dist"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("boolean", "ROOT_TOOLS", "false")
+        }
+    }
+
     // Test-build signing only (debug builds for the emulator). The test keystore is public on purpose;
     // release builds are signed only with the official key below.
     signingConfigs {

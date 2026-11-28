@@ -11,7 +11,6 @@ import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.TimeUnit
 
 data class Conn(val uid: Int, val pkg: String, val remote: String, val port: Int, val proto: String)
 data class RootData(
@@ -27,27 +26,9 @@ data class RootData(
     val raw: String,
 )
 
-/** Runs commands through su (Magisk / KernelSU). Every call shows up in the root manager's log. */
-object Su {
-    fun run(script: String, timeoutMs: Long = 45_000): String? = try {
-        val p = ProcessBuilder("su").redirectErrorStream(true).start()
-        val out = StringBuilder()
-        val reader = Thread {
-            try { p.inputStream.bufferedReader().forEachLine { if (out.length < 4_000_000) out.append(it).append('\n') } } catch (e: Exception) { }
-        }
-        reader.start()
-        p.outputStream.bufferedWriter().use { it.write(script); it.write("\nexit\n") }
-        reader.join(timeoutMs)
-        if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroy()
-        out.toString()
-    } catch (e: Exception) { null }
-
-    /** Triggers the root manager's prompt the first time. */
-    fun granted(): Boolean = run("id", 20_000)?.contains("uid=0") == true
-}
-
 object RootScan {
-    fun enabled(): Boolean = Prefs.str("rootMode") == "1"
+    /** Root tools exist only in the direct-download build; the Play build never runs su. */
+    fun enabled(): Boolean = BuildConfig.ROOT_TOOLS && Prefs.str("rootMode") == "1"
 
     fun looksRooted(ctx: Context): Boolean {
         val paths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su", "/data/adb/magisk", "/data/adb/ksu")
