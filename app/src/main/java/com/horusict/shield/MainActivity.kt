@@ -208,7 +208,7 @@ class MainActivity : ComponentActivity() {
                 android.util.Log.i("HorusTest", "dump-done")
             }.start()
             if (i.getBooleanExtra("horus_testupdnotify", false)) UpdateCheck.post(this, UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "", "", ""))
-            if (i.getBooleanExtra("horus_fakeupdate", false)) App.update = UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "https://github.com/medhatsaif010/horus-mobile/releases/download/apk/HorusShield.apk", "0".repeat(64), "تجربة: شاشة التحديث")
+            if (i.getBooleanExtra("horus_fakeupdate", false)) App.update = UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/HorusShield.apk", "0".repeat(64), "تجربة: شاشة التحديث")
         }
         if (i != null && i.getBooleanExtra("horus_open_about", false)) {
             i.removeExtra("horus_open_about")
