@@ -183,7 +183,7 @@ jobs:
       - name: Publish APK and version.json
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          RELEASES_REPO: medhatsaif010/horus-mobile-releases
+          RELEASES_REPO: Horus-ICT/horus-mobile-releases
         run: |
           [ -n "$GH_TOKEN" ] || { echo "::error::RELEASES_TOKEN is missing"; exit 1; }
           cp app-release.apk HorusShield.apk

@@ -90,12 +90,12 @@ jobs:
           D=$(date -u +%Y-%m-%d)
           W=work/horus-$D; mkdir -p $W/repos $W/apk $W/config
           for r in horus-mobile horus-intel horusict-site; do
-            git clone -q --mirror "https://x-access-token:${GH_TOKEN}@github.com/medhatsaif010/$r" m/$r.git
+            git clone -q --mirror "https://x-access-token:${GH_TOKEN}@github.com/Horus-ICT/$r" m/$r.git
             git -C m/$r.git bundle create -q "$PWD/$W/repos/$r.bundle" --all
             git -C m/$r.git bundle verify -q "$PWD/$W/repos/$r.bundle"
             echo "$r $(git -C m/$r.git rev-parse HEAD)" >> $W/HEADS.txt
           done
-          base=https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk
+          base=https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk
           for f in HorusShield.apk version.json; do curl -sfL --retry 3 -o $W/apk/$f "$base/$f" || echo "::warning::$f not downloaded"; done
           git -C m/horus-mobile.git archive HEAD app/src/main/assets/studio app/src/main/assets/intel-snapshot.json | tar -x -C $W/config
           (cd $W && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
