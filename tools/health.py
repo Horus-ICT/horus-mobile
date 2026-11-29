@@ -8,10 +8,10 @@ Standard library only.
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone, date
 
-REPO = os.environ.get("GITHUB_REPOSITORY", "medhatsaif010/horus-mobile")
+REPO = os.environ.get("GITHUB_REPOSITORY", "Horus-ICT/horus-mobile")
 TOKEN = os.environ.get("GH_TOKEN", "")
 SITE = "https://horusict.com"
-REL = "https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk"
+REL = "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk"
 UA = "Mozilla/5.0 (HorusShield health check)"
 
 
@@ -173,10 +173,10 @@ if TOKEN:
     except Exception as e:
         add("backup", "warn", "Could not read the backup status", str(e)[:120])
 
-# 7. the threat-intel pack, rebuilt daily by medhatsaif010/horus-intel
+# 7. the threat-intel pack, rebuilt daily by Horus-ICT/horus-intel
 if TOKEN:
     try:
-        rel = api("/repos/medhatsaif010/horus-intel/releases/tags/intel")
+        rel = api("/repos/Horus-ICT/horus-intel/releases/tags/intel")
         pk = next((x for x in rel["assets"] if x["name"] == "horus-intel.json"), None)
         lg = next((x for x in rel["assets"] if x["name"] == "build.log"), None)
         if not pk:
