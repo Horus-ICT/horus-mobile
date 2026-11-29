@@ -97,7 +97,8 @@ object UrlCheck {
     /** Pages on these hosts are written by users, not by the company that owns the domain. */
     private val userContent = listOf("docs.google.com", "forms.google.com", "sites.google.com", "script.google.com", "storage.googleapis.com",
         "forms.office.com", "forms.microsoft.com", "1drv.ms", "notion.site", "linktr.ee", "bit.ly", "tinyurl.com", "wa.me", "t.me")
-    private val sharedHosts = listOf("github.com", "raw.githubusercontent.com", "githubusercontent.com", "drive.google.com", "docs.google.com", "googleusercontent.com", "dropbox.com", "dropboxusercontent.com", "discord.com", "discordapp.com", "mediafire.com", "onedrive.live.com", "1drv.ms", "mega.nz", "gitlab.com", "bitbucket.org", "pastebin.com", "archive.org", "t.me", "amazonaws.com", "blob.core.windows.net", "sharepoint.com")
+    private val sharedHosts = listOf("github.com", "raw.githubusercontent.com", "githubusercontent.com", "drive.google.com", "docs.google.com", "googleusercontent.com", "dropbox.com", "dropboxusercontent.com", "discord.com", "discordapp.com", "mediafire.com", "onedrive.live.com", "1drv.ms", "mega.nz", "gitlab.com", "bitbucket.org", "pastebin.com", "archive.org", "t.me", "amazonaws.com", "blob.core.windows.net", "sharepoint.com",
+        "cloudflare-ipfs.com", "infura-ipfs.io", "gateway.pinata.cloud", "nftstorage.link")
     /** Words phishing pages put in their own sub-domain or path on free hosting (login-wallet-verify.pages.dev). */
     private val lureWords = Regex("log-?in|sign-?in|verif|account|secure|wallet|ledger|metamask|trezor|coinbase|binance|kucoin|seed|recover|unlock|appeal|support|billing|payment|invoice|refund|confirm|update|auth|webmail|outlook|office|docusign|document|delivery|parcel|bank|crypto|dapp|airdrop|claim|reward|bonus|voice-?message", RegexOption.IGNORE_CASE)
     private val badTlds = setOf("zip", "mov", "top", "xyz", "tk", "ml", "ga", "cf", "gq", "click", "rest", "cam", "icu", "cfd", "sbs", "buzz", "quest", "monster", "cyou", "bond", "lol", "support", "live")
@@ -266,8 +267,11 @@ object UrlCheck {
             (hasForm && Regex("رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الكود المرسل|الرقم السري|one.?time password|verification code|\\botp\\b").containsMatchIn(text))
         val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(low)?.groupValues?.get(1) ?: ""
         val head = title + " " + text.take(20000)
-        // "Follow us on Facebook" in a footer is not a fake Facebook page: other brands count only in the title
-        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(if (br.money > 0) head else title) == true }
+        // "Follow us on Facebook" is a link or a footer, not a fake Facebook page: for brands other than banks and
+        // wallets, words inside links and footers do not count
+        val own = title + " " + low.replace(Regex("<script.*?</script>|<style.*?</style>|<a[\\s>].*?</a>|<footer.*?</footer>", RegexOption.DOT_MATCHES_ALL), " ")
+            .replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").take(20000)
+        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(if (br.money > 0) head else own) == true }
         return PageAsk(pw, card, code, b?.n, b?.ok ?: emptyList())
     }
 
@@ -344,7 +348,7 @@ object UrlCheck {
             // a platform's own address (bit.ly, pages.dev) is not phishing even when a list carries it; its users' pages are checked by name
             val platform = h.removePrefix("www.").let { a -> a in shorteners || a in sharedHosts || a in freeHosts || a in userContent || a in wellKnown }
             val famousApex = h.removePrefix("www.") == reg && (under(reg, wellKnown) || intel.popular?.has(reg) == true)
-            if (!isIp && !platform && !under(h, officialDomains) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
+            if (!isIp && !platform && (!under(h, officialDomains) || under(h, freeHosts) || under(h, sharedHosts)) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
                 sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
             if (isIp) intel.c2Ips[h]?.let { sig("bad", "العنوان $h مسجّل كخادم تحكم لبرمجية خبيثة ($it).", "العنوان $h متسجل كسيرفر تحكم لبرمجية خبيثة ($it).", "The address $h is listed as a malware command server ($it).") }
             if (intel.malwareUrls.isNotEmpty()) {
@@ -412,10 +416,11 @@ object UrlCheck {
             }
         }
 
-        val official = !fIp && under(fh, officialDomains)
         // pages anyone can publish on a famous domain (sites.google.com, Google Forms, Drive, GitHub Pages,
         // free hosting, short links) inherit nothing from that domain's fame
         val hosted = !fIp && (under(fh, freeHosts) || under(fh, sharedHosts) || under(fh, shorteners) || under(fh, userContent))
+        // a customer's site on a company's cloud (x.cloudapp.azure.com) is not the company's own site
+        val official = !fIp && !hosted && under(fh, officialDomains)
         val popular = !fIp && !hosted && (under(freg, wellKnown) || intel.popular?.has(freg) == true)
         var pageRead = false
         if (online && reach == "ok" && !fIp && !official) fetchPage(final)?.let { html ->
