@@ -121,6 +121,8 @@ class MainActivity : ComponentActivity() {
             if (i.getBooleanExtra("horus_testnotify", false)) AutoScan.notify(this, AutoScan.neutralTitle(), AutoScan.neutralBody())
             i.getStringExtra("horus_ask")?.let { com.horusict.shield.ui.Ask.open(Screen.TOOLS); com.horusict.shield.ui.Ask.ask(it) }
             i.getStringExtra("horus_asktopic")?.let { com.horusict.shield.ui.Ask.open(Screen.RESULT, it) }
+            // link-check benchmark: labelled links from outside sources (tools/link_eval.py), results to files/eval-out.tsv
+            if (i.getBooleanExtra("horus_linkeval", false)) Thread { LinkEval.run(this) }.start()
             if (i.getBooleanExtra("horus_selftest", false)) Thread { android.util.Log.i("HorusSelfTest", "signer=" + Updater.signerSelfTest(this) + " local192=" + UrlCheck.isLocalTarget("192.168.1.1") + " localhost=" + UrlCheck.isLocalTarget("localhost") + " public=" + UrlCheck.isLocalTarget("google.com")) }.start()
             // new features: write what they found to the log so the smoke test can assert on it
             if (i.getBooleanExtra("horus_repairsave", false)) Thread { RepairCheck.save(this, Collector.collect(this, false) { }); android.util.Log.i("HorusTest", "repair-saved") }.start()
