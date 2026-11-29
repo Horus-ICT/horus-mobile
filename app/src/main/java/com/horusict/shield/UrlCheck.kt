@@ -41,20 +41,21 @@ object UrlCheck {
         m(2, "Fawry", "fawry", "fawry.com", "myfawry.com", "fawrypay.com"),
         m(1, "valU", "(^|[.\\-])valu([.\\-]|$)", "valu.com.eg"),
         m(2, "البريد المصري / Egypt Post", "egypt-?post|egpost", "egyptpost.gov.eg", "egyptpost.org", "egyptpost.com.eg"),
-        m(2, "Meeza", "meeza", "meezadigital.com.eg", "ebc.com.eg"),
+        m(2, "Meeza", "meeza", "meezadigital.com.eg", "ebc.com.eg", "meeza.eg"),
         b("PayPal", "paypa[l1]", "paypal.com", "paypal.me"),
         b("Facebook", "facebook|faceb00k|fb-?login", "facebook.com", "fb.com", "meta.com", "fb.me", "fb.watch"),
         b("WhatsApp", "whats-?app", "whatsapp.com", "whatsapp.net", "wa.me"),
         b("Microsoft", "microsoft|office-?365|outlook-?(login|web)|onedrive", "microsoft.com", "live.com", "office.com", "microsoftonline.com", "outlook.com", "office365.com", "sharepoint.com", "windows.net", "azure.com", "msn.com", "microsoft", "office365.us", "office.net"),
-        b("Apple", "apple-?id|icloud", "apple.com", "icloud.com"),
+        b("Apple", "apple-?id|(^|[.\\-])icloud", "apple.com", "icloud.com", "icloud-content.com", "apple-dns.net"),
         b("Netflix", "netf[l1]ix", "netflix.com"),
         b("DHL / Aramex / Bosta", "(^|[.\\-])dhl([.\\-]|$)|aramex|(^|[.\\-])bosta([.\\-]|$)", "dhl.com", "dhl.de", "aramex.com", "bosta.co"),
     )
-    private val shorteners = listOf("bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "goo.su", "ow.ly", "buff.ly", "t.ly", "tiny.cc", "rebrand.ly", "s.id", "v.gd", "lnkd.in", "goo.gl", "linktr.ee", "clck.ru", "surl.li", "urlz.fr")
+    private val shorteners = listOf("bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "goo.su", "ow.ly", "buff.ly", "t.ly", "tiny.cc", "rebrand.ly", "s.id", "v.gd", "lnkd.in", "goo.gl", "linktr.ee", "clck.ru", "surl.li", "urlz.fr", "qrfy.com", "qr.codes", "encurtador.dev", "shorturl.gg", "u.to")
     private val freeHosts = listOf("web.app", "firebaseapp.com", "pages.dev", "workers.dev", "github.io", "netlify.app", "vercel.app", "blogspot.com", "weebly.com", "wixsite.com", "000webhostapp.com", "glitch.me", "r2.dev", "ngrok-free.app", "ngrok.io", "duckdns.org", "trycloudflare.com", "herokuapp.com", "repl.co", "replit.app", "godaddysites.com", "webflow.io", "square.site", "sites.google.com", "forms.gle", "my.canva.site",
         "azurefd.net", "azurewebsites.net", "azurestaticapps.net", "gitbook.io", "gitlab.io", "framer.website", "framer.app", "bolt.host", "craftum.io",
         "dpdns.org", "ccwu.cc", "onrender.com", "fly.dev", "surge.sh", "carrd.co", "mystrikingly.com", "wordpress.com", "jimdosite.com", "weeblysite.com",
-        "ipfs.io", "dweb.link", "w3s.link", "on-fleek.app", "4everland.app", "tilda.ws", "webnode.page", "site123.me", "softr.app", "typedream.app", "firebasestorage.app")
+        "ipfs.io", "dweb.link", "w3s.link", "on-fleek.app", "4everland.app", "tilda.ws", "webnode.page", "site123.me", "softr.app", "typedream.app", "firebasestorage.app",
+        "serv00.net", "jimdofree.com", "appspot.com", "hs-sites.com", "hs-sites-eu1.com", "webcindario.com", "genial.ly", "cloudapp.azure.com", "tw1.ru", "pp.ru", "ucoz.net", "narod.ru")
     /** Sites people in Egypt use every day; used with the Tranco list to call a site "well known". */
     private val wellKnown = listOf("google.com", "google.com.eg", "youtube.com", "facebook.com", "instagram.com", "whatsapp.com", "wikipedia.org",
         "microsoft.com", "live.com", "office.com", "apple.com", "amazon.com", "amazon.eg", "x.com", "twitter.com", "linkedin.com", "tiktok.com",
@@ -119,7 +120,8 @@ object UrlCheck {
         return two
     }
 
-    private fun under(h: String, list: List<String>) = list.any { h == it || h.endsWith(".$it") }
+    private fun under(h: String, list: List<String>) = list.any { h == it || h.endsWith(".$it") } ||
+        (list.contains("blogspot.com") && Regex("\\.blogspot\\.[a-z.]{2,7}$").containsMatchIn(h))
 
     // ---- look-alike bank and wallet sites (works on the phone only, nothing is sent) ----
     /** Letters that scam sites swap in because they look the same: Cyrillic/Greek letters, digits, rn for m. */
@@ -262,8 +264,10 @@ object UrlCheck {
             (hasForm && Regex("رقم البطاقة|رقم الكارت|card number|cvv|cvc|تاريخ ال[إا]نتهاء").containsMatchIn(text))
         val code = inputs.any { Regex("one-time-code|\\botp|smscode|sms_code|verification.?code|verify.?code|\\bpin\\b").containsMatchIn(it) } ||
             (hasForm && Regex("رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الكود المرسل|الرقم السري|one.?time password|verification code|\\botp\\b").containsMatchIn(text))
-        val head = (Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(low)?.groupValues?.get(1) ?: "") + " " + text.take(20000)
-        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(head) == true }
+        val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(low)?.groupValues?.get(1) ?: ""
+        val head = title + " " + text.take(20000)
+        // "Follow us on Facebook" in a footer is not a fake Facebook page: other brands count only in the title
+        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(if (br.money > 0) head else title) == true }
         return PageAsk(pw, card, code, b?.n, b?.ok ?: emptyList())
     }
 
@@ -339,8 +343,9 @@ object UrlCheck {
                 sig("bad", "أبلغ مستخدمو Horus Shield أن هذا الموقع احتيال، وأكّد فريق Horus ذلك.", "مستخدمين Horus Shield بلّغوا إن الموقع ده نصب، وفريق Horus اتأكد منه.", "Horus Shield users reported this site as a scam, and the Horus team confirmed it.")
             // a platform's own address (bit.ly, pages.dev) is not phishing even when a list carries it; its users' pages are checked by name
             val platform = h.removePrefix("www.").let { a -> a in shorteners || a in sharedHosts || a in freeHosts || a in userContent || a in wellKnown }
+            val famousApex = h.removePrefix("www.") == reg && (under(reg, wellKnown) || intel.popular?.has(reg) == true)
             if (!isIp && !platform && !under(h, officialDomains) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
-                sig("bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
+                sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
             if (isIp) intel.c2Ips[h]?.let { sig("bad", "العنوان $h مسجّل كخادم تحكم لبرمجية خبيثة ($it).", "العنوان $h متسجل كسيرفر تحكم لبرمجية خبيثة ($it).", "The address $h is listed as a malware command server ($it).") }
             if (intel.malwareUrls.isNotEmpty()) {
                 val bare = link.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "").trimEnd('/').lowercase()
