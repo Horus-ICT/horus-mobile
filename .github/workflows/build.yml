@@ -50,20 +50,28 @@ jobs:
           umask 077
           echo "$HORUS_RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           export HORUS_RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
-          gradle assembleDebug assembleRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          # direct = the APK users download today; play = the Google Play bundle (built, never published here)
+          gradle assembleDirectDebug assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace 2>&1 | tee build.log
           rm -f "$RUNNER_TEMP/release.keystore"
           # the release APK must carry the official Horus Shield signing certificate
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
-          FP=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | grep -m1 "SHA-256 digest" | awk '{print $NF}')
+          FP=$("$APKSIGNER" verify --print-certs app/build/outputs/apk/direct/release/app-direct-release.apk | grep -m1 "SHA-256 digest" | awk '{print $NF}')
           echo "Release signer: $FP"
           [ "$FP" = "3f67b5bf649625fc2df684bdcdb349dee07f332af814c7cc1e4fdfe2dc44b042" ] || { echo "::error::Release APK is not signed with the official key"; exit 1; }
           mkdir -p apks
-          cp app/build/outputs/apk/debug/app-debug.apk apks/
-          cp app/build/outputs/apk/release/app-release.apk apks/
+          cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
+          cp app/build/outputs/apk/direct/release/app-direct-release.apk apks/app-release.apk
+          bash tools/check-flavours.sh
+          mkdir -p aab && cp app/build/outputs/bundle/playRelease/app-play-release.aab aab/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: apk
           path: apks/
+      - name: Keep the Google Play bundle (CI artifact only, never published)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: play-aab
+          path: aab/
       - name: Keep the build log when the build fails
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -91,12 +99,19 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
-          mkdir -p apks && cp app/build/outputs/apk/debug/app-debug.apk apks/
+          gradle assembleDirectDebug bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          mkdir -p apks && cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
+          bash tools/check-flavours.sh
+          mkdir -p aab && cp app/build/outputs/bundle/playDebug/app-play-debug.aab aab/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: apk
           path: apks/
+      - name: Keep the Google Play bundle (CI artifact only, never published)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: play-aab
+          path: aab/
       - name: Keep the build log when the build fails
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

@@ -17,8 +17,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
-data class UpdateInfo(val code: Int, val name: String, val url: String, val sha256: String, val notes: String)
-
 /**
  * App updates for builds installed outside Google Play. Reads version.json from the
  * GitHub release, downloads the new APK over HTTPS, checks its SHA-256 against

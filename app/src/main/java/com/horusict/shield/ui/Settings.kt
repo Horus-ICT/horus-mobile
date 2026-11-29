@@ -41,6 +41,8 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> App.notifyAllowed = ok }
     var langOpen by rememberSaveable { mutableStateOf(false) }
     val langs = listOf("en" to "English", "ar" to "العربية (الفصحى)", "eg" to "العربية (المصرية)")
+    // root tools: only in the direct build, and only when Horus Studio has them switched on
+    val rootTools = com.horusict.shield.BuildConfig.ROOT_TOOLS && Studio.on("root")
     var rootOpen by rememberSaveable { mutableStateOf(App.rootOn || App.rootDetected) }
     fun openNotifSettings() {
         try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
@@ -74,10 +76,10 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                 ListRow(L.t("مراقبة استهلاك البيانات", "مراقبة استهلاك البيانات", "Data-usage monitoring"), if (App.usageAccess) L.t("مسموح", "مسموح", "Allowed") else L.t("يلزم إذن Usage access", "محتاج إذن Usage access", "Needs Usage access"),
                     subColor = if (App.usageAccess) C.Safe else C.GoldLight, onClick = { DeepScan.openUsageAccess(ctx) })
                 ListRow(L.t("قاعدة التهديدات", "قاعدة التهديدات", "Threat intel"), if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else App.intelMsg.ifEmpty { L.t("التاريخ: ", "التاريخ: ", "Date: ") + (App.intel?.date ?: "—") + L.t(" · اضغط للتحديث", " · دوس للتحديث", " · tap to update") },
-                    onClick = { App.updateIntel() }, last = !Studio.on("root"))
-                if (Studio.on("root")) ListRow(L.t("أدوات الخبراء (Root)", "أدوات الخبراء (Root)", "Expert tools (root)"), if (App.rootOn) L.t("مفعّل", "شغال", "On") else if (App.rootDetected) L.t("متاح", "متاح", "Available") else L.t("معطّل · الهاتف ليس عليه Root", "مقفول · الموبايل مش عليه Root", "Off · the phone is not rooted"),
+                    onClick = { App.updateIntel() }, last = !rootTools)
+                if (rootTools) ListRow(L.t("أدوات الخبراء (Root)", "أدوات الخبراء (Root)", "Expert tools (root)"), if (App.rootOn) L.t("مفعّل", "شغال", "On") else if (App.rootDetected) L.t("متاح", "متاح", "Available") else L.t("معطّل · الهاتف ليس عليه Root", "مقفول · الموبايل مش عليه Root", "Off · the phone is not rooted"),
                     onClick = { rootOpen = !rootOpen }, last = !rootOpen)
-                if (rootOpen && Studio.on("root")) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { RootSection() }
+                if (rootOpen && rootTools) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { RootSection() }
             }
 
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {

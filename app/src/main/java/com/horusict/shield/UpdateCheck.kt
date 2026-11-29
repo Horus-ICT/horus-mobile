@@ -21,6 +21,9 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
+/** A newer app version described by version.json. Only the direct-download build ever fills one in. */
+data class UpdateInfo(val code: Int, val name: String, val url: String, val sha256: String, val notes: String)
+
 /**
  * Checks GitHub for a new app version about twice a day, in the background, and posts
  * one notification per new version. Tapping it opens the About screen, where the user
