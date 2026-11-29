@@ -29,7 +29,8 @@ Target market: Egypt only, free, Google Play release planned.
   - Collector.kt, Analyzer.kt, DeepScan.kt, AutoScan.kt   scan engine and scoring
   - EgApps.kt, RepairCheck.kt                             Egyptian bank/wallet checks
   - Intel.kt, IntelWork.kt                                threat pack: download, RSA-SHA256 verify
-  - UrlCheck.kt                                           link check (HEAD-only, local-target guard)
+  - UrlCheck.kt                                           link check (redirects, domain age, page text; local-target guard)
+  - LinkEval.kt + tools/link_eval.py                      link-check benchmark against outside labels (debug only)
   - UpdateCheck.kt                                        background update + Studio alert worker
   - Trackers.kt                                           Bluetooth tracker radar
   - ScamReports.kt, Studio.kt                             scam reporting, Studio integration
@@ -50,6 +51,15 @@ Target market: Egypt only, free, Google Play release planned.
   `assembleDirectRelease` / `bundlePlayRelease` (need the official key; CI only).
 - CI renames the direct APKs to `app-debug.apk` / `app-release.apk`, so smoke and publish
   steps are unchanged. The play AAB is uploaded as the `play-aab` CI artifact, never published.
+
+## Before any task: deeper, not bigger
+Answer these four in two lines before writing code, and build the answers into the work:
+1. What would a top professional do here that the request does not ask for (the real goal)?
+2. What is the rawest material they would start from (real data, real APKs, real links)?
+3. Which specific methods and tools would they use?
+4. What outside the code and outside Claude proves the result is right (a labelled set, a source
+   document, a device test)? A change to a detection must come with such a check; for the link
+   check that is `.github/workflows/link-eval.yml`, which runs on PRs that touch it.
 
 ## Hard rules
 1. NEVER push to `main`. Every push to main is built, signed with the official key and

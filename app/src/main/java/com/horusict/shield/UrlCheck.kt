@@ -31,27 +31,31 @@ object UrlCheck {
         m(2, "CIB", "(^|[.\\-])cib([.\\-]|$)|cibeg|cib-?egypt", "cibeg.com"),
         m(1, "QNB", "(^|[.\\-])qnb", "qnb.com.eg", "qnbalahli.com", "qnb.com"),
         m(2, "AAIB", "(^|[.\\-])aaib([.\\-]|$)", "aaib.com"),
-        m(2, "بنك القاهرة / Banque du Caire", "banque-?du-?caire|bdc-?(online|mobile|egypt)", "bdc.com.eg", "banqueducaire.com"),
+        m(2, "بنك القاهرة / Banque du Caire", "banque-?du-?caire|bdc-?(online|mobile|egypt)", "bdc.com.eg", "banqueducaire.com", "bdconline.com.eg"),
         m(2, "AlexBank", "alex-?bank", "alexbank.com"),
         m(2, "InstaPay", "insta-?pay", "instapay.eg", "instapay.com.eg"),
         m(1, "Vodafone", "vodafone|vf-?cash", "vodafone.com.eg", "vodafone.eg", "vodafone.com"),
         m(1, "Orange", "orange-?(cash|money|egypt|eg)([.\\-]|$)", "orange.eg", "orange.com"),
-        m(1, "e& / Etisalat", "etisalat|eand-?(egypt|money|cash)", "etisalat.eg", "eand.com.eg", "eand.com"),
-        m(1, "WE / Telecom Egypt", "telecom-?egypt|te-?data|we-?pay", "te.eg", "telecomegypt.com"),
+        m(1, "e& / Etisalat", "etisalat|eand-?(egypt|money|cash)", "etisalat.eg", "eand.com.eg", "eand.com", "etisalat.com.eg"),
+        m(1, "WE / Telecom Egypt", "telecom-?egypt|te-?data|we-?pay", "te.eg", "telecomegypt.com", "tedata.net.eg", "tedata.net"),
         m(2, "Fawry", "fawry", "fawry.com", "myfawry.com", "fawrypay.com"),
         m(1, "valU", "(^|[.\\-])valu([.\\-]|$)", "valu.com.eg"),
         m(2, "البريد المصري / Egypt Post", "egypt-?post|egpost", "egyptpost.gov.eg", "egyptpost.org", "egyptpost.com.eg"),
-        m(2, "Meeza", "meeza", "meezadigital.com.eg", "ebc.com.eg"),
+        m(2, "Meeza", "meeza", "meezadigital.com.eg", "ebc.com.eg", "meeza.eg"),
         b("PayPal", "paypa[l1]", "paypal.com", "paypal.me"),
         b("Facebook", "facebook|faceb00k|fb-?login", "facebook.com", "fb.com", "meta.com", "fb.me", "fb.watch"),
         b("WhatsApp", "whats-?app", "whatsapp.com", "whatsapp.net", "wa.me"),
-        b("Microsoft", "microsoft|office-?365|outlook-?(login|web)|onedrive", "microsoft.com", "live.com", "office.com", "microsoftonline.com", "outlook.com", "office365.com", "sharepoint.com", "windows.net", "azure.com", "msn.com"),
-        b("Apple", "apple-?id|icloud", "apple.com", "icloud.com"),
+        b("Microsoft", "microsoft|office-?365|outlook-?(login|web)|onedrive", "microsoft.com", "live.com", "office.com", "microsoftonline.com", "outlook.com", "office365.com", "sharepoint.com", "windows.net", "azure.com", "msn.com", "microsoft", "office365.us", "office.net"),
+        b("Apple", "apple-?id|(^|[.\\-])icloud", "apple.com", "icloud.com", "icloud-content.com", "apple-dns.net"),
         b("Netflix", "netf[l1]ix", "netflix.com"),
         b("DHL / Aramex / Bosta", "(^|[.\\-])dhl([.\\-]|$)|aramex|(^|[.\\-])bosta([.\\-]|$)", "dhl.com", "dhl.de", "aramex.com", "bosta.co"),
     )
-    private val shorteners = listOf("bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "goo.su", "ow.ly", "buff.ly", "t.ly", "tiny.cc", "rebrand.ly", "s.id", "v.gd", "lnkd.in", "goo.gl", "linktr.ee", "clck.ru", "surl.li", "urlz.fr")
-    private val freeHosts = listOf("web.app", "firebaseapp.com", "pages.dev", "workers.dev", "github.io", "netlify.app", "vercel.app", "blogspot.com", "weebly.com", "wixsite.com", "000webhostapp.com", "glitch.me", "r2.dev", "ngrok-free.app", "ngrok.io", "duckdns.org", "trycloudflare.com", "herokuapp.com", "repl.co", "replit.app", "godaddysites.com", "webflow.io", "square.site", "sites.google.com", "forms.gle", "my.canva.site")
+    private val shorteners = listOf("bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "goo.su", "ow.ly", "buff.ly", "t.ly", "tiny.cc", "rebrand.ly", "s.id", "v.gd", "lnkd.in", "goo.gl", "linktr.ee", "clck.ru", "surl.li", "urlz.fr", "qrfy.com", "qr.codes", "encurtador.dev", "shorturl.gg", "u.to")
+    private val freeHosts = listOf("web.app", "firebaseapp.com", "pages.dev", "workers.dev", "github.io", "netlify.app", "vercel.app", "blogspot.com", "weebly.com", "wixsite.com", "000webhostapp.com", "glitch.me", "r2.dev", "ngrok-free.app", "ngrok.io", "duckdns.org", "trycloudflare.com", "herokuapp.com", "repl.co", "replit.app", "godaddysites.com", "webflow.io", "square.site", "sites.google.com", "forms.gle", "my.canva.site",
+        "azurefd.net", "azurewebsites.net", "azurestaticapps.net", "gitbook.io", "gitlab.io", "framer.website", "framer.app", "bolt.host", "craftum.io",
+        "dpdns.org", "ccwu.cc", "onrender.com", "fly.dev", "surge.sh", "carrd.co", "mystrikingly.com", "wordpress.com", "jimdosite.com", "weeblysite.com",
+        "ipfs.io", "dweb.link", "w3s.link", "on-fleek.app", "4everland.app", "tilda.ws", "webnode.page", "site123.me", "softr.app", "typedream.app", "firebasestorage.app",
+        "serv00.net", "jimdofree.com", "appspot.com", "hs-sites.com", "hs-sites-eu1.com", "webcindario.com", "genial.ly", "cloudapp.azure.com", "tw1.ru", "pp.ru", "ucoz.net", "narod.ru")
     /** Sites people in Egypt use every day; used with the Tranco list to call a site "well known". */
     private val wellKnown = listOf("google.com", "google.com.eg", "youtube.com", "facebook.com", "instagram.com", "whatsapp.com", "wikipedia.org",
         "microsoft.com", "live.com", "office.com", "apple.com", "amazon.com", "amazon.eg", "x.com", "twitter.com", "linkedin.com", "tiktok.com",
@@ -93,7 +97,10 @@ object UrlCheck {
     /** Pages on these hosts are written by users, not by the company that owns the domain. */
     private val userContent = listOf("docs.google.com", "forms.google.com", "sites.google.com", "script.google.com", "storage.googleapis.com",
         "forms.office.com", "forms.microsoft.com", "1drv.ms", "notion.site", "linktr.ee", "bit.ly", "tinyurl.com", "wa.me", "t.me")
-    private val sharedHosts = listOf("github.com", "raw.githubusercontent.com", "githubusercontent.com", "drive.google.com", "docs.google.com", "googleusercontent.com", "dropbox.com", "dropboxusercontent.com", "discord.com", "discordapp.com", "mediafire.com", "onedrive.live.com", "1drv.ms", "mega.nz", "gitlab.com", "bitbucket.org", "pastebin.com", "archive.org", "t.me", "amazonaws.com", "blob.core.windows.net", "sharepoint.com")
+    private val sharedHosts = listOf("github.com", "raw.githubusercontent.com", "githubusercontent.com", "drive.google.com", "docs.google.com", "googleusercontent.com", "dropbox.com", "dropboxusercontent.com", "discord.com", "discordapp.com", "mediafire.com", "onedrive.live.com", "1drv.ms", "mega.nz", "gitlab.com", "bitbucket.org", "pastebin.com", "archive.org", "t.me", "amazonaws.com", "blob.core.windows.net", "sharepoint.com",
+        "cloudflare-ipfs.com", "infura-ipfs.io", "gateway.pinata.cloud", "nftstorage.link")
+    /** Words phishing pages put in their own sub-domain or path on free hosting (login-wallet-verify.pages.dev). */
+    private val lureWords = Regex("log-?in|sign-?in|verif|account|secure|wallet|ledger|metamask|trezor|coinbase|binance|kucoin|seed|recover|unlock|appeal|support|billing|payment|invoice|refund|confirm|update|auth|webmail|outlook|office|docusign|document|delivery|parcel|bank|crypto|dapp|airdrop|claim|reward|bonus|voice-?message", RegexOption.IGNORE_CASE)
     private val badTlds = setOf("zip", "mov", "top", "xyz", "tk", "ml", "ga", "cf", "gq", "click", "rest", "cam", "icu", "cfd", "sbs", "buzz", "quest", "monster", "cyou", "bond", "lol", "support", "live")
     private val sld = setOf("com", "co", "net", "org", "gov", "edu", "ac", "sci", "eun", "mil", "info", "name")
     private val ipv4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
@@ -114,7 +121,8 @@ object UrlCheck {
         return two
     }
 
-    private fun under(h: String, list: List<String>) = list.any { h == it || h.endsWith(".$it") }
+    private fun under(h: String, list: List<String>) = list.any { h == it || h.endsWith(".$it") } ||
+        (list.contains("blogspot.com") && Regex("\\.blogspot\\.[a-z.]{2,7}$").containsMatchIn(h))
 
     // ---- look-alike bank and wallet sites (works on the phone only, nothing is sent) ----
     /** Letters that scam sites swap in because they look the same: Cyrillic/Greek letters, digits, rn for m. */
@@ -257,8 +265,13 @@ object UrlCheck {
             (hasForm && Regex("رقم البطاقة|رقم الكارت|card number|cvv|cvc|تاريخ ال[إا]نتهاء").containsMatchIn(text))
         val code = inputs.any { Regex("one-time-code|\\botp|smscode|sms_code|verification.?code|verify.?code|\\bpin\\b").containsMatchIn(it) } ||
             (hasForm && Regex("رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الكود المرسل|الرقم السري|one.?time password|verification code|\\botp\\b").containsMatchIn(text))
-        val head = (Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(low)?.groupValues?.get(1) ?: "") + " " + text.take(20000)
-        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(head) == true }
+        val title = Regex("<title[^>]*>(.*?)</title>", RegexOption.DOT_MATCHES_ALL).find(low)?.groupValues?.get(1) ?: ""
+        val head = title + " " + text.take(20000)
+        // "Follow us on Facebook" is a link or a footer, not a fake Facebook page: for brands other than banks and
+        // wallets, words inside links and footers do not count
+        val own = title + " " + low.replace(Regex("<script.*?</script>|<style.*?</style>|<a[\\s>].*?</a>|<footer.*?</footer>", RegexOption.DOT_MATCHES_ALL), " ")
+            .replace(Regex("<[^>]+>"), " ").replace(Regex("\\s+"), " ").take(20000)
+        val b = brands.firstOrNull { br -> pageNames[br.n]?.containsMatchIn(if (br.money > 0) head else own) == true }
         return PageAsk(pw, card, code, b?.n, b?.ok ?: emptyList())
     }
 
@@ -332,15 +345,20 @@ object UrlCheck {
             }
             if (!isIp && intel.communityDomains.any { h == it || h.endsWith(".$it") })
                 sig("bad", "أبلغ مستخدمو Horus Shield أن هذا الموقع احتيال، وأكّد فريق Horus ذلك.", "مستخدمين Horus Shield بلّغوا إن الموقع ده نصب، وفريق Horus اتأكد منه.", "Horus Shield users reported this site as a scam, and the Horus team confirmed it.")
-            if (!isIp && !under(h, officialDomains) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && b.has(reg)) } == true)
-                sig("bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
+            // a platform's own address (bit.ly, pages.dev) is not phishing even when a list carries it; its users' pages are checked by name
+            val platform = h.removePrefix("www.").let { a -> a in shorteners || a in sharedHosts || a in freeHosts || a in userContent || a in wellKnown }
+            val famousApex = h.removePrefix("www.") == reg && (under(reg, wellKnown) || intel.popular?.has(reg) == true)
+            if (!isIp && !platform && (!under(h, officialDomains) || under(h, freeHosts) || under(h, sharedHosts)) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
+                sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
             if (isIp) intel.c2Ips[h]?.let { sig("bad", "العنوان $h مسجّل كخادم تحكم لبرمجية خبيثة ($it).", "العنوان $h متسجل كسيرفر تحكم لبرمجية خبيثة ($it).", "The address $h is listed as a malware command server ($it).") }
             if (intel.malwareUrls.isNotEmpty()) {
                 val bare = link.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "").trimEnd('/').lowercase()
                 if (intel.malwareUrls.contains(bare)) sig("bad", "هذا الرابط نفسه مسجّل في URLhaus كموزّع لبرمجيات خبيثة.", "اللينك ده نفسه متسجل في URLhaus إنه بيوزّع برمجيات خبيثة.", "This exact link is listed in URLhaus as distributing malware.")
                 else if (!under(h, sharedHosts)) {
                     val n = intel.malwareUrls.count { it == h || it.startsWith("$h/") || it.startsWith("$h:") }
-                    if (n > 0) sig("bad", "على الموقع $h عدد $n من الروابط المسجّلة في URLhaus كموزّعة لبرمجيات خبيثة.", "الموقع $h عليه $n لينك متسجل في URLhaus إنه بيوزّع برمجيات خبيثة.", "The site $h has $n links listed in URLhaus as distributing malware.")
+                    // a famous site that hosts other people's files (a game store, a forum) is not itself a malware site
+                    val famous = under(reg, wellKnown) || intel.popular?.has(reg) == true
+                    if (n > 0) sig(if (famous) "note" else "bad", "على الموقع $h عدد $n من الروابط المسجّلة في URLhaus كموزّعة لبرمجيات خبيثة.", "الموقع $h عليه $n لينك متسجل في URLhaus إنه بيوزّع برمجيات خبيثة.", "The site $h has $n links listed in URLhaus as distributing malware.")
                 }
             }
             if (isIp) sig("warn", "يتجه الرابط إلى عنوان IP مباشر ($h) لا إلى اسم موقع، والمواقع الموثوقة لا تفعل ذلك.", "اللينك رايح لعنوان IP مباشر ($h) مش لاسم موقع. المواقع المحترمة مش بتعمل كده.", "The link points to a bare IP address ($h), not a site name. Legitimate sites do not do this.")
@@ -353,7 +371,14 @@ object UrlCheck {
             if (tld in badTlds) sig("note", "الامتداد .$tld رخيص ويُستخدم كثيرًا في الاحتيال، لكنه وحده ليس دليلًا.", "الامتداد .$tld رخيص وبيتستخدم كتير في النصب، وده لوحده مش دليل.", "The .$tld ending is cheap and common in scams, though not proof on its own.")
             if (under(h, shorteners)) sig("note", "رابط مختصر ($h) يُخفي العنوان الحقيقي.", "لينك مختصر ($h) مخبّي العنوان الحقيقي.", "A short link ($h) hides the real address.")
             if (!isIp && under(h, freeHosts)) sig("note", "الصفحة على استضافة مجانية ($reg)، ويستطيع أي شخص إنشاء صفحة عليها في دقائق.", "الصفحة على استضافة مجانية ($reg). أي حد يقدر يعمل صفحة عليها في دقايق.", "The page is on free hosting ($reg). Anyone can set one up in minutes.")
-            else if (!isIp && (under(h, userContent) || under(h, sharedHosts)) && !under(h, shorteners)) sig("note", "الصفحة على خدمة ينشر عليها أي شخص ($h)، فشهرة الموقع لا تعني أن هذه الصفحة موثوقة.", "الصفحة على خدمة أي حد يقدر ينشر عليها ($h)، فشهرة الموقع مش معناها إن الصفحة دي موثوقة.", "The page is on a service where anyone can publish ($h); the site's fame says nothing about this page.")
+            if (!isIp && (under(h, freeHosts) || under(h, userContent))) {
+                val own = h.removeSuffix("." + (freeHosts + userContent).filter { under(h, listOf(it)) }.maxByOrNull { it.length }.orEmpty()) + " " + x.path
+                lureWords.find(own)?.let { m ->
+                    sig("warn", "صفحة على استضافة مجانية تسمّي نفسها «${m.value}»، وهذا أسلوب صفحات سرقة الحسابات والمحافظ. لا تكتب فيها أي بيانات.", "صفحة على استضافة مجانية مسمّية نفسها «${m.value}»، ودي طريقة صفحات سرقة الحسابات والمحافظ. متكتبش فيها أي بيانات.",
+                        "A page on free hosting that names itself «${m.value}», a pattern of pages that steal accounts and wallets. Type nothing into it.")
+                }
+            }
+            if (!isIp && !under(h, freeHosts) && (under(h, userContent) || under(h, sharedHosts)) && !under(h, shorteners)) sig("note", "الصفحة على خدمة ينشر عليها أي شخص ($h)، فشهرة الموقع لا تعني أن هذه الصفحة موثوقة.", "الصفحة على خدمة أي حد يقدر ينشر عليها ($h)، فشهرة الموقع مش معناها إن الصفحة دي موثوقة.", "The page is on a service where anyone can publish ($h); the site's fame says nothing about this page.")
             if (x.port != -1 && x.port != x.defaultPort) sig("note", "يستخدم الرابط منفذًا غير معتاد (${x.port}).", "اللينك على بورت غير المعتاد (${x.port}).", "The link uses an unusual port (${x.port}).")
             if (!isIp) brands.firstOrNull { it.rx.containsMatchIn(h) && !under(h, it.ok) }?.let { br ->
                 brandHit = true
@@ -378,7 +403,7 @@ object UrlCheck {
             else sig("warn", "ينزّل الرابط ملف برنامج (.$ext) لا صفحة.", "اللينك بينزّل ملف برنامج (.$ext) مش صفحة.", "The link downloads a program file (.$ext), not a page.")
         }
         if (chain.size > 1 && registrable(first.host.lowercase()) != freg) sig("note", "يحوّلك الرابط إلى موقع آخر: $fh", "اللينك بيحوّلك لموقع تاني: $fh", "The link redirects you to another site: $fh")
-        if (chain.size >= 4) sig("warn", "يمر الرابط بـ ${chain.size - 1} تحويلات قبل أن يصل، وهذا أسلوب لإخفاء الوجهة.", "اللينك بيعدّي على ${chain.size - 1} تحويلات قبل ما يوصل، وده أسلوب لتخبية الوجهة.", "The link goes through ${chain.size - 1} redirects, a way to hide where it ends up.")
+        if (chain.size >= 5) sig("warn", "يمر الرابط بـ ${chain.size - 1} تحويلات قبل أن يصل، وهذا أسلوب لإخفاء الوجهة.", "اللينك بيعدّي على ${chain.size - 1} تحويلات قبل ما يوصل، وده أسلوب لتخبية الوجهة.", "The link goes through ${chain.size - 1} redirects, a way to hide where it ends up.")
         if (reach == "local") sig("warn", "يشير الرابط إلى جهاز على شبكتك المحلية أو على الهاتف نفسه، لذا لم يتصل به Horus Shield. لا تفتحه إلا إن كنت تعرف هذا الجهاز.", "اللينك بيشاور على جهاز على شبكتك أو على الموبايل نفسه، علشان كده Horus Shield متصلش بيه. متفتحهوش غير لو عارف الجهاز ده.", "The link points to a device on your local network or to the phone itself, so Horus Shield did not connect to it. Only open it if you know that device.")
         if (reach == "unreachable") sig("note", "لم يستجب الموقع. ربما أُغلق، فصفحات الاحتيال تُغلق بسرعة.", "الموقع مردّش. ممكن يكون اتقفل، وصفحات النصب بتتقفل بسرعة.", "The site did not answer. It may be down; scam pages are taken down quickly.")
 
@@ -391,10 +416,11 @@ object UrlCheck {
             }
         }
 
-        val official = !fIp && under(fh, officialDomains)
         // pages anyone can publish on a famous domain (sites.google.com, Google Forms, Drive, GitHub Pages,
         // free hosting, short links) inherit nothing from that domain's fame
         val hosted = !fIp && (under(fh, freeHosts) || under(fh, sharedHosts) || under(fh, shorteners) || under(fh, userContent))
+        // a customer's site on a company's cloud (x.cloudapp.azure.com) is not the company's own site
+        val official = !fIp && !hosted && under(fh, officialDomains)
         val popular = !fIp && !hosted && (under(freg, wellKnown) || intel.popular?.has(freg) == true)
         var pageRead = false
         if (online && reach == "ok" && !fIp && !official) fetchPage(final)?.let { html ->
@@ -413,7 +439,8 @@ object UrlCheck {
             } else {
                 if (p.card && !popular) sig("warn", "تطلب الصفحة بيانات بطاقة على موقع غير معروف. لا تدفع إلا على مواقع تعرفها.", "الصفحة بتطلب بيانات كارت على موقع مش معروف. متدفعش غير على مواقع إنت عارفها.", "The page asks for card details on a site that is not well known. Only pay on sites you know.")
                 if (p.code && !popular) sig("warn", "تطلب الصفحة رمز تحقق أو رقمًا سريًا. لا يطلب أي بنك أو محفظة أو واتساب أن تكتب الكود الذي وصلك في موقع.", "الصفحة بتطلب كود أو رقم سري. مفيش بنك ولا محفظة ولا واتساب بيطلب منك تكتب الكود اللي جالك في موقع.", "The page asks for a code or PIN. No bank, wallet or WhatsApp asks you to type a code you received into a website.")
-                if (p.password && !popular && (age == null || age < 365)) sig("note", "تطلب الصفحة كلمة مرور على موقع غير معروف.", "الصفحة بتطلب باسورد على موقع مش معروف.", "The page asks for a password on a site that is not well known.")
+                if (p.password && hosted) sig("warn", "تطلب الصفحة كلمة مرور، وهي على خدمة يستطيع أي شخص النشر عليها. الشركات لا تضع صفحات الدخول هناك.", "الصفحة بتطلب باسورد، وهي على خدمة أي حد يقدر ينشر عليها. الشركات مش بتحط صفحات الدخول هناك.", "The page asks for a password on a service where anyone can publish. Companies do not put their sign-in pages there.")
+                else if (p.password && !popular && (age == null || age < 365)) sig("note", "تطلب الصفحة كلمة مرور على موقع غير معروف.", "الصفحة بتطلب باسورد على موقع مش معروف.", "The page asks for a password on a site that is not well known.")
             }
         }
 
