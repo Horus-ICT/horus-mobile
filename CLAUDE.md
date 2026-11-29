@@ -6,7 +6,8 @@ targetSdk/compileSdk 35. Scans the phone on the phone; read-only by design (fix 
 open system settings, the user decides). Arabic (MSA + Egyptian) and English.
 Target market: Egypt only, free, Google Play release planned.
 
-## Repos (all under github.com/medhatsaif010)
+## Repos (all under github.com/Horus-ICT; moved from medhatsaif010, whose old URLs still redirect.
+Never create a repo with these names under medhatsaif010: installed apps rely on that redirect)
 - horus-mobile            this repo, the app (public)
 - horus-intel             signed threat pack the app downloads (public)
 - horus-mobile-releases   where CI publishes the APK users download

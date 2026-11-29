@@ -25,8 +25,9 @@ import java.security.MessageDigest
  */
 object Updater {
     private val META = listOf(
+        "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/version.json",
+        // the old owner's address, served by GitHub's redirect: a fallback only
         "https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk/version.json",
-        "https://github.com/medhatsaif010/horus-mobile/releases/download/apk/version.json",
     )
     private val allowedHosts = Regex("(^|\\.)(github\\.com|githubusercontent\\.com)$")
 

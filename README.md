@@ -15,7 +15,7 @@ Android security app by **Horus ICT** ([horusict.com](https://horusict.com)). It
 ## Build and release
 
 Every push to `main` is built by GitHub Actions, tested on an emulator (`tools/smoke.sh`), and, if the test passes, signed with the official Horus ICT key and published:
-`https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk/HorusShield.apk`
+`https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/HorusShield.apk`
 
 Pull requests get a debug preview build and emulator screenshots in a `preview-pr-N` release. Release builds refuse to finish unless the APK carries the official signing certificate:
 
@@ -27,7 +27,7 @@ SHA-256: 3F:67:B5:BF:64:96:25:FC:2D:F6:84:BD:CD:B3:49:DE:E0:7F:33:2A:F8:14:C7:CC
 
 ## Threat intelligence
 
-The threat pack is downloaded from `medhatsaif010/horus-intel` and accepted only when its RSA-SHA256 signature matches the public key built into `Intel.kt`.
+The threat pack is downloaded from `Horus-ICT/horus-intel` and accepted only when its RSA-SHA256 signature matches the public key built into `Intel.kt`.
 
 ## Credits
 

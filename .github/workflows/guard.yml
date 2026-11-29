@@ -31,7 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base=https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk
+          base=https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk
           for f in HorusShield.apk version.json; do
             code=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 60 "$base/$f")
             echo "$code $f"

@@ -76,7 +76,11 @@ class IntelData(
  * the Horus public key below (the same key the Windows program trusts).
  */
 object Intel {
-    private const val BASE = "https://github.com/medhatsaif010/horus-intel/releases/download/intel/"
+    /** Horus ICT's own address first; the old one still works through GitHub's redirect. The signature decides either way. */
+    private val BASES = listOf(
+        "https://github.com/Horus-ICT/horus-intel/releases/download/intel/",
+        "https://github.com/medhatsaif010/horus-intel/releases/download/intel/",
+    )
     private const val MODULUS = "m7EzVTWSees5FaYnwPvpC0eAz0Rebm/zrxKy1IEVxqgYkXE+CYn59P6Oa+cjvRuwVTIgpReazDskMU9eaHIwuhP1LcPVR74LRkMOMyF1zUWKVDaB6aY4vRFfem4cWxYABecMbx5ox6jO7W/wx25WRwArKJxNfrbUctf18DAwxCbJcHOpuhC6ytAv4cwzq4F7cobkaaLDEcxT2Ot9dkpa1FUSXv31KRO4IdPYTo/zG2J+cOGjaGOS+6EIOGnx4wYtLj8cznil90bqwsrN4bmIB1YhgapUC46JBH2dyw3fo8vH8yhXM3Xi/Lyyh0OzVf8YfjPS/0sBptuO6teUh42NG8iyakTxjs5uB2lontMi2jJy44rM3tq9bIXhPeGOC7TgcYMezPnnJUaRg7FofhgAov9/4BYwpVFBB1RcLz7IJSnKg/j8tP+VuBZaadLDNKfVl8u+4nVyDCxL49DVtEzGguPk7I8Lyo422isHx3aUnZOeHWlDv0/3STNtZT+wDh8f"
     private const val EXPONENT = "AQAB"
     private const val CACHE = "intel-verified.json"
@@ -217,8 +221,13 @@ object Intel {
     /** Blocking: call from a background thread. Returns an error kind or null on success. */
     fun update(ctx: Context): String? {
         return try {
-            val data = download(BASE + "horus-intel.json", 40_000_000)
-            val sig = String(download(BASE + "horus-intel.sig", 10_000), Charsets.UTF_8)
+            var got: Pair<ByteArray, String>? = null
+            var last: Exception? = null
+            for (base in BASES) {
+                try { got = download(base + "horus-intel.json", 40_000_000) to String(download(base + "horus-intel.sig", 10_000), Charsets.UTF_8); break }
+                catch (e: Exception) { last = e }
+            }
+            val (data, sig) = got ?: throw (last ?: Exception("net"))
             if (!verify(data, sig)) return "badsig"
             var text = String(data, Charsets.UTF_8)
             if (text.startsWith("﻿")) text = text.substring(1)
