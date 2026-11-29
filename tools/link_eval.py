@@ -4,7 +4,7 @@ Link-check benchmark for Horus Shield.
 
 The labels come from outside Horus, so the app never grades its own work:
   phish_new    OpenPhish community feed: phishing links reported in the last hours
-  phish_known  Phishing.Database ACTIVE-NOW links (the same family of data the app ships)
+  phish_known  Phishing.Database ACTIVE links (the same family of data the app ships)
   benign_top   Tranco ranks 1-1,000 (should be "trusted")
   benign_tail  Tranco ranks 300,001-1,000,000: real, less known sites (should not be flagged)
   benign_eg    .eg sites in the Tranco list
@@ -53,7 +53,8 @@ def build(out):
     except Exception as e:
         meta["sources"]["openphish"] = f"failed: {e}"
     try:
-        pd = [u for u in lines(get("https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-links-ACTIVE-NOW.txt")) if u.startswith("http")]
+        # ACTIVE-NOW is published empty at times; ACTIVE is the list the app's phishing filter is built from
+        pd = [u for u in lines(get("https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-links-ACTIVE.txt", timeout=300)) if u.startswith("http")]
         groups["phish_known"] = rnd.sample(pd, min(SIZES["phish_known"], len(pd)))
         meta["sources"]["phishing_database"] = len(pd)
     except Exception as e:
