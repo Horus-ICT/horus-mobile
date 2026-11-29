@@ -2,7 +2,7 @@
 
 ## What this is
 Android security app by Horus ICT. Package `com.horusict.shield`, Kotlin, minSdk 26,
-targetSdk/compileSdk 35. Scans the phone on the phone; read-only by design (fix buttons
+targetSdk/compileSdk 36 (Android 16, Play's requirement), AGP 8.9.3. Scans the phone on the phone; read-only by design (fix buttons
 open system settings, the user decides). Arabic (MSA + Egyptian) and English.
 Target market: Egypt only, free, Google Play release planned.
 
@@ -42,7 +42,8 @@ Target market: Egypt only, free, Google Play release planned.
 - app/build.gradle.kts
 - .github/workflows/  build.yml (build, emulator test, sign, publish), guard.yml (hourly
   health check), backup.yml, vault.yml, rekey.yml
-- tools/smoke.sh (emulator journey on API 34, runs the direct debug APK), tools/health.py,
+- tools/smoke.sh (emulator journey, runs the direct debug APK on API 34 (check "smoke") and
+  API 36 (check "smoke-api36", screenshots in `preview-pr-N-api36` / `smoke-api36`)), tools/health.py,
   tools/check-flavours.sh
 
 ## Build

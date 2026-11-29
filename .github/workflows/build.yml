@@ -119,8 +119,15 @@ jobs:
           name: build-log
           path: build.log
 
+  # The emulator journey runs on two Android versions: API 34 (as before, check name "smoke") and
+  # API 36, the version the app targets (check name "smoke-api36"). Both must pass before publishing.
   smoke:
+    name: ${{ matrix.api == 34 && 'smoke' || format('smoke-api{0}', matrix.api) }}
     needs: [build, build-preview]
+    strategy:
+      fail-fast: false   # one Android version failing must not hide the other's result
+      matrix:
+        api: [34, 36]
     if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build-preview.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
@@ -139,7 +146,7 @@ jobs:
       - name: Run on an emulator and take screenshots
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -150,13 +157,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p shots
-          # main -> "smoke"; a pull request -> "preview-pr-N" with the preview APK, for Horus Studio to show
+          # main -> "smoke"; a pull request -> "preview-pr-N" with the preview APK, for Horus Studio to show.
+          # The API 34 run keeps those exact names; other Android versions get their own "-apiNN" release.
+          API=${{ matrix.api }}
+          SUFFIX=""; [ "$API" = "34" ] || SUFFIX="-api$API"
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            TAG="preview-pr-${{ github.event.pull_request.number }}"
+            TAG="preview-pr-${{ github.event.pull_request.number }}$SUFFIX"
             TITLE="Preview for change request #${{ github.event.pull_request.number }} (build ${{ github.run_number }})"
-            cp app-debug.apk shots/HorusShield-preview.apk
+            [ "$API" = "34" ] || TITLE="$TITLE (API $API)"
+            [ "$API" = "34" ] && cp app-debug.apk shots/HorusShield-preview.apk
           else
-            TAG="smoke"; TITLE="Smoke test #${{ github.run_number }}"
+            TAG="smoke$SUFFIX"; TITLE="Smoke test #${{ github.run_number }}"
+            [ "$API" = "34" ] || TITLE="$TITLE (API $API)"
           fi
           gh release delete "$TAG" -y --cleanup-tag || true
           gh release create "$TAG" --prerelease --title "$TITLE" --notes "Emulator screenshots and logs for ${{ github.event.pull_request.head.sha || github.sha }}. Not for users." || true
