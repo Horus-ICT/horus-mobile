@@ -88,6 +88,8 @@ if TOKEN:
             if r["status"] != "completed":
                 running = running or r
                 continue
+            if r["conclusion"] == "cancelled":
+                continue   # replaced by a newer push to main (one build at a time); that one publishes
             jobs = {j["name"]: j for j in api(f"/repos/{REPO}/actions/runs/{r['id']}/jobs")["jobs"]}
             pub = jobs.get("publish", {}).get("conclusion")
             if pub == "success":
