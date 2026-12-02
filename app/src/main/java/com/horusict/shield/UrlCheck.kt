@@ -101,6 +101,17 @@ object UrlCheck {
         "cloudflare-ipfs.com", "infura-ipfs.io", "gateway.pinata.cloud", "nftstorage.link")
     /** Words phishing pages put in their own sub-domain or path on free hosting (login-wallet-verify.pages.dev). */
     private val lureWords = Regex("log-?in|sign-?in|verif|account|secure|wallet|ledger|metamask|trezor|coinbase|binance|kucoin|seed|recover|unlock|appeal|support|billing|payment|invoice|refund|confirm|update|auth|webmail|outlook|office|docusign|document|delivery|parcel|bank|crypto|dapp|airdrop|claim|reward|bonus|voice-?message", RegexOption.IGNORE_CASE)
+    /**
+     * Brands that phishing pages on free hosting put in their own name (instagram-login.vercel.app,
+     * xfinityloggingin.weebly.com, kuc0inlgin2.gitbook.io). Checked on free hosting only, where no
+     * company keeps its real sign-in page. Short names count only as a whole word (att-mail, not attic).
+     * Built from the phishing pages on free hosting in the signed pack (phishunt.io, 2026-12-02).
+     */
+    private val phishedNames = listOf("instagram", "facebook", "google", "gmail", "youtube", "amazon", "adobe", "microsoft", "hotmail", "icloud", "netflix",
+        "spotify", "paypal", "binance", "coinbase", "kucoin", "exodus", "trezor", "ledger", "metamask", "opensea", "uniswap", "trustwallet", "blockchain",
+        "xfinity", "comcast", "verizon", "fedex", "santander", "wellsfargo", "whatsapp", "telegram", "tiktok", "snapchat", "roblox", "dropbox", "wetransfer",
+        "linkedin", "yahoo")
+    private val phishedShort = setOf("att", "aol", "ebay", "usps", "itau", "ups")
     private val badTlds = setOf("zip", "mov", "top", "xyz", "tk", "ml", "ga", "cf", "gq", "click", "rest", "cam", "icu", "cfd", "sbs", "buzz", "quest", "monster", "cyou", "bond", "lol", "support", "live")
     private val sld = setOf("com", "co", "net", "org", "gov", "edu", "ac", "sci", "eun", "mil", "info", "name")
     private val ipv4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
@@ -145,6 +156,26 @@ object UrlCheck {
         return d[a.length][b.length]
     }
     private fun firstLabel(domain: String) = domain.substringBefore('.')
+
+    /** The brand a free-hosting sub-domain names, after undoing look-alike letters (kuc0in is kucoin), or null. */
+    internal fun namedBrand(label: String): String? {
+        for (t in label.lowercase().split('-', '_', '.').filter { it.isNotEmpty() }) {
+            if (t in phishedShort) return t
+            val s = skeleton(t)
+            for (n in phishedNames) {
+                if (s.startsWith(n)) return n
+                // one letter off, only for long names so ordinary words do not match (instagarm, coinbsae)
+                if (n.length >= 7 && s.length >= 6 && kotlin.math.abs(s.length - n.length) <= 1 && distance(s, n) == 1) return n
+            }
+        }
+        return null
+    }
+
+    /** A sub-domain that looks machine-made: a run of 6 or more digits, or letters and digits mixed (r2x9dw83, sp5ct12), not a name with a year (ahmed2024). */
+    internal fun generatedName(label: String): Boolean = label.lowercase().split('-', '_', '.').any { t ->
+        Regex("\\d{6,}").containsMatchIn(t) ||
+            (t.length >= 6 && t.count { it.isDigit() } >= 3 && t.count { it.isLetter() } >= 2 && t.zipWithNext().count { (a, b) -> a.isDigit() != b.isDigit() } >= 3)
+    }
 
     /** A host that is spelled like an Egyptian bank or wallet site but is not one of its official domains. */
     class LookAlike(val host: String, val brand: String, val official: String)
@@ -372,10 +403,23 @@ object UrlCheck {
             if (under(h, shorteners)) sig("note", "رابط مختصر ($h) يُخفي العنوان الحقيقي.", "لينك مختصر ($h) مخبّي العنوان الحقيقي.", "A short link ($h) hides the real address.")
             if (!isIp && under(h, freeHosts)) sig("note", "الصفحة على استضافة مجانية ($reg)، ويستطيع أي شخص إنشاء صفحة عليها في دقائق.", "الصفحة على استضافة مجانية ($reg). أي حد يقدر يعمل صفحة عليها في دقايق.", "The page is on free hosting ($reg). Anyone can set one up in minutes.")
             if (!isIp && (under(h, freeHosts) || under(h, userContent))) {
-                val own = h.removeSuffix("." + (freeHosts + userContent).filter { under(h, listOf(it)) }.maxByOrNull { it.length }.orEmpty()) + " " + x.path
-                lureWords.find(own)?.let { m ->
+                val label = h.removeSuffix("." + (freeHosts + userContent).filter { under(h, listOf(it)) }.maxByOrNull { it.length }.orEmpty())
+                val own = label + " " + x.path
+                val lure = lureWords.find(own)
+                lure?.let { m ->
                     sig("warn", "صفحة على استضافة مجانية تسمّي نفسها «${m.value}»، وهذا أسلوب صفحات سرقة الحسابات والمحافظ. لا تكتب فيها أي بيانات.", "صفحة على استضافة مجانية مسمّية نفسها «${m.value}»، ودي طريقة صفحات سرقة الحسابات والمحافظ. متكتبش فيها أي بيانات.",
                         "A page on free hosting that names itself «${m.value}», a pattern of pages that steal accounts and wallets. Type nothing into it.")
+                }
+                // the most common pages the link check missed (link benchmark, 2026-12-02): a big brand's name, or a
+                // generated name, on free hosting, with no lure word. Only the page's own name counts, not the host's.
+                if (lure == null && label != h && under(h, freeHosts)) {
+                    val named = namedBrand(label)
+                    if (named != null) sig("warn", "صفحة على استضافة مجانية تحمل اسم «$named»، والشركات الكبيرة لا تضع صفحات الدخول أو الدفع على استضافة مجانية. لا تكتب فيها أي بيانات.",
+                        "صفحة على استضافة مجانية شايلة اسم «$named»، والشركات الكبيرة مش بتحط صفحات الدخول أو الدفع على استضافة مجانية. متكتبش فيها أي بيانات.",
+                        "A page on free hosting that carries the name «$named». Big companies do not put sign-in or payment pages on free hosting. Type nothing into it.")
+                    else if (generatedName(label)) sig("warn", "اسم الصفحة على الاستضافة المجانية يبدو مولّدًا آليًا ($label)، وهذا شائع في صفحات الاحتيال التي تُنشأ بالجملة. لا تكتب فيها أي بيانات.",
+                        "اسم الصفحة على الاستضافة المجانية شكله متولّد أوتوماتيك ($label)، وده منتشر في صفحات النصب اللي بتتعمل بالكوم. متكتبش فيها أي بيانات.",
+                        "The page's name on free hosting looks machine-made ($label), common for scam pages made in bulk. Type nothing into it.")
                 }
             }
             if (!isIp && !under(h, freeHosts) && (under(h, userContent) || under(h, sharedHosts)) && !under(h, shorteners)) sig("note", "الصفحة على خدمة ينشر عليها أي شخص ($h)، فشهرة الموقع لا تعني أن هذه الصفحة موثوقة.", "الصفحة على خدمة أي حد يقدر ينشر عليها ($h)، فشهرة الموقع مش معناها إن الصفحة دي موثوقة.", "The page is on a service where anyone can publish ($h); the site's fame says nothing about this page.")
