@@ -678,7 +678,7 @@ object Analyzer {
         if (changes.isEmpty() && d.prev == null) changes.add(L.t("هذا أول فحص، وسيخبرك الفحص التالي بما تغيّر.", "ده أول فحص، والفحص الجاي هيقولك إيه اللي اتغيّر.", "This is the first scan. The next one will show what changed."))
         else {
             val prevScore = d.prev?.score
-            if (prevScore != null && prevScore != score) changes.add(0, L.t("كانت الحماية $prevScore", "الحماية كانت $prevScore", "Protection was $prevScore"))
+            if (prevScore != null && prevScore != score) changes.add(0, L.t("كانت درجة الأمان $prevScore", "درجة الأمان كانت $prevScore", "Security score was $prevScore"))
         }
 
         return ScanResult(
