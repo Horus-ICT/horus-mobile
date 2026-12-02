@@ -57,7 +57,7 @@ class IntelData(
     val kev: List<Kev>,
     val malwareUrls: Set<String>,
     val malwareHashes: Set<String> = emptySet(),
-    /** Active phishing domains (Phishing.Database). */
+    /** Active phishing domains (phishunt.io, kept 30 days; Phishing.Database while it was updated). */
     val phishing: Bloom? = null,
     /** The most visited domains (Tranco top 100,000). Only used to call a site "well known". */
     val popular: Bloom? = null,

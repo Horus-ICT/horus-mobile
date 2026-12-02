@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 /**
  * Debug builds only: the link-check benchmark (tools/link_eval.py). Reads labelled links from
  * files/eval-in.tsv (id, label, group, online 0/1, url), runs the same UrlCheck.check the app uses,
- * and writes files/eval-out.tsv. The labels come from outside sources (OpenPhish, Phishing.Database,
+ * and writes files/eval-out.tsv. The labels come from outside sources (OpenPhish, phishunt.io via the pack,
  * Tranco), never from Horus Shield itself, so the app does not grade its own work.
  */
 object LinkEval {
