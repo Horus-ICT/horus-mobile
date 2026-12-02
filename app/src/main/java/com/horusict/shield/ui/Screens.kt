@@ -481,28 +481,24 @@ fun ResultScreen() {
                     Decor(R.drawable.art_frieze2, Modifier.fillMaxWidth().padding(vertical = 8.dp), alpha = 0.45f)
                 }
             }
+            // the numbers in one line, so what to do comes right after the verdict
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Stat("${r.score}%", L.t("درجة الأمان", "درجة الأمان", "Security score"), if (r.score < 70) scoreColor(r.score) else C.GoldLight, Modifier.weight(1f))
-                        Stat("${r.appCount}", L.t("تطبيق فُحص", "تطبيق اتفحص", "Apps scanned"), C.GoldLight, Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Stat("${r.findings.size}", L.t("خطوات مقترحة", "حاجات تعملها", "Things to do"), C.GoldLight, Modifier.weight(1f))
-                        Stat("${r.iocCount}", L.t("علامات اختراق", "علامات اختراق", "Compromise signs"), if (r.iocCount > 0) C.Danger else C.TealLight, Modifier.weight(1f))
+                    HCard(Modifier.fillMaxWidth(), accent = true, padding = PaddingValues(vertical = 10.dp, horizontal = 6.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            MiniStat("${r.score}%", L.t("درجة الأمان", "درجة الأمان", "Security score"), if (r.score < 70) scoreColor(r.score) else C.GoldLight, Modifier.weight(1f))
+                            MiniStat("${r.appCount}", L.t("تطبيق فُحص", "تطبيق اتفحص", "Apps scanned"), C.GoldLight, Modifier.weight(1f))
+                            MiniStat("${r.iocCount}", L.t("علامات اختراق", "علامات اختراق", "Compromise signs"), if (r.iocCount > 0) C.Danger else C.TealLight, Modifier.weight(1f))
+                        }
                     }
                     potential(r)?.let { p ->
                         Text(L.t("أول ${p.first} خطوات في الأسفل توصلك إلى ${p.second}%", "أول ${p.first} حاجات تحت توصلك لـ ${p.second}%", "The first ${p.first} things below take you to ${p.second}%"), color = C.GoldLight, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
-                    if (r.deep) Secondary(L.t("افحص مرة أخرى", "افحص تاني", "Scan again"), { App.startScan(deep = true) }, Modifier.fillMaxWidth())
-                    else Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) })
+                    // a quick scan leaves things unchecked: the deep scan stays the first button
+                    if (!r.deep) Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) })
                 }
             }
-            if (r.changes.isNotEmpty()) item {
-                SectionTitle(L.t("ما تغيّر منذ آخر فحص", "اتغيّر من آخر فحص", "Changed since last scan"))
-                HCard(Modifier.fillMaxWidth()) { r.changes.forEach { Text(it, color = C.Text2, fontSize = 14.sp) } }
-            }
-            item { SectionTitle(if (r.findings.isEmpty()) L.t("لا يوجد ما يستدعي التصرف", "مفيش حاجة محتاجة تتصرف فيها", "Nothing needs action") else L.t("ابدأ بهذا الترتيب", "ابدأ بالترتيب ده", "Start in this order")) }
+            item { SectionTitle(if (r.findings.isEmpty()) L.t("لا يوجد ما يستدعي التصرف", "مفيش حاجة محتاجة تتصرف فيها", "Nothing needs action") else L.t("ابدأ بهذا الترتيب (${r.findings.size})", "ابدأ بالترتيب ده (${r.findings.size})", "Start in this order (${r.findings.size})")) }
             itemsIndexed(r.findings, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx ->
                 when {
                     fx == Fix.UNINSTALL && f.stalker -> confirm = f
@@ -510,6 +506,11 @@ fun ResultScreen() {
                     else -> Actions.open(ctx, fx, f.pkg)
                 }
             } }
+            if (r.deep) item { Secondary(L.t("افحص مرة أخرى", "افحص تاني", "Scan again"), { App.startScan(deep = true) }, Modifier.fillMaxWidth()) }
+            if (r.changes.isNotEmpty()) item {
+                SectionTitle(L.t("ما تغيّر منذ آخر فحص", "اتغيّر من آخر فحص", "Changed since last scan"))
+                HCard(Modifier.fillMaxWidth()) { r.changes.forEach { Text(it, color = C.Text2, fontSize = 14.sp) } }
+            }
             item {
                 SectionTitle(L.t("إعدادات الأمان", "إعدادات الأمان", "Security settings"))
                 var showOk by remember { mutableStateOf(false) }
@@ -588,13 +589,12 @@ fun ResultScreen() {
     }
 }
 
+/** One number with its label, three to a row inside the report's summary card. */
 @Composable
-private fun Stat(value: String, label: String, color: Color, modifier: Modifier) {
-    HCard(modifier, accent = true, padding = PaddingValues(vertical = 12.dp, horizontal = 8.dp)) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, color = color, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, style = Ltr)
-            Text(label, color = C.Muted, fontSize = 13.sp)
-        }
+private fun MiniStat(value: String, label: String, color: Color, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = color, fontFamily = Montserrat, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, style = Ltr)
+        Text(label, color = C.Muted, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
