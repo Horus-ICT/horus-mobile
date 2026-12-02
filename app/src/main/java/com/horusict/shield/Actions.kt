@@ -64,7 +64,7 @@ object Actions {
         appendLine("Horus Shield — ${L.t("تقرير فحص الهاتف", "تقرير فحص الموبايل", "Phone scan report")}")
         appendLine("${L.t("الوقت", "الوقت", "Time")}: ${fmt.format(Date(r.atMillis))}")
         if (d != null) appendLine("${L.t("الهاتف", "الموبايل", "Phone")}: ${d.maker} ${d.model}, Android ${d.release}, ${L.t("التحديث الأمني", "تحديث أمني", "patch")} ${d.patch}")
-        appendLine("${L.t("مستوى الحماية", "رقم الأمان", "Security score")}: ${r.score}/100 (${r.grade})")
+        appendLine("${L.t("درجة الأمان", "درجة الأمان", "Security score")}: ${r.score}/100 (${r.grade})")
         appendLine(r.headline)
         appendLine()
         for (f in r.findings) {
