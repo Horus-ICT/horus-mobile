@@ -211,7 +211,7 @@ internal fun openPermissionManager(ctx: android.content.Context) {
 fun TabScreen(tab: Tab, content: @Composable () -> Unit) {
     Backdrop {
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        BottomBar(tab) { t -> App.screen = when (t) { Tab.SECURITY -> Screen.HOME; Tab.TOOLS -> Screen.TOOLS; Tab.REPORTS -> Screen.REPORTS; Tab.SETTINGS -> Screen.SETTINGS } }
+        BottomBar(tab) { t -> App.screen = when (t) { Tab.SECURITY -> Screen.HOME; Tab.TOOLS -> Screen.TOOLS; Tab.SETTINGS -> Screen.SETTINGS } }
     }
 }
 
@@ -271,10 +271,6 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp)) {
             Box(Modifier.align(Alignment.Center)) { Wordmark(15f) }
-            Box(Modifier.align(Alignment.CenterEnd).size(48.dp).clip(CircleShape).clickable { App.screen = Screen.SETTINGS }, contentAlignment = Alignment.Center) {
-                Ico(R.drawable.ic_menu, C.Gold, 24.dp)
-                if (App.update != null || !App.notifyAllowed) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 9.dp).size(7.dp).clip(CircleShape).background(C.GoldLight))
-            }
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -312,18 +308,25 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
             UpdateBanner()
             AlertBanner()
             Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) }, Modifier.width(260.dp))
-            if (App.result != null) Text(L.t("اعرض آخر تقرير", "اعرض آخر تقرير", "View the last report"), color = C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { App.screen = Screen.RESULT }.padding(horizontal = 16.dp, vertical = 8.dp))
+            // the last report and the scan history, here instead of a Reports tab
+            if (App.result != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(L.t("اعرض آخر تقرير", "اعرض آخر تقرير", "View the last report"), color = C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { App.screen = Screen.RESULT }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 12.dp))
+                Text(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { App.screen = Screen.REPORTS }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 12.dp))
+            }
             // what do you want to do? the services, by what the person is worried about
             Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            // the home tiles, in the order and selection set in Horus Studio
-            val tiles = Studio.homeOrder.filter { Studio.on(it) }.mapNotNull { homeTileSpec(it) }
+            // at most 4 tiles, the first ones in the order set in Horus Studio; every service is in the Services tab.
+            // "Someone is watching me" has its own card below, so it is never a tile too.
+            val tiles = Studio.homeOrder.filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
             tiles.chunked(2).forEach { pair ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { t -> HomeTile(t.icon, t.label, t.hint, Modifier.weight(1f), t.go) }
                     if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
+            Box(Modifier.fillMaxWidth()) { ActionText(L.t("كل الخدمات", "كل الخدمات", "All services")) { App.screen = Screen.TOOLS } }
             if (Studio.on("help")) HCard(Modifier.fillMaxWidth(), border = C.Danger.copy(alpha = 0.55f), onClick = { App.go(Screen.HELP) }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Ico(R.drawable.ic_lifebuoy, C.Danger, 26.dp); Spacer(Modifier.width(12.dp))
@@ -784,10 +787,10 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
 
 // ------------------------------------------------------------------ REPORTS
 @Composable
-fun ReportsScreen() = TabScreen(Tab.REPORTS) {
+fun ReportsScreen() = Backdrop {
     val history = remember(App.lastScanAt) { History.list() }
     Column(Modifier.fillMaxSize()) {
-        TopBar(L.t("التقارير", "التقارير", "Reports"), null)
+        TopBar(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), { App.screen = Screen.HOME })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val r = App.result
             if (r != null) HCard(Modifier.fillMaxWidth(), accent = true, onClick = { App.screen = Screen.RESULT }) {
