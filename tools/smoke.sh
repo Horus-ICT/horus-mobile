@@ -124,7 +124,7 @@ adb shell input swipe 160 500 160 260 900
 sleep 3
 adb shell input tap 30 52            # back to Home
 sleep 3
-adb shell input tap 120 600          # Tools tab
+adb shell input tap 160 600          # Services tab (3 tabs: Home 53, Services 160, Settings 267)
 sleep 3
 tapt "Check a link" || tapt "افحص لينك" || tapt "افحص رابطًا" || true
 sleep 3
@@ -138,14 +138,16 @@ adb shell input tap 160 287          # Check link
 sleep 12
 adb shell input tap 30 52            # back to Tools
 sleep 3
-adb shell input tap 200 600          # Reports tab
-sleep 4
-adb shell input tap 280 600          # Settings tab
+adb shell input tap 267 600          # Settings tab
 sleep 4
 adb shell input swipe 160 500 160 200 700
 sleep 3
-adb shell input tap 40 600           # Home tab
+adb shell input tap 53 600           # Home tab
 sleep 4
+tapt "Scan history" || true         # past scans now open from Home
+sleep 4
+adb shell input tap 30 52            # back to Home
+sleep 3
 adb shell pkill -INT screenrecord || true
 wait $REC || true
 sleep 2

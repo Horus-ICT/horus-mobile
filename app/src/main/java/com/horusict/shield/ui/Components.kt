@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.horusict.shield.App
 import com.horusict.shield.CheckState
 import com.horusict.shield.L
 import com.horusict.shield.R
@@ -282,7 +283,8 @@ fun TopBar(title: String?, onBack: (() -> Unit)?, extra: (@Composable () -> Unit
     }
 }
 
-enum class Tab { SECURITY, TOOLS, REPORTS, SETTINGS }
+/** Three tabs: Home, Services, Settings. Past scans are reached from Home (Material: 3 to 5 destinations, each a different job). */
+enum class Tab { SECURITY, TOOLS, SETTINGS }
 
 @Composable
 fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
@@ -296,14 +298,17 @@ fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                     Modifier.weight(1f).fillMaxSize().clickable { onSelect(t) },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
-                    Ico(when (t) {
-                        Tab.SECURITY -> if (sel) R.drawable.ic_home_filled else R.drawable.ic_home
-                        Tab.TOOLS -> R.drawable.ic_grid
-                        Tab.REPORTS -> R.drawable.ic_report
-                        Tab.SETTINGS -> R.drawable.ic_gear
-                    }, col, 24.dp)
+                    Box {
+                        Ico(when (t) {
+                            Tab.SECURITY -> if (sel) R.drawable.ic_home_filled else R.drawable.ic_home
+                            Tab.TOOLS -> R.drawable.ic_grid
+                            Tab.SETTINGS -> R.drawable.ic_gear
+                        }, col, 24.dp)
+                        // something waits in Settings: a new version, or notifications are off
+                        if (t == Tab.SETTINGS && (App.update != null || !App.notifyAllowed)) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(C.GoldLight))
+                    }
                     Text(
-                        when (t) { Tab.SECURITY -> L.t("الرئيسية", "الرئيسية", "Home"); Tab.TOOLS -> L.t("الخدمات", "الخدمات", "Services"); Tab.REPORTS -> L.t("التقارير", "التقارير", "Reports"); Tab.SETTINGS -> L.t("الإعدادات", "الإعدادات", "Settings") },
+                        when (t) { Tab.SECURITY -> L.t("الرئيسية", "الرئيسية", "Home"); Tab.TOOLS -> L.t("الخدمات", "الخدمات", "Services"); Tab.SETTINGS -> L.t("الإعدادات", "الإعدادات", "Settings") },
                         color = col, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
