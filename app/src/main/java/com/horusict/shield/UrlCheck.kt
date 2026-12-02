@@ -380,7 +380,7 @@ object UrlCheck {
             val platform = h.removePrefix("www.").let { a -> a in shorteners || a in sharedHosts || a in freeHosts || a in userContent || a in wellKnown }
             val famousApex = h.removePrefix("www.") == reg && (under(reg, wellKnown) || intel.popular?.has(reg) == true)
             if (!isIp && !platform && (!under(h, officialDomains) || under(h, freeHosts) || under(h, sharedHosts)) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
-                sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قاعدة مواقع التصيّد النشطة (Phishing.Database).", "الدومين $h متسجل في قاعدة مواقع التصيّد الشغالة (Phishing.Database).", "The domain $h is listed as an active phishing site (Phishing.Database).")
+                sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قوائم مواقع التصيّد النشطة التي يستخدمها Horus Shield.", "الدومين $h متسجل في قوايم مواقع التصيّد الشغالة اللي Horus Shield بيستخدمها.", "The domain $h is on the active phishing lists Horus Shield uses.")
             if (isIp) intel.c2Ips[h]?.let { sig("bad", "العنوان $h مسجّل كخادم تحكم لبرمجية خبيثة ($it).", "العنوان $h متسجل كسيرفر تحكم لبرمجية خبيثة ($it).", "The address $h is listed as a malware command server ($it).") }
             if (intel.malwareUrls.isNotEmpty()) {
                 val bare = link.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "").trimEnd('/').lowercase()
