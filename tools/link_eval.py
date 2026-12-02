@@ -32,9 +32,9 @@ MIN_N = 40   # a gate is only judged on at least this many links (a source may b
 #  (name, how it is measured, direction, gate, target)
 GATES = [
     ("Phishing shown as trusted", "phish_new, offline + online: % trusted", "max", 6.0, 0.0),
-    # a list hit on a famous site or a platform's own address is only a note, by design: not 100%.
-    # 90 is a first guess; set it from the first real runs.
-    ("Known phishing caught", "phish_known (in today's pack), offline: % flagged", "min", 90.0, 97.0),
+    # a list hit on a platform's own address (railway.app, hashnode.dev) is only a note, by design: not 100%.
+    # First real run (2026-12-02): 98.5% (the 1.5% were such platform addresses).
+    ("Known phishing caught", "phish_known (in today's pack), offline: % flagged", "min", 95.0, 99.0),
     ("Real .eg sites flagged", "benign_eg, offline + online: % flagged", "max", 2.0, 1.0),
     ("Real less-known sites flagged", "benign_tail, offline + online: % flagged", "max", 2.0, 1.0),
     ("Top sites shown as trusted", "benign_top, offline: % trusted", "min", 92.0, 97.0),
