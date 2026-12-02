@@ -395,8 +395,8 @@ fun ScamReportScreen() {
     var err by remember { mutableStateOf("") }
     val mine = remember(App.reportsVersion) { ScamReports.list().reversed() }
     Page(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam")) {
-        Intro(L.t("وصلك رابط أو رقم احتيال؟ أبلغ عنه. تراجع Horus ICT البلاغات، وتضيف المؤكد منها إلى قاعدة التهديدات فيُحمى بها كل المستخدمين.", "جالك لينك أو رقم نصب؟ بلّغ عنه. Horus ICT بتراجع البلاغات، واللي يتأكد بيتضاف لقاعدة التهديدات فيحمي كل المستخدمين.",
-            "Got a scam link or number? Report it. Horus ICT reviews reports and adds confirmed ones to the threat intel, so everyone is protected."))
+        Intro(L.t("وصلك رابط أو رقم احتيال؟ أبلغ عنه. تراجع Horus ICT البلاغات، وتضيف المؤكد منها إلى قاعدة التهديدات فيُحذَّر منها كل المستخدمين.", "جالك لينك أو رقم نصب؟ بلّغ عنه. Horus ICT بتراجع البلاغات، واللي يتأكد بيتضاف لقاعدة التهديدات فكل المستخدمين يتحذّروا منه.",
+            "Got a scam link or number? Report it. Horus ICT reviews reports and adds confirmed ones to the threat intel, so every user is warned about them."))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice(L.t("رابط", "لينك", "Link"), kind == "link") { kind = "link"; err = "" }
             Choice(L.t("رقم هاتف", "رقم تليفون", "Phone number"), kind == "phone") { kind = "phone"; err = "" }
