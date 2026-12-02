@@ -136,6 +136,23 @@ elif a.get("active"):
 else:
     add("alert", "ok", "No urgent alert", "")
 
+# 4b. Studio sign-in secrets (horusict-site functions/api/studio: signin-health; answers only ok/bad, cached 10 min)
+code, body, _ = http(SITE + "/api/studio/signin-health")
+try:
+    s = json.loads(body) if code == 200 else None
+except Exception:
+    s = None
+SECRET_FIX = ("Make a new client secret (GitHub: Settings > Developer settings > OAuth Apps > Horus Studio; "
+              "Microsoft: Azure > App registrations > Certificates & secrets), paste it in Cloudflare > horusict-site > "
+              "Settings > Variables and secrets, then redeploy.")
+if s is None:
+    add("studio", "warn", "Could not check Studio sign-in", f"signin-health answered {code or 'nothing'}.",
+        "If this stays, check the latest horusict-site deployment in Cloudflare.")
+elif s.get("ok"):
+    add("studio", "ok", "Studio sign-in works", f"GitHub: {s.get('github')}, Microsoft: {s.get('entra')}.")
+else:
+    add("studio", "bad", "Studio sign-in is broken", f"GitHub: {s.get('github')}, Microsoft: {s.get('entra')}.", SECRET_FIX)
+
 # 5. change requests waiting on a failed test
 if TOKEN:
     try:
