@@ -85,7 +85,7 @@ fun verdictWord(v: String?): String = when (v) {
 }
 
 fun verdictTitle(v: String?): String = when (v) {
-    "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("جهازك محمي", "جهازك محمي", "Your phone is protected")
+    "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found")
 }
 
 fun verdictSub(v: String?, iocs: Int = 0): String = when (v) {
@@ -94,7 +94,7 @@ fun verdictSub(v: String?, iocs: Int = 0): String = when (v) {
     else -> L.t("لا توجد علامات اختراق", "مفيش علامات اختراق", "No signs of compromise")
 }
 
-fun scoreLine(score: Int): String = L.t("الحماية $score%", "الحماية $score%", "Protection $score%")
+fun scoreLine(score: Int): String = L.t("درجة الأمان $score%", "درجة الأمان $score%", "Security score $score%")
 
 fun ringText(deep: Boolean, at: Long, apps: Int): String {
     val d = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date(if (at > 0) at else System.currentTimeMillis())).uppercase(Locale.US)
@@ -305,7 +305,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(if (last == null) L.t("لم يُجرَ أي فحص بعد", "لسه مفيش فحص", "No scan yet") else verdictTitle(v), color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.widthIn(max = 140.dp))
-                    Text(if (last == null) L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan") else L.t("الحماية $last%", "الحماية $last%", "Protection $last%"), color = C.Muted, fontSize = 13.sp)
+                    Text(if (last == null) L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan") else scoreLine(last), color = C.Muted, fontSize = 13.sp)
                 }
             }
             if (last != null) Text(agoLabel(App.lastScanAt), color = C.Dim, fontSize = 12.sp)
@@ -445,7 +445,7 @@ fun ResultScreen() {
     var confirm by remember { mutableStateOf<Finding?>(null) }
     var rootAsk by remember { mutableStateOf<Pair<Finding, Fix>?>(null) }
     Backdrop {
-        TopBar(L.t("تقرير الحماية", "تقرير الحماية", "Protection report"), { App.screen = Screen.HOME }) {
+        TopBar(L.t("تقرير الفحص", "تقرير الفحص", "Scan report"), { App.screen = Screen.HOME }) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { Actions.shareText(ctx, Actions.summary(r, App.device)) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_share, C.Gold, 22.dp) }
         }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -466,14 +466,14 @@ fun ResultScreen() {
                         GoldShield(Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(width = 76.dp, height = 86.dp), keyhole = true)
                     }
                     val tc = when (r.verdict) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.GoldLight }
-                    Text(when (r.verdict) { "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("تمت حمايتك", "تم حمايتك", "You are protected") },
+                    Text(when (r.verdict) { "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found") },
                         color = tc, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(verdictSub(r.verdict, r.findings.count { it.ioc }) + "  ·  " + (if (r.deep) L.t("فحص عميق", "فحص عميق", "Deep scan") else L.t("فحص سريع", "فحص سريع", "Quick scan")) + "  ·  " + hm.format(Date(r.atMillis)),
+                    Text((if (r.verdict == "compromised" || r.verdict == "suspicious") verdictSub(r.verdict, r.findings.count { it.ioc }) + "  ·  " else "") + (if (r.deep) L.t("فحص عميق", "فحص عميق", "Deep scan") else L.t("فحص سريع", "فحص سريع", "Quick scan")) + "  ·  " + hm.format(Date(r.atMillis)),
                         color = C.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
                     val before = App.scoreBefore
                     if (before != null && before != r.score) Text(
-                        if (r.score > before) L.t("ارتفعت الحماية من $before% إلى ${r.score}%", "الحماية زادت من $before% لـ ${r.score}%", "Protection went up from $before% to ${r.score}%")
-                        else L.t("انخفضت الحماية من $before% إلى ${r.score}%", "الحماية نزلت من $before% لـ ${r.score}%", "Protection went down from $before% to ${r.score}%"),
+                        if (r.score > before) L.t("ارتفعت درجة الأمان من $before% إلى ${r.score}%", "درجة الأمان زادت من $before% لـ ${r.score}%", "Security score went up from $before% to ${r.score}%")
+                        else L.t("انخفضت درجة الأمان من $before% إلى ${r.score}%", "درجة الأمان نزلت من $before% لـ ${r.score}%", "Security score went down from $before% to ${r.score}%"),
                         color = if (r.score > before) C.GoldLight else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
                     Decor(R.drawable.art_frieze2, Modifier.fillMaxWidth().padding(vertical = 8.dp), alpha = 0.45f)
                 }
@@ -481,7 +481,7 @@ fun ResultScreen() {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Stat("${r.score}%", L.t("مستوى الحماية", "مستوى الحماية", "Protection"), if (r.score < 70) scoreColor(r.score) else C.GoldLight, Modifier.weight(1f))
+                        Stat("${r.score}%", L.t("درجة الأمان", "درجة الأمان", "Security score"), if (r.score < 70) scoreColor(r.score) else C.GoldLight, Modifier.weight(1f))
                         Stat("${r.appCount}", L.t("تطبيق فُحص", "تطبيق اتفحص", "Apps scanned"), C.GoldLight, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
