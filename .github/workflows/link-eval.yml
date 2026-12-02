@@ -1,8 +1,9 @@
 name: Link-check benchmark
 
-# Measures the link check against links labelled by outside sources (OpenPhish, Phishing.Database,
-# Tranco). Runs daily, on demand, and on pull requests that touch the link check, so a change shows
-# its effect on the numbers before it reaches users. Uses the debug build: no secrets.
+# Measures the link check against links labelled by outside sources (OpenPhish, phishunt.io via the
+# signed pack's phish-state.json, Tranco). Runs daily, on demand, and on pull requests that touch the
+# link check, so a change shows its effect on the numbers before it reaches users. On pull requests it
+# also fails when a red line is crossed (tools/link_eval.py GATES). Uses the debug build: no secrets.
 on:
   schedule:
     - cron: "41 6 * * *"
@@ -66,6 +67,9 @@ jobs:
         run: |
           python3 tools/link_eval.py report eval
           cat eval/eval-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Red lines (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: python3 tools/link_eval.py gate eval
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
