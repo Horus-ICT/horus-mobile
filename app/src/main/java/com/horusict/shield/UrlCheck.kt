@@ -112,6 +112,8 @@ object UrlCheck {
         "xfinity", "comcast", "verizon", "fedex", "santander", "wellsfargo", "whatsapp", "telegram", "tiktok", "snapchat", "roblox", "dropbox", "wetransfer",
         "linkedin", "yahoo")
     private val phishedShort = setOf("att", "aol", "ebay", "usps", "itau", "ups")
+    /** A document name used as a folder, then more path (/2513501.doc/18a80a/<id>): fake "open the shared document" pages. */
+    private val docPath = Regex("\\.(docx?|pdf|xlsx?|pptx?)/[^/]+/[^/]+", RegexOption.IGNORE_CASE)
     private val badTlds = setOf("zip", "mov", "top", "xyz", "tk", "ml", "ga", "cf", "gq", "click", "rest", "cam", "icu", "cfd", "sbs", "buzz", "quest", "monster", "cyou", "bond", "lol", "support", "live")
     private val sld = setOf("com", "co", "net", "org", "gov", "edu", "ac", "sci", "eun", "mil", "info", "name")
     private val ipv4 = Regex("^\\d{1,3}(\\.\\d{1,3}){3}$")
@@ -167,6 +169,16 @@ object UrlCheck {
                 // one letter off, only for long names so ordinary words do not match (instagarm, coinbsae)
                 if (n.length >= 7 && s.length >= 6 && kotlin.math.abs(s.length - n.length) <= 1 && distance(s, n) == 1) return n
             }
+        }
+        return null
+    }
+
+    /** A big brand's name as a whole word in the sub-domain of an unrelated site (accounts.binance.login-auth.com), or null. */
+    internal fun brandInSubdomain(sub: String): String? {
+        for (t in sub.lowercase().split('.', '-', '_').filter { it.isNotEmpty() }) {
+            if (t in phishedShort) return t
+            val s = skeleton(t)
+            phishedNames.firstOrNull { it == s }?.let { return it }
         }
         return null
     }
@@ -434,6 +446,18 @@ object UrlCheck {
                 sig("warn", "اسم الموقع $h مكتوب ليشبه موقع «${la.brand}» الرسمي (${la.official}) لكنه ليس هو. هذا أسلوب معروف لسرقة بيانات البنوك والمحافظ.", "اسم الموقع $h متكتب علشان يتشبّه بموقع «${la.brand}» الرسمي (${la.official}) بس هو مش هو. ده أسلوب معروف لسرقة بيانات البنوك والمحافظ.",
                     "The site name $h is spelled to look like the official «${la.brand}» site (${la.official}), but it is not. This is a known trick to steal bank and wallet logins.")
             }
+            // pages the link check read and passed (link benchmark, 2026-12-02): a big brand at the start of the
+            // address on an unrelated, little-known site. A popular site's own sub-domains (CDNs) are left alone.
+            if (!isIp && !brandHit && h != reg && !under(h, freeHosts) && !under(h, sharedHosts) && !under(h, userContent) &&
+                !under(reg, wellKnown) && intel.popular?.has(reg) != true)
+                brandInSubdomain(h.removeSuffix(".$reg"))?.takeIf { !reg.contains(it) }?.let { n ->
+                    sig("warn", "يضع الرابط اسم «$n» في بداية العنوان، لكن الموقع الحقيقي هو $reg ولا علاقة له بـ«$n». هذا أسلوب لخداع من يقرأ أول العنوان فقط.",
+                        "اللينك حاطط اسم «$n» في أول العنوان، بس الموقع الحقيقي هو $reg ومالوش علاقة بـ«$n». ده أسلوب لخداع اللي بيقرا أول العنوان بس.",
+                        "The link puts «$n» at the start of the address, but the real site is $reg, which has nothing to do with «$n». This tricks people who only read the start of an address.")
+                }
+            if (docPath.containsMatchIn(x.path)) sig("warn", "يتظاهر الرابط بأنه ملف مستند مُشارك، لكنه صفحة ويب. هذا أسلوب شائع لصفحات «افتح المستند» التي تطلب تسجيل الدخول.",
+                "اللينك عامل نفسه ملف مستند متشارك، بس هو صفحة ويب. ده أسلوب منتشر في صفحات «افتح المستند» اللي بتطلب تسجيل دخول.",
+                "The link poses as a shared document file, but it is a web page. A common trick of \"open the document\" pages that ask you to sign in.")
         }
         // the loop checks each hop before it asks it; the last hop it reached still needs the same check
         if (reach == "ok" && chain.size > 1 && isLocalTarget(final.host)) reach = "local"
