@@ -62,6 +62,7 @@ jobs:
           cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
           cp app/build/outputs/apk/direct/release/app-direct-release.apk apks/app-release.apk
           bash tools/check-flavours.sh
+          bash tools/check-urls.sh
           mkdir -p aab && cp app/build/outputs/bundle/playRelease/app-play-release.aab aab/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -102,6 +103,7 @@ jobs:
           gradle assembleDirectDebug bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
           mkdir -p apks && cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
           bash tools/check-flavours.sh
+          bash tools/check-urls.sh
           mkdir -p aab && cp app/build/outputs/bundle/playDebug/app-play-debug.aab aab/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
