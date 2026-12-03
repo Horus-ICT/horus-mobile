@@ -51,7 +51,7 @@ jobs:
           echo "$HORUS_RELEASE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           export HORUS_RELEASE_KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
           # direct = the APK users download today; play = the Google Play bundle (built, never published here)
-          gradle assembleDirectDebug assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle testDirectDebugUnitTest assembleDirectDebug assembleDirectRelease bundlePlayRelease --no-daemon --stacktrace 2>&1 | tee build.log
           rm -f "$RUNNER_TEMP/release.keystore"
           # the release APK must carry the official Horus Shield signing certificate
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
@@ -100,7 +100,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle assembleDirectDebug bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          gradle testDirectDebugUnitTest assembleDirectDebug bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
           mkdir -p apks && cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
           bash tools/check-flavours.sh
           bash tools/check-urls.sh
