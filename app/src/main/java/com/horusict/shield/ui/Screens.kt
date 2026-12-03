@@ -68,6 +68,7 @@ import com.horusict.shield.Fix
 import com.horusict.shield.History
 import com.horusict.shield.Intel
 import com.horusict.shield.L
+import com.horusict.shield.MsgCheck
 import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
@@ -345,7 +346,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
 private class TileSpec(val icon: Int, val label: String, val hint: String, val go: () -> Unit)
 
 private fun homeTileSpec(id: String): TileSpec? = when (id) {
-    "link" -> TileSpec(R.drawable.ic_link, L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتحه", "قبل ما تفتحه", "Before you open it")) { App.linkResult = null; App.go(Screen.LINK) }
+    "link" -> TileSpec(R.drawable.ic_link, L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتحه", "قبل ما تفتحه", "Before you open it")) { App.linkResult = null; App.msgResult = null; App.go(Screen.LINK) }
     "bank" -> TileSpec(R.drawable.ic_bank, L.t("تطبيقات البنوك", "تطبيقات البنوك", "Bank apps"), L.t("رسمية أم مزيفة؟", "رسمية ولا مزيفة؟", "Official or fake?")) { App.bankApps = null; App.go(Screen.BANKAPPS) }
     "whatsapp" -> TileSpec(R.drawable.ic_phone, L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("امنع سرقة حسابك", "امنع سرقة حسابك", "Stop account theft")) { App.go(Screen.WHATSAPP) }
     "report" -> TileSpec(R.drawable.ic_flag, L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم", "لينك أو رقم", "A link or number")) { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }
@@ -658,9 +659,14 @@ fun LinkScreen() {
     val r = App.linkResult
     val ctx = LocalContext.current
     var noBrowser by remember(App.linkText) { mutableStateOf(false) }
+    val m = App.msgResult
+    // a shared message without a link: only its words are checked, so the link field is not shown
+    val msgOnly = m != null && m.link == null
     Backdrop {
-        TopBar(L.t("فحص الروابط", "فحص اللينكات", "Link check"), { App.screen = App.back })
+        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("فحص الروابط", "فحص اللينكات", "Link check"), { App.screen = App.back })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (msgOnly && m != null) MessageCard(m)
+            if (!msgOnly) {
             Text(L.t("الصق الرابط الذي وصلك. لا يشغّل Horus Shield الصفحة، بل يتحقق من وجهتها وعمرها ومن تدّعي أنها، ويقرأ نصها ليعرف هل تطلب كلمة مرور أو بطاقة أو رمزًا.", "الزق اللينك اللي جالك. Horus Shield مش بيشغّل الصفحة: بيشوف رايحة فين، وعمرها قد إيه، وبتدّعي إنها مين، وبيقرا نصها علشان يعرف طالبة باسورد ولا كارت ولا كود.",
                 "Paste the link you received. Horus Shield does not run the page: it checks where it leads, how old it is and who it claims to be, and reads its text to see whether it asks for a password, a card or a code."), color = C.Text2, fontSize = 14.sp)
             if (App.linkTapped) {
@@ -691,6 +697,8 @@ fun LinkScreen() {
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Gold, unfocusedBorderColor = C.Line, cursorColor = C.Gold, focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface),
             )
             Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص الرابط", "افحص اللينك", "Check link"), { App.checkLink(text) }, enabled = !App.linkBusy && text.isNotBlank())
+            // the words of a shared message, under the button so the link check stays where it was
+            if (m != null && m.verdict != "none") MessageCard(m)
             if (App.linkBusy) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = C.Teal, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
@@ -734,6 +742,7 @@ fun LinkScreen() {
                     }
                 }
             }
+            }
             SectionTitle(L.t("مراقبة الروابط التي تضغطها", "مراقبة اللينكات اللي بتدوس عليها", "Watch the links you tap"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                 ListRow(
@@ -748,6 +757,30 @@ fun LinkScreen() {
     }
 }
 
+/** What the words of a shared message ask for. Never says the message is safe: only that no signs were found. */
+@Composable
+private fun MessageCard(m: MsgCheck.Result) {
+    val vc = when (m.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; else -> C.GoldLight }
+    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.7f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Ico(if (m.verdict == "none") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(when (m.verdict) {
+                "danger" -> L.t("خطر: هذه رسالة نصب على الأرجح", "خطر: دي غالبًا رسالة نصب", "Danger: this is most likely a scam message")
+                "suspicious" -> L.t("مشبوهة: لا تنفّذ ما تطلبه", "مشبوهة: متعملش اللي بتطلبه", "Suspicious: do not do what it asks")
+                else -> L.t("لم نجد علامات نصب في نص الرسالة", "ملقيناش علامات نصب في كلام الرسالة", "No scam signs found in the message text")
+            }, color = vc, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        }
+        Text(App.msgText.take(280).let { if (App.msgText.length > 280) "$it…" else it }, color = C.Muted, fontSize = 12.sp)
+        if (m.verdict == "none") Text(L.t("قرأ Horus Shield كلمات الرسالة على هاتفك فقط، ولم يجد فيها طلب رمز أو كلمة مرور، ولا طلب مال مقابل جائزة أو رسوم. هذا لا يثبت أن المرسل هو من يدّعي: إن طلبت الرسالة شيئًا يخص مالك أو حسابك فتأكد من الجهة عبر تطبيقها أو رقمها الرسمي.",
+            "Horus Shield قرا كلام الرسالة على موبايلك بس، وملقاش فيها طلب كود أو باسورد، ولا طلب فلوس علشان جايزة أو رسوم. ده مش معناه إن اللي باعتها هو اللي بيقول عليه: لو الرسالة طالبة حاجة تخص فلوسك أو حسابك اتأكد من الجهة من تطبيقها أو رقمها الرسمي.",
+            "Horus Shield read the words of the message, on your phone only, and found no request for a code or password and no money asked for a prize or a fee. That does not prove the sender is who they claim: if it asks for anything about your money or account, check with the organisation through its official app or number."), color = C.Text2, fontSize = 13.sp)
+        m.signals.forEach { s -> Text(s.text, color = if (s.level == "bad") C.Text else C.Text2, fontSize = 14.sp) }
+        if (m.verdict == "danger") Text(L.t("لا ترد عليها، ولا تتصل بأي رقم فيها، ولا تفتح روابطها.", "متردش عليها، ومتكلمش أي رقم فيها، ومتفتحش اللينكات اللي فيها.", "Do not reply, do not call any number in it, and do not open its links."), color = vc, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (m.verdict != "none" && Studio.on("report")) ActionText(L.t("أبلغ عن الرقم أو الرابط", "بلّغ عن الرقم أو اللينك", "Report the number or link")) { App.screen = Screen.SCAMREPORT }
+    }
+}
+
 // ------------------------------------------------------------------ SERVICES (the Tools tab)
 @Composable
 fun ToolsScreen() = TabScreen(Tab.TOOLS) {
@@ -758,7 +791,7 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
             if (listOf("link", "bank", "whatsapp", "report").any { Studio.on(it) }) {
             SectionTitle(L.t("فلوسك وحساباتك", "فلوسك وحساباتك", "Your money and accounts"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                if (Studio.on("link")) ListRow(L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتح أي رابط من واتساب أو رسالة", "قبل ما تفتح أي لينك من واتساب أو رسالة", "Before you open a link from WhatsApp or a message"), icon = R.drawable.ic_link, onClick = { App.linkResult = null; App.go(Screen.LINK) }, last = !Studio.on("bank") && !Studio.on("whatsapp") && !Studio.on("report"))
+                if (Studio.on("link")) ListRow(L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتح أي رابط من واتساب أو رسالة", "قبل ما تفتح أي لينك من واتساب أو رسالة", "Before you open a link from WhatsApp or a message"), icon = R.drawable.ic_link, onClick = { App.linkResult = null; App.msgResult = null; App.go(Screen.LINK) }, last = !Studio.on("bank") && !Studio.on("whatsapp") && !Studio.on("report"))
                 if (Studio.on("bank")) ListRow(L.t("تطبيقات البنوك والمحافظ", "تطبيقات البنوك والمحافظ", "Bank and wallet apps"), L.t("هل إنستاباي والبنك والمحفظة هي النسخ الرسمية؟", "إنستاباي والبنك والمحفظة رسميين ولا لأ؟", "Are InstaPay, your bank and wallet the official apps?"), icon = R.drawable.ic_bank, onClick = { App.bankApps = null; App.go(Screen.BANKAPPS) }, last = !Studio.on("whatsapp") && !Studio.on("report"))
                 if (Studio.on("whatsapp")) ListRow(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("اكشف تحويل مكالماتك وأمّن حساب واتساب", "اكشف تحويل مكالماتك وأمّن حساب واتساب", "Find call forwarding and secure your WhatsApp"), icon = R.drawable.ic_phone, onClick = { App.go(Screen.WHATSAPP) }, last = !Studio.on("report"))
                 if (Studio.on("report")) ListRow(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم احتيال وصلك", "لينك أو رقم نصب جالك", "A scam link or number you received"), icon = R.drawable.ic_flag, onClick = { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }, last = true)
