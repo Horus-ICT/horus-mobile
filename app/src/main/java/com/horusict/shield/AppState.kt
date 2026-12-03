@@ -55,6 +55,15 @@ object App {
     var linkLookAlike: UrlCheck.LookAlike? by mutableStateOf(null)
     /** Horus Shield is the app that opens links, so every tapped link is checked first */
     var linkGuard by mutableStateOf(false)
+    /** a message shared to Horus Shield (SMS, WhatsApp) and what its words ask for; read on the phone only */
+    var msgText by mutableStateOf("")
+    var msgResult: MsgCheck.Result? by mutableStateOf(null)
+
+    fun checkMessage(text: String) {
+        msgText = text
+        val reported = (intel?.communityPhones ?: emptySet()) + ScamReports.list().filter { it.kind == "phone" }.map { it.value }
+        msgResult = MsgCheck.check(text, reported)
+    }
 
     var intel: IntelData? by mutableStateOf(null)
     var intelBusy by mutableStateOf(false)
