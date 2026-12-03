@@ -30,6 +30,19 @@ object Updater {
         "https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk/version.json",
     )
     private val allowedHosts = Regex("(^|\\.)(github\\.com|githubusercontent\\.com)$")
+    private val sha256Hex = Regex("[0-9a-f]{64}")
+
+    /** The only places an update may come from: HTTPS on GitHub (CLAUDE.md hard rule 3). */
+    internal fun allowedUrl(u: URL): Boolean = u.protocol == "https" && allowedHosts.containsMatchIn(u.host.lowercase())
+    internal fun allowedUrl(u: String): Boolean = try { allowedUrl(URL(u)) } catch (e: Exception) { false }
+
+    /** What version.json must say before anything is downloaded: a newer build, from GitHub over HTTPS, with a real SHA-256. */
+    internal fun accept(info: UpdateInfo, currentCode: Int): Boolean =
+        info.code > currentCode && allowedUrl(info.url) && sha256Hex.matches(info.sha256)
+
+    /** Same signing key (at least one certificate in common) and the same app. Empty means unknown, so it fails. */
+    internal fun signersMatch(mine: Set<String>, theirs: Set<String>, newPackage: String?, myPackage: String): Boolean =
+        mine.isNotEmpty() && theirs.isNotEmpty() && mine.intersect(theirs).isNotEmpty() && newPackage == myPackage
 
     /** Blocking. Returns the newer version, or null if this is the latest. Throws on network errors. */
     fun check(): UpdateInfo? {
@@ -42,7 +55,7 @@ object Updater {
             o.optString("sha256").lowercase(), o.optString("notes"),
         )
         Prefs.putLong("updateChecked", System.currentTimeMillis())
-        return if (info.code > BuildConfig.VERSION_CODE && info.url.startsWith("https://") && info.sha256.length == 64) info else null
+        return if (accept(info, BuildConfig.VERSION_CODE)) info else null
     }
 
     fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()
@@ -62,7 +75,7 @@ object Updater {
         val out = File(dir, "HorusShield-${info.code}.apk")
         var cur = URL(info.url)
         for (hop in 0 until 6) {
-            if (cur.protocol != "https" || !allowedHosts.containsMatchIn(cur.host)) throw Exception("net")
+            if (!allowedUrl(cur)) throw Exception("net")
             val c = cur.openConnection() as HttpURLConnection
             c.instanceFollowRedirects = false
             c.connectTimeout = 15000; c.readTimeout = 60000
@@ -109,7 +122,7 @@ object Updater {
         val mine = signerDigests(ctx, pm.getPackageInfo(ctx.packageName, flag))
         val theirs = signerDigests(ctx, pm.getPackageArchiveInfo(apk.path, flag))
         val newInfo = pm.getPackageArchiveInfo(apk.path, 0)
-        mine.isNotEmpty() && theirs.isNotEmpty() && mine.intersect(theirs).isNotEmpty() && newInfo?.packageName == ctx.packageName
+        signersMatch(mine, theirs, newInfo?.packageName, ctx.packageName)
     } catch (e: Exception) { false }
 
     /** Debug self-test: the signer check must accept the app's own APK. */
