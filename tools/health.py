@@ -152,8 +152,13 @@ if s is None:
         "If this stays, check the latest horusict-site deployment in Cloudflare.")
 elif s.get("ok"):
     add("studio", "ok", "Studio sign-in works", f"GitHub: {s.get('github')}, Microsoft: {s.get('entra')}.")
-else:
+elif s.get("github") in ("bad-secret", "expired-secret") or s.get("entra") in ("bad-secret", "expired-secret"):
     add("studio", "bad", "Studio sign-in is broken", f"GitHub: {s.get('github')}, Microsoft: {s.get('entra')}.", SECRET_FIX)
+else:
+    # an odd or missing answer from GitHub or Microsoft (rate limit, outage) is not proof the secret is wrong;
+    # it opened a false red issue (#34) on 2026-12-03 and cleared itself on the next run
+    add("studio", "warn", "Could not confirm Studio sign-in", f"GitHub: {s.get('github')}, Microsoft: {s.get('entra')}.",
+        "Usually a passing hiccup at GitHub or Microsoft. If it stays for hours, sign in to Studio to check.")
 
 # 5. change requests waiting on a failed test
 if TOKEN:
