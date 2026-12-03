@@ -48,6 +48,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   tools/check-flavours.sh
 
 ## Build
+- `gradle testDirectDebugUnitTest`: JUnit tests in app/src/test (CI runs them before every build).
 - `gradle assembleDirectDebug` (what the emulator test runs), `bundlePlayDebug`,
   `assembleDirectRelease` / `bundlePlayRelease` (need the official key; CI only).
 - CI renames the direct APKs to `app-debug.apk` / `app-release.apk`, so smoke and publish
@@ -61,6 +62,8 @@ Answer these four in two lines before writing code, and build the answers into t
 4. What outside the code and outside Claude proves the result is right (a labelled set, a source
    document, a device test)? A change to a detection must come with such a check; for the link
    check that is `.github/workflows/link-eval.yml`, which runs on PRs that touch it.
+   A change to a security check (intel signature, update checks, the local-target guard, link signals)
+   must also add or update a unit test in app/src/test, and the test must fail if the check is weakened.
 
 ## Hard rules
 1. NEVER push to `main`. Every push to main is built, signed with the official key and

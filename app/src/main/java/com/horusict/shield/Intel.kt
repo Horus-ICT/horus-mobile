@@ -211,11 +211,15 @@ object Intel {
     }
 
     private fun verify(data: ByteArray, sigB64: String): Boolean = try {
-        val spec = RSAPublicKeySpec(BigInteger(1, Base64.decode(MODULUS, Base64.DEFAULT)), BigInteger(1, Base64.decode(EXPONENT, Base64.DEFAULT)))
-        val key = KeyFactory.getInstance("RSA").generatePublic(spec)
+        verifyWith(BigInteger(1, Base64.decode(MODULUS, Base64.DEFAULT)), BigInteger(1, Base64.decode(EXPONENT, Base64.DEFAULT)), data, Base64.decode(sigB64.trim(), Base64.DEFAULT))
+    } catch (e: Exception) { false }
+
+    /** RSA with SHA-256 against one public key; false on any error. No Android calls, so unit tests run it with their own keys. */
+    internal fun verifyWith(modulus: BigInteger, exponent: BigInteger, data: ByteArray, sig: ByteArray): Boolean = try {
+        val key = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(modulus, exponent))
         val s = Signature.getInstance("SHA256withRSA")
         s.initVerify(key); s.update(data)
-        s.verify(Base64.decode(sigB64.trim(), Base64.DEFAULT))
+        s.verify(sig)
     } catch (e: Exception) { false }
 
     /** Blocking: call from a background thread. Returns an error kind or null on success. */
