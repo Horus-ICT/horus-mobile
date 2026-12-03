@@ -31,6 +31,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   - EgApps.kt, RepairCheck.kt                             Egyptian bank/wallet checks
   - Intel.kt, IntelWork.kt                                threat pack: download, RSA-SHA256 verify
   - UrlCheck.kt                                           link check (redirects, domain age, page text; local-target guard)
+  - MsgCheck.kt                                           shared-message check (the words of an SMS/WhatsApp message, on the phone)
   - LinkEval.kt + tools/link_eval.py                      link-check benchmark against outside labels (debug only)
   - UpdateCheck.kt                                        background update + Studio alert worker
   - Trackers.kt                                           Bluetooth tracker radar
@@ -62,6 +63,8 @@ Answer these four in two lines before writing code, and build the answers into t
 4. What outside the code and outside Claude proves the result is right (a labelled set, a source
    document, a device test)? A change to a detection must come with such a check; for the link
    check that is `.github/workflows/link-eval.yml`, which runs on PRs that touch it.
+   For the message check it is `MsgCheckTest` (ASLC-448, an outside labelled set, plus real-format SMS that must
+   never be flagged).
    A change to a security check (intel signature, update checks, the local-target guard, link signals)
    must also add or update a unit test in app/src/test, and the test must fail if the check is weakened.
 
