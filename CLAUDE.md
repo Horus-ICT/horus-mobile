@@ -38,7 +38,8 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   - ScamReports.kt, Studio.kt                             scam reporting, Studio integration
   - RootScan.kt                                           root detection (both) + root tools (direct only, via Su)
   - Actions.kt, History.kt, Model.kt, AppState.kt, MainActivity.kt
-  - ui/  AskHorus, Components, Guard (safety plan, WhatsApp step), Legal, Radar, Screens, Settings
+  - ui/  AskHorus, Components, Guard (safety plan, WhatsApp step), Legal, LinkScreen (link + message check),
+        Radar, ResultScreens (scanning + report), Screens (home, services, history, about), Settings, Wording
 - app/src/direct/java/.../Updater.kt, Su.kt   direct-only (see above)
 - app/src/main/AndroidManifest.xml, app/src/direct/AndroidManifest.xml,
   app/src/main/res/xml/network_security_config.xml

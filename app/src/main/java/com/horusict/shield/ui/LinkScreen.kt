@@ -1,0 +1,258 @@
+/*
+ * Horus Shield
+ * Copyright (c) 2026 Horus ICT (horusict.com). All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, modification or distribution is prohibited.
+ */
+package com.horusict.shield.ui
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.horusict.shield.Actions
+import com.horusict.shield.App
+import com.horusict.shield.BuildConfig
+import com.horusict.shield.Check
+import com.horusict.shield.CheckState
+import com.horusict.shield.Finding
+import com.horusict.shield.Fix
+import com.horusict.shield.History
+import com.horusict.shield.Intel
+import com.horusict.shield.L
+import com.horusict.shield.MsgCheck
+import com.horusict.shield.R
+import com.horusict.shield.ScanResult
+import com.horusict.shield.Screen
+import com.horusict.shield.Studio
+import com.horusict.shield.Updater
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+// The link check, the shared-message card, and the "check links I tap" helpers (moved from Screens.kt).
+// ------------------------------------------------------------------ links tapped in other apps
+/** True when the user chose Horus Shield as the browser, so tapped links are checked first. */
+internal fun isLinkGuard(ctx: android.content.Context): Boolean = try {
+    if (android.os.Build.VERSION.SDK_INT >= 29) {
+        val rm = ctx.getSystemService(android.app.role.RoleManager::class.java)
+        rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER) && rm.isRoleHeld(android.app.role.RoleManager.ROLE_BROWSER)
+    } else {
+        ctx.packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com")), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName == ctx.packageName
+    }
+} catch (e: Exception) { false }
+
+/** Asks Android to make Horus Shield the app that opens links, or opens the default apps settings. */
+internal fun askLinkGuard(ctx: android.content.Context) {
+    if (android.os.Build.VERSION.SDK_INT >= 29) try {
+        val rm = ctx.getSystemService(android.app.role.RoleManager::class.java)
+        if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) {
+            ctx.startActivity(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return
+        }
+    } catch (e: Exception) { }
+    for (i in listOf(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), android.content.Intent(android.provider.Settings.ACTION_SETTINGS))) {
+        try { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) { }
+    }
+}
+
+/** Hands the link to a real browser (never back to Horus Shield). False when there is no other browser. */
+internal fun openInBrowser(ctx: android.content.Context, link: String): Boolean {
+    val u = (com.horusict.shield.UrlCheck.extract(link) ?: link).trim().let { if (Regex("^https?://", RegexOption.IGNORE_CASE).containsMatchIn(it)) it else "https://$it" }
+    val view = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u)).addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+    val others = try { ctx.packageManager.queryIntentActivities(view, android.content.pm.PackageManager.MATCH_ALL).filter { it.activityInfo.packageName != ctx.packageName } } catch (e: Exception) { emptyList() }
+    if (others.isEmpty()) return false
+    val pick = others.firstOrNull { it.activityInfo.packageName == "com.android.chrome" } ?: others.singleOrNull()
+    return try {
+        if (pick != null) ctx.startActivity(view.setClassName(pick.activityInfo.packageName, pick.activityInfo.name).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        else ctx.startActivity(android.content.Intent.createChooser(view, L.t("افتح الرابط في", "افتح اللينك في", "Open the link in"))
+            .putExtra(android.content.Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(ctx, com.horusict.shield.MainActivity::class.java)))
+            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: Exception) { false }
+}
+
+internal fun openPermissionManager(ctx: android.content.Context) {
+    val tries = listOf(
+        android.content.Intent("android.intent.action.MANAGE_PERMISSIONS"),
+        android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS),
+        android.content.Intent(android.provider.Settings.ACTION_SETTINGS),
+    )
+    for (i in tries) { try { ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (e: Exception) { } }
+}
+
+// ------------------------------------------------------------------ LINK
+@Composable
+fun LinkScreen() {
+    var text by remember(App.linkText) { mutableStateOf(App.linkText) }
+    val r = App.linkResult
+    val ctx = LocalContext.current
+    var noBrowser by remember(App.linkText) { mutableStateOf(false) }
+    val m = App.msgResult
+    // a shared message without a link: only its words are checked, so the link field is not shown
+    val msgOnly = m != null && m.link == null
+    Backdrop {
+        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("فحص الروابط", "فحص اللينكات", "Link check"), { App.screen = App.back })
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (msgOnly && m != null) MessageCard(m)
+            if (!msgOnly) {
+            Text(L.t("الصق الرابط الذي وصلك. لا يشغّل Horus Shield الصفحة، بل يتحقق من وجهتها وعمرها ومن تدّعي أنها، ويقرأ نصها ليعرف هل تطلب كلمة مرور أو بطاقة أو رمزًا.", "الزق اللينك اللي جالك. Horus Shield مش بيشغّل الصفحة: بيشوف رايحة فين، وعمرها قد إيه، وبتدّعي إنها مين، وبيقرا نصها علشان يعرف طالبة باسورد ولا كارت ولا كود.",
+                "Paste the link you received. Horus Shield does not run the page: it checks where it leads, how old it is and who it claims to be, and reads its text to see whether it asks for a password, a card or a code."), color = C.Text2, fontSize = 14.sp)
+            if (App.linkTapped) {
+                val la = App.linkLookAlike
+                if (la != null) HCard(Modifier.fillMaxWidth(), border = C.Danger.copy(alpha = 0.7f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Ico(R.drawable.ic_warning, C.Danger, 40.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(L.t("تحذير: موقع يشبه «${la.brand}»", "تحذير: موقع شبه «${la.brand}»", "Warning: a site posing as «${la.brand}»"), color = C.Danger, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                    }
+                    Text(la.host, color = C.Text, fontSize = 13.sp, style = Ltr)
+                    Text(L.t("هذا الرابط الذي ضغطت عليه ليس موقع «${la.brand}» الرسمي (${la.official}) بل مكتوب ليشبهه. لا تكتب فيه كلمة مرور ولا رمز تحقق ولا بيانات بطاقة. إن احتجت إلى البنك أو المحفظة فافتح التطبيق الرسمي أو اكتب ${la.official} بنفسك.",
+                        "اللينك اللي دوست عليه مش موقع «${la.brand}» الرسمي (${la.official})، ده متكتب علشان يتشبّه بيه. متكتبش فيه باسورد ولا كود ولا بيانات كارت. لو محتاج البنك أو المحفظة افتح التطبيق الرسمي أو اكتب ${la.official} بإيدك.",
+                        "The link you tapped is not the official «${la.brand}» site (${la.official}); it is spelled to look like it. Do not type a password, a code or card details into it. If you need your bank or wallet, open the official app or type ${la.official} yourself."), color = C.Text2, fontSize = 13.sp)
+                    ActionText(L.t("افتحه في المتصفح على أي حال", "افتحه في المتصفح برضه", "Open it in the browser anyway"), color = C.Muted) { noBrowser = !openInBrowser(ctx, App.linkText) }
+                } else HCard(Modifier.fillMaxWidth(), border = C.Line) {
+                    Text(L.t("لا يشبه موقع بنك أو محفظة. ويجري الآن الفحص الكامل: القوائم، والتحويلات، وعمر النطاق، وما تطلبه الصفحة.", "مش شبه موقع بنك أو محفظة. والفحص الكامل شغال دلوقتي: القوايم، والتحويلات، وعمر الدومين، والصفحة طالبة إيه.",
+                        "Not posing as a bank or wallet. The full check is running now: lists, redirects, domain age, and what the page asks for."), color = C.Text2, fontSize = 13.sp)
+                    Secondary(L.t("افتحه في المتصفح", "افتحه في المتصفح", "Open in the browser"), { noBrowser = !openInBrowser(ctx, App.linkText) })
+                }
+                if (noBrowser) Text(L.t("لا يوجد متصفح آخر على الهاتف لفتح الرابط.", "مفيش متصفح تاني على الموبايل يفتح اللينك.", "There is no other browser on the phone to open the link."), color = C.Warn, fontSize = 13.sp)
+            }
+            OutlinedTextField(
+                value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
+                placeholder = { Text("https://…", color = C.Dim, style = Ltr) }, textStyle = Ltr.copy(color = C.Text, fontSize = 15.sp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { App.checkLink(text) }), maxLines = 4,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Gold, unfocusedBorderColor = C.Line, cursorColor = C.Gold, focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface),
+            )
+            Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص الرابط", "افحص اللينك", "Check link"), { App.checkLink(text) }, enabled = !App.linkBusy && text.isNotBlank())
+            // the words of a shared message, under the button so the link check stays where it was
+            if (m != null && m.verdict != "none") MessageCard(m)
+            if (App.linkBusy) Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = C.Teal, strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text(L.t("يتتبع التحويلات ويستعلم عن عمر النطاق...", "بيتبع التحويلات ويسأل عن عمر الدومين...", "Following redirects and looking up the domain age..."), color = C.Muted, fontSize = 13.sp)
+            }
+            if (r != null && !App.linkBusy) {
+                if (!r.ok) Text(L.t("هذا ليس رابطًا صحيحًا. الصق الرابط كاملًا كما وصلك.", "ده مش لينك صحيح. الزق اللينك كامل زي ما جالك.", "That is not a valid link. Paste the whole link as you received it."), color = C.Danger, fontSize = 14.sp)
+                else {
+                    val vc = when (r.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; "trusted" -> C.Safe; else -> C.GoldLight }
+                    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.7f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Ico(if (r.verdict == "trusted") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(when (r.verdict) { "danger" -> L.t("خطر: لا تفتح هذا الرابط", "خطر: متفتحش اللينك ده", "Danger: do not open this link"); "suspicious" -> L.t("مشبوه: لا تُدخل فيه أي بيانات", "مشبوه: متكتبش فيه أي بيانات", "Suspicious: type nothing into it"); "trusted" -> L.t("موقع معروف", "موقع معروف", "A well-known site"); else -> L.t("موقع غير معروف: لا نستطيع ضمانه", "موقع مش معروف: مش هنقدر نضمنه", "Unknown site: we cannot vouch for it") },
+                                    color = vc, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                                r.ageDays?.let { Text(L.t("النطاق ", "الدومين ", "Domain ") + ageText(it), color = C.Muted, fontSize = 13.sp) }
+                            }
+                        }
+                        Text(r.finalUrl, color = C.Text, fontSize = 13.sp, style = Ltr)
+                        var meta = L.t("النطاق الفعلي: ", "الدومين الفعلي: ", "Actual domain: ") + r.domain
+                        if (r.chain.size > 1) meta += "  ·  " + L.t("${r.chain.size - 1} تحويل", "${r.chain.size - 1} تحويل", "${r.chain.size - 1} redirects")
+                        Text(meta, color = C.Muted, fontSize = 12.sp)
+                        if (r.verdict == "trusted") Text(L.t("موقع رسمي أو من أشهر المواقع، وعمره أكثر من سنة، ولا توجد عليه علامات خطر. ومع ذلك تأكد من أن العنوان هو الذي تقصده.", "موقع رسمي أو من أشهر المواقع، وعمره أكتر من سنة، ومفيش عليه علامات خطر. برضه اتأكد إن العنوان هو اللي إنت قاصده.",
+                            "An official or very popular site, over a year old, with no danger signs. Still check that the address is the one you mean."), color = C.Text2, fontSize = 13.sp)
+                        if (r.verdict == "unknown") Text(L.t("لم نجد عليه علامات احتيال، لكنه ليس موقعًا معروفًا لنا، وصفحات الاحتيال الجديدة لا تظهر في أي قائمة في أيامها الأولى. لا تكتب فيه كلمة مرور ولا رمز تحقق ولا بيانات بطاقة إلا إن كنت متأكدًا أنه موقع الجهة نفسها، والأفضل أن تدخل إليها من تطبيقها الرسمي.",
+                            "ملقيناش عليه علامات نصب، بس هو مش موقع معروف لينا، وصفحات النصب الجديدة مش بتبقى في أي قايمة في أول أيامها. متكتبش فيه باسورد ولا كود ولا بيانات كارت غير لو متأكد إنه موقع الجهة نفسها، والأحسن تدخل من التطبيق الرسمي بتاعها.",
+                            "We found no scam signs, but it is not a site we know, and new scam pages are on no list in their first days. Do not type a password, a code or card details unless you are sure it is that organisation's own site; better, use its official app."), color = C.Text2, fontSize = 13.sp)
+                        if (r.pageRead) Text(L.t("قرأ Horus Shield نص الصفحة دون تشغيلها ليعرف ما تطلبه منك.", "Horus Shield قرا نص الصفحة من غير ما يشغّلها علشان يعرف هي طالبة منك إيه.", "Horus Shield read the page's text, without running it, to see what it asks you for."), color = C.Muted, fontSize = 12.sp)
+                    }
+                    if (r.signals.isNotEmpty()) {
+                        SectionTitle(L.t("السبب", "ليه", "Why"))
+                        r.signals.forEachIndexed { i, s ->
+                            HCard(Modifier.fillMaxWidth()) {
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Text((i + 1).toString(), color = levelColor(s.level), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(28.dp))
+                                    Text(s.text, color = if (s.level == "note") C.Text2 else C.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            }
+            SectionTitle(L.t("مراقبة الروابط التي تضغطها", "مراقبة اللينكات اللي بتدوس عليها", "Watch the links you tap"))
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                ListRow(
+                    if (App.linkGuard) L.t("المراقبة تعمل", "المراقبة شغّالة", "Watching is on") else L.t("افحص كل رابط قبل فتحه", "افحص كل لينك قبل ما يفتح", "Check every link before it opens"),
+                    if (App.linkGuard) L.t("كل رابط تضغطه في واتساب أو رسالة يُفحص أولًا على هاتفك بحثًا عن مواقع مزيفة تشبه البنوك والمحافظ.", "أي لينك تدوس عليه في واتساب أو رسالة بيتفحص الأول على موبايلك علشان المواقع المزيفة اللي شبه البنوك والمحافظ.", "Every link you tap in WhatsApp or a message is checked on your phone first for fake bank and wallet sites.")
+                    else L.t("اختر Horus Shield متصفحًا: يفحص الرابط على هاتفك بحثًا عن مواقع تشبه البنوك والمحافظ، ثم يفتحه في متصفحك.", "اختار Horus Shield كمتصفح: بيفحص اللينك على موبايلك لو شبه موقع بنك أو محفظة، وبعدين يفتحه في متصفحك.", "Choose Horus Shield as the browser: it checks the link on your phone for fake bank and wallet sites, then opens it in your browser."),
+                    subColor = if (App.linkGuard) C.Safe else C.Muted, icon = R.drawable.ic_link, onClick = { askLinkGuard(ctx) }, last = true,
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+/** What the words of a shared message ask for. Never says the message is safe: only that no signs were found. */
+@Composable
+private fun MessageCard(m: MsgCheck.Result) {
+    val vc = when (m.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; else -> C.GoldLight }
+    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.7f)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Ico(if (m.verdict == "none") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Text(when (m.verdict) {
+                "danger" -> L.t("خطر: هذه رسالة نصب على الأرجح", "خطر: دي غالبًا رسالة نصب", "Danger: this is most likely a scam message")
+                "suspicious" -> L.t("مشبوهة: لا تنفّذ ما تطلبه", "مشبوهة: متعملش اللي بتطلبه", "Suspicious: do not do what it asks")
+                else -> L.t("لم نجد علامات نصب في نص الرسالة", "ملقيناش علامات نصب في كلام الرسالة", "No scam signs found in the message text")
+            }, color = vc, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        }
+        Text(App.msgText.take(280).let { if (App.msgText.length > 280) "$it…" else it }, color = C.Muted, fontSize = 12.sp)
+        if (m.verdict == "none") Text(L.t("قرأ Horus Shield كلمات الرسالة على هاتفك فقط، ولم يجد فيها طلب رمز أو كلمة مرور، ولا طلب مال مقابل جائزة أو رسوم. هذا لا يثبت أن المرسل هو من يدّعي: إن طلبت الرسالة شيئًا يخص مالك أو حسابك فتأكد من الجهة عبر تطبيقها أو رقمها الرسمي.",
+            "Horus Shield قرا كلام الرسالة على موبايلك بس، وملقاش فيها طلب كود أو باسورد، ولا طلب فلوس علشان جايزة أو رسوم. ده مش معناه إن اللي باعتها هو اللي بيقول عليه: لو الرسالة طالبة حاجة تخص فلوسك أو حسابك اتأكد من الجهة من تطبيقها أو رقمها الرسمي.",
+            "Horus Shield read the words of the message, on your phone only, and found no request for a code or password and no money asked for a prize or a fee. That does not prove the sender is who they claim: if it asks for anything about your money or account, check with the organisation through its official app or number."), color = C.Text2, fontSize = 13.sp)
+        m.signals.forEach { s -> Text(s.text, color = if (s.level == "bad") C.Text else C.Text2, fontSize = 14.sp) }
+        if (m.verdict == "danger") Text(L.t("لا ترد عليها، ولا تتصل بأي رقم فيها، ولا تفتح روابطها.", "متردش عليها، ومتكلمش أي رقم فيها، ومتفتحش اللينكات اللي فيها.", "Do not reply, do not call any number in it, and do not open its links."), color = vc, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        if (m.verdict != "none" && Studio.on("report")) ActionText(L.t("أبلغ عن الرقم أو الرابط", "بلّغ عن الرقم أو اللينك", "Report the number or link")) { App.screen = Screen.SCAMREPORT }
+    }
+}
