@@ -59,7 +59,8 @@ class IntelData(
     val malwareHashes: Set<String> = emptySet(),
     /** Active phishing domains (phishunt.io, kept 30 days; Phishing.Database while it was updated). */
     val phishing: Bloom? = null,
-    /** The most visited domains (Tranco top 100,000). Only used to call a site "well known". */
+    /** The most visited domains (Chrome UX Report + Majestic, from popular.bin, else the pack's first 100,000).
+     *  Only used to call a site "well known"; it never hides a warning. */
     val popular: Bloom? = null,
     /** Scam links and numbers reported by users and confirmed by the Horus team. */
     val communityDomains: Set<String> = emptySet(),
@@ -84,6 +85,7 @@ object Intel {
     private const val MODULUS = "m7EzVTWSees5FaYnwPvpC0eAz0Rebm/zrxKy1IEVxqgYkXE+CYn59P6Oa+cjvRuwVTIgpReazDskMU9eaHIwuhP1LcPVR74LRkMOMyF1zUWKVDaB6aY4vRFfem4cWxYABecMbx5ox6jO7W/wx25WRwArKJxNfrbUctf18DAwxCbJcHOpuhC6ytAv4cwzq4F7cobkaaLDEcxT2Ot9dkpa1FUSXv31KRO4IdPYTo/zG2J+cOGjaGOS+6EIOGnx4wYtLj8cznil90bqwsrN4bmIB1YhgapUC46JBH2dyw3fo8vH8yhXM3Xi/Lyyh0OzVf8YfjPS/0sBptuO6teUh42NG8iyakTxjs5uB2lontMi2jJy44rM3tq9bIXhPeGOC7TgcYMezPnnJUaRg7FofhgAov9/4BYwpVFBB1RcLz7IJSnKg/j8tP+VuBZaadLDNKfVl8u+4nVyDCxL49DVtEzGguPk7I8Lyo422isHx3aUnZOeHWlDv0/3STNtZT+wDh8f"
     private const val EXPONENT = "AQAB"
     private const val CACHE = "intel-verified.json"
+    private const val POPULAR = "popular.bin"
 
     @Volatile private var cached: IntelData? = null
 
@@ -96,8 +98,26 @@ object Intel {
 
     private fun loadCache(ctx: Context): IntelData? = try {
         val f = File(ctx.filesDir, CACHE)
-        if (f.exists()) parseSubset(JSONObject(f.readText()), "downloaded") else null
+        if (f.exists()) JSONObject(f.readText()).let { parseSubset(it, "downloaded", popularFile(ctx, it)) } else null
     } catch (e: Exception) { null }
+
+    /** popular.bin from disk, used only if it matches the SHA-256 and size that the signed pack gave for it. */
+    private fun popularFile(ctx: Context, sub: JSONObject): Bloom? = try {
+        val meta = sub.optJSONObject("popularFile")
+        val f = File(ctx.filesDir, POPULAR)
+        if (meta == null || !f.exists()) null
+        else popularFrom(meta.optString("sha256"), meta.optLong("m"), meta.optInt("k"), f.readBytes())
+    } catch (e: Exception) { null }
+
+    /**
+     * The monthly popular list as a Bloom filter, or null unless [bits] is exactly what the signed pack described:
+     * same SHA-256 (64 hex characters), and m bits in m / 8 bytes with a sane k. No Android calls, so unit tests run it.
+     */
+    internal fun popularFrom(sha256: String, m: Long, k: Int, bits: ByteArray): Bloom? {
+        if (!Regex("[0-9a-f]{64}").matches(sha256) || m <= 0 || m % 8 != 0L || k !in 1..32 || bits.size.toLong() != m / 8) return null
+        val got = java.security.MessageDigest.getInstance("SHA-256").digest(bits).joinToString("") { "%02x".format(it) }
+        return if (got == sha256) Bloom(m, k, bits) else null
+    }
 
     private fun loadBundled(ctx: Context): IntelData = try {
         val s = ctx.assets.open("intel-snapshot.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -118,7 +138,7 @@ object Intel {
         return out
     }
 
-    private fun parseSubset(o: JSONObject, source: String): IntelData {
+    private fun parseSubset(o: JSONObject, source: String, popular: Bloom? = null): IntelData {
         val st = ArrayList<Stalker>()
         o.optJSONArray("stalkerware")?.let { a ->
             for (i in 0 until a.length()) {
@@ -155,7 +175,7 @@ object Intel {
             c.optJSONArray("domains")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optString("d")?.lowercase()?.takeIf { it.contains('.') }?.let { cd.add(it) } }
             c.optJSONArray("phones")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optString("p")?.takeIf { it.isNotEmpty() }?.let { cp.add(it) } }
         }
-        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), Bloom.from(o.optJSONObject("popular")), cd, cp)
+        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp)
     }
 
     /** Full signed pack -> the small subset the phone needs. */
@@ -178,6 +198,7 @@ object Intel {
         o.put("malware_sha256", full.optJSONObject("malware")?.optJSONArray("sha256") ?: JSONArray())
         full.optJSONObject("phishing")?.let { o.put("phishing", it) }
         full.optJSONObject("popular")?.let { o.put("popular", it) }
+        full.optJSONObject("popularFile")?.let { o.put("popularFile", it) }
         full.optJSONObject("community")?.let { o.put("community", it) }
         return o
     }
@@ -222,6 +243,25 @@ object Intel {
         s.verify(sig)
     } catch (e: Exception) { false }
 
+    /**
+     * Downloads popular.bin when the signed pack names a different one than the phone has (about once a month).
+     * It is kept only if it matches the pack's SHA-256 and size; on any failure the pack's smaller inline list is used.
+     */
+    private fun refreshPopular(ctx: Context, sub: JSONObject) {
+        val meta = sub.optJSONObject("popularFile") ?: return
+        if (popularFile(ctx, sub) != null) return
+        for (base in BASES) {
+            try {
+                val bits = download(base + POPULAR, 16_000_000)
+                if (popularFrom(meta.optString("sha256"), meta.optLong("m"), meta.optInt("k"), bits) == null) continue
+                val tmp = File(ctx.filesDir, "$POPULAR.part")
+                tmp.writeBytes(bits)
+                tmp.renameTo(File(ctx.filesDir, POPULAR))
+                return
+            } catch (e: Exception) { }
+        }
+    }
+
     /** Blocking: call from a background thread. Returns an error kind or null on success. */
     fun update(ctx: Context): String? {
         return try {
@@ -239,7 +279,8 @@ object Intel {
             val current = get(ctx)
             if (sub.optString("generatedAt") < current.generatedAt) return null
             File(ctx.filesDir, CACHE).writeText(sub.toString())
-            cached = parseSubset(sub, "downloaded")
+            refreshPopular(ctx, sub)
+            cached = parseSubset(sub, "downloaded", popularFile(ctx, sub))
             Prefs.putLong("intelChecked", System.currentTimeMillis())
             null
         } catch (e: Exception) { "net" }
