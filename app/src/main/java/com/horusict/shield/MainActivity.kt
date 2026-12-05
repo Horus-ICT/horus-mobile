@@ -232,6 +232,7 @@ class MainActivity : ComponentActivity() {
             // (it never connects to the phone itself or to devices on the local network).
             val link = i.data.toString().take(2048)
             App.linkResult = null
+            App.msgResult = null
             App.linkText = link
             App.linkLookAlike = UrlCheck.offline(link)
             App.linkTapped = true
@@ -244,12 +245,15 @@ class MainActivity : ComponentActivity() {
         }
         if (i?.action != Intent.ACTION_SEND) return
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        // shared text only fills in the field: the check starts when the user taps Check link,
-        // so another app cannot make Horus Shield send requests on its behalf
+        // the words of a shared message are read on the phone at once (nothing is sent). A link in it only fills
+        // in the field: its check starts when the user taps Check link, so another app cannot make Horus Shield
+        // send requests on its behalf
         val t = text.take(4000)
         App.linkResult = null
         App.linkTapped = false; App.linkLookAlike = null
-        App.linkText = (UrlCheck.extract(t) ?: t).take(2048)
+        App.checkMessage(t)
+        App.linkText = (App.msgResult?.link ?: "").take(2048)
+        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "shared " + App.msgResult?.verdict + " " + App.msgResult?.kinds?.joinToString(",") + " link=" + (App.msgResult?.link != null))
         App.screen = Screen.LINK
         i.action = Intent.ACTION_MAIN
     }

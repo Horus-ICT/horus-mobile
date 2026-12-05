@@ -252,6 +252,11 @@ adb shell am start -a android.intent.action.VIEW -d "https://banquemlsr.com/" -n
 shot 42-tapped-fake-en 4
 adb shell am start -a android.intent.action.VIEW -d "https://banquemlsr.com/" -n $A --es horus_lang ar
 shot 42b-tapped-fake-ar 4
+# a shared message (after logcat -c, so the asserts below see it): its words are read on the phone; a scam asks for the code, a real bank SMS is not flagged
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'أنا من خدمة عملاء واتساب، حسابك هيتقفل. ابعتلي الكود اللي وصلك في رسالة'" -n $A --es horus_lang eg
+shot 43-message-scam-eg 4
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
+shot 43b-message-ok-en 4
 adb logcat -d -s HorusTest > shots/features.txt || true
 cat shots/features.txt
 adb shell am start -n $A --es horus_lang eg --es horus_screen bankapps
@@ -329,6 +334,8 @@ need "link page=4/4"
 need "lookalike c1beg-online.com=cibeg.com banquemlsr.com=banquemisr.com instapay-eg.net=instapay.eg nbe-eg.verify-account.top=nbe.com.eg xn--nb-olc.com=nbe.com.eg xn--fwry-53d.com=fawry.com cibeg.com=none www.nbe.com.eg=none google.com=none orange-range.com=none www.facebook.com=none"
 need "tapped lookalike c1beg-online.com as cibeg.com"
 need "tapped clean"
+need "shared danger secret"
+need "shared none .*link=false"
 cat shots/assert.txt
 adb shell am start -n $A --ez horus_selftest true
 sleep 6
