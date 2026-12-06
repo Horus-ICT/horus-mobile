@@ -262,20 +262,55 @@ object Intel {
         }
     }
 
+    /**
+     * Unzips a phone pack whose signature was already checked, refusing to grow past [max] bytes.
+     * No Android calls, so unit tests run it.
+     */
+    internal fun gunzip(gz: ByteArray, max: Int): ByteArray {
+        java.util.zip.GZIPInputStream(gz.inputStream()).use { ins ->
+            val out = java.io.ByteArrayOutputStream()
+            val buf = ByteArray(16384)
+            while (true) {
+                val n = ins.read(buf); if (n < 0) break
+                out.write(buf, 0, n); if (out.size() > max) throw Exception("too large")
+            }
+            return out.toByteArray()
+        }
+    }
+
+    /**
+     * The phone's part of the pack (about a third of the full one), signed over the gzipped bytes and checked before
+     * anything is unzipped. Null when it is not published (older intel releases); a bad signature throws.
+     */
+    private fun phonePack(): JSONObject? {
+        for (base in BASES) {
+            val gz = try { download(base + "horus-intel-phone.json.gz", 15_000_000) } catch (e: Exception) { continue }
+            val sig = try { String(download(base + "horus-intel-phone.sig", 10_000), Charsets.UTF_8) } catch (e: Exception) { continue }
+            if (!verify(gz, sig)) throw SecurityException("badsig")
+            return JSONObject(String(gunzip(gz, 40_000_000), Charsets.UTF_8))
+        }
+        return null
+    }
+
+    /** The full signed pack cut down to the phone's part; null if its signature fails. */
+    private fun fullPack(): JSONObject? {
+        var got: Pair<ByteArray, String>? = null
+        var last: Exception? = null
+        for (base in BASES) {
+            try { got = download(base + "horus-intel.json", 40_000_000) to String(download(base + "horus-intel.sig", 10_000), Charsets.UTF_8); break }
+            catch (e: Exception) { last = e }
+        }
+        val (data, sig) = got ?: throw (last ?: Exception("net"))
+        if (!verify(data, sig)) return null
+        var text = String(data, Charsets.UTF_8)
+        if (text.startsWith("﻿")) text = text.substring(1)
+        return toSubset(JSONObject(text))
+    }
+
     /** Blocking: call from a background thread. Returns an error kind or null on success. */
     fun update(ctx: Context): String? {
         return try {
-            var got: Pair<ByteArray, String>? = null
-            var last: Exception? = null
-            for (base in BASES) {
-                try { got = download(base + "horus-intel.json", 40_000_000) to String(download(base + "horus-intel.sig", 10_000), Charsets.UTF_8); break }
-                catch (e: Exception) { last = e }
-            }
-            val (data, sig) = got ?: throw (last ?: Exception("net"))
-            if (!verify(data, sig)) return "badsig"
-            var text = String(data, Charsets.UTF_8)
-            if (text.startsWith("﻿")) text = text.substring(1)
-            val sub = toSubset(JSONObject(text))
+            val sub = try { phonePack() } catch (e: SecurityException) { return "badsig" } ?: fullPack() ?: return "badsig"
             val current = get(ctx)
             if (sub.optString("generatedAt") < current.generatedAt) return null
             File(ctx.filesDir, CACHE).writeText(sub.toString())
