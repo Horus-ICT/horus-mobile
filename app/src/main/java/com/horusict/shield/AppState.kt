@@ -116,7 +116,7 @@ object App {
             intel = withContext(Dispatchers.IO) { Intel.get(ctx) }
             val age = intel?.let { Intel.ageDays(it) } ?: 99
             val checked = Prefs.long("intelChecked")
-            if (age >= 1 && System.currentTimeMillis() - checked > 6 * 3600_000L) updateIntel(quiet = true)
+            if (Intel.dueForUpdate(age, Intel.metered(ctx)) && System.currentTimeMillis() - checked > 6 * 3600_000L) updateIntel(quiet = true)
         }
         maybeCheckUpdate()
         UpdateCheck.schedule(ctx)
@@ -237,7 +237,7 @@ object App {
         if (!quiet) intelMsg = ""
         scope.launch {
             val before = intel?.generatedAt ?: ""
-            val err = withContext(Dispatchers.IO) { Intel.update(ctx) }
+            val err = withContext(Dispatchers.IO) { Intel.update(ctx, Intel.metered(ctx)) }
             intel = withContext(Dispatchers.IO) { Intel.get(ctx) }
             if (!quiet) intelMsg = when {
                 err == "badsig" -> L.t("توقيع الملف الذي نُزّل غير سليم، لذا رُفض.", "الملف اللي نزل توقيعه مش سليم، فاترفض.", "The downloaded file failed the signature check and was rejected.")

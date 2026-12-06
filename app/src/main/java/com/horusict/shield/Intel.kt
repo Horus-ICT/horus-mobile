@@ -307,14 +307,28 @@ object Intel {
         return toSubset(JSONObject(text))
     }
 
-    /** Blocking: call from a background thread. Returns an error kind or null on success. */
-    fun update(ctx: Context): String? {
+    /** Background updates on mobile data wait until the pack is this many days old; on Wi-Fi they run daily. */
+    private const val METERED_DAYS = 3
+
+    /** Whether an automatic update should download now. A user tapping Update always downloads. No Android calls. */
+    internal fun dueForUpdate(ageDays: Int, metered: Boolean): Boolean = ageDays >= (if (metered) METERED_DAYS else 1)
+
+    /** True on mobile data, a hotspot or any network the user may pay for by the byte; true when unknown, to be careful. */
+    fun metered(ctx: Context): Boolean = try {
+        (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
+    } catch (e: Exception) { true }
+
+    /**
+     * Blocking: call from a background thread. Returns an error kind or null on success.
+     * On a [metered] network the monthly popular.bin (about 4 MB) waits for Wi-Fi; the pack's inline list is used meanwhile.
+     */
+    fun update(ctx: Context, metered: Boolean = false): String? {
         return try {
             val sub = try { phonePack() } catch (e: SecurityException) { return "badsig" } ?: fullPack() ?: return "badsig"
             val current = get(ctx)
             if (sub.optString("generatedAt") < current.generatedAt) return null
             File(ctx.filesDir, CACHE).writeText(sub.toString())
-            refreshPopular(ctx, sub)
+            if (!metered) refreshPopular(ctx, sub)
             cached = parseSubset(sub, "downloaded", popularFile(ctx, sub))
             Prefs.putLong("intelChecked", System.currentTimeMillis())
             null

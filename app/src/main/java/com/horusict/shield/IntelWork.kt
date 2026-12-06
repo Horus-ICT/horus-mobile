@@ -16,8 +16,8 @@ import androidx.work.WorkerParameters
 import java.util.concurrent.TimeUnit
 
 /**
- * Keeps the threat intel fresh every day, whether or not the user opens the app or turned on automatic scans.
- * Downloads only the signed pack (no data about the user is sent) and only when a network is available.
+ * Keeps the threat intel fresh every day on Wi-Fi (every 3 days on mobile data), whether or not the user opens the app
+ * or turned on automatic scans. Downloads only the signed pack (no data about the user is sent).
  */
 object IntelWork {
     private const val WORK = "horus-intel-daily"
@@ -35,7 +35,8 @@ class IntelWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx,
         val c = applicationContext
         Prefs.init(c)
         val age = Intel.ageDays(Intel.get(c)) ?: 99
-        if (age < 1) return Result.success()
-        return if (Intel.update(c) == null) Result.success() else Result.retry()
+        val metered = Intel.metered(c)
+        if (!Intel.dueForUpdate(age, metered)) return Result.success()
+        return if (Intel.update(c, metered) == null) Result.success() else Result.retry()
     }
 }
