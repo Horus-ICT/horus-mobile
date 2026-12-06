@@ -103,7 +103,8 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
         Studio.load(c)
         try {
             val age = Intel.ageDays(Intel.get(c)) ?: 99
-            if (age >= 1) Intel.update(c)
+            val metered = Intel.metered(c)
+            if (Intel.dueForUpdate(age, metered)) Intel.update(c, metered)
         } catch (e: Exception) { }
         return try {
             val intel = Intel.get(c)
