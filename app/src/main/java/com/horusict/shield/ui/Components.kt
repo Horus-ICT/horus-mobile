@@ -169,9 +169,9 @@ fun Backdrop(content: @Composable ColumnScope.() -> Unit) {
 
 /** A rounded card with a thin border. [accent] uses a gold border. */
 @Composable
-fun HCard(modifier: Modifier = Modifier, accent: Boolean = false, border: Color? = null, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(14.dp), content: @Composable ColumnScope.() -> Unit) {
+fun HCard(modifier: Modifier = Modifier, accent: Boolean = false, border: Color? = null, bg: Color? = null, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(14.dp), content: @Composable ColumnScope.() -> Unit) {
     val b = border ?: if (accent) C.Gold.copy(alpha = 0.4f) else C.Line
-    var m = modifier.clip(R12).background(C.Surface).border(1.dp, b, R12)
+    var m = modifier.clip(R12).background(bg ?: C.Surface).border(1.dp, b, R12)
     if (onClick != null) m = m.clickable(onClick = onClick)
     Column(m.padding(padding), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
 }
