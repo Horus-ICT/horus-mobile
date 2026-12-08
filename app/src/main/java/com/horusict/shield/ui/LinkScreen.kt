@@ -183,8 +183,8 @@ fun LinkScreen() {
             if (r != null && !App.linkBusy) {
                 if (!r.ok) Text(L.t("هذا ليس رابطًا صحيحًا. الصق الرابط كاملًا كما وصلك.", "ده مش لينك صحيح. الزق اللينك كامل زي ما جالك.", "That is not a valid link. Paste the whole link as you received it."), color = C.Danger, fontSize = 14.sp)
                 else {
-                    val vc = when (r.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; "trusted" -> C.Safe; else -> C.GoldLight }
-                    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.7f)) {
+                    val vc = when (r.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; "trusted" -> C.Safe; else -> C.Text2 }
+                    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.6f), bg = if (r.verdict == "danger") C.DangerBg else null, padding = PaddingValues(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Ico(if (r.verdict == "trusted") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
                             Spacer(Modifier.width(12.dp))
@@ -207,15 +207,20 @@ fun LinkScreen() {
                     }
                     if (r.signals.isNotEmpty()) {
                         SectionTitle(L.t("السبب", "ليه", "Why"))
-                        r.signals.forEachIndexed { i, s ->
-                            HCard(Modifier.fillMaxWidth()) {
-                                Row(verticalAlignment = Alignment.Top) {
-                                    Text((i + 1).toString(), color = levelColor(s.level), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(28.dp))
-                                    Text(s.text, color = if (s.level == "note") C.Text2 else C.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        // the reasons in one card, each with its own level colour
+                        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                            r.signals.forEach { s ->
+                                Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
+                                    Box(Modifier.padding(top = 2.dp)) { Ico(if (s.level == "note") R.drawable.ic_circle else R.drawable.ic_warning, levelColor(s.level), 18.dp) }
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(s.text, color = if (s.level == "note") C.Text2 else C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
                     }
+                    // one tap from a bad result to a report that already holds the link
+                    if ((r.verdict == "danger" || r.verdict == "suspicious") && Studio.on("report"))
+                        Primary(L.t("أبلغ عن هذا الرابط", "بلّغ عن اللينك ده", "Report this link"), { App.reportFrom("link", text.trim()) })
                 }
             }
             }
@@ -236,8 +241,8 @@ fun LinkScreen() {
 /** What the words of a shared message ask for. Never says the message is safe: only that no signs were found. */
 @Composable
 private fun MessageCard(m: MsgCheck.Result) {
-    val vc = when (m.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; else -> C.GoldLight }
-    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.7f)) {
+    val vc = when (m.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; else -> C.Muted }
+    HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.6f), bg = if (m.verdict == "danger") C.DangerBg else null, padding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Ico(if (m.verdict == "none") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
             Spacer(Modifier.width(12.dp))
@@ -253,6 +258,9 @@ private fun MessageCard(m: MsgCheck.Result) {
             "Horus Shield read the words of the message, on your phone only, and found no request for a code or password and no money asked for a prize or a fee. That does not prove the sender is who they claim: if it asks for anything about your money or account, check with the organisation through its official app or number."), color = C.Text2, fontSize = 13.sp)
         m.signals.forEach { s -> Text(s.text, color = if (s.level == "bad") C.Text else C.Text2, fontSize = 14.sp) }
         if (m.verdict == "danger") Text(L.t("لا ترد عليها، ولا تتصل بأي رقم فيها، ولا تفتح روابطها.", "متردش عليها، ومتكلمش أي رقم فيها، ومتفتحش اللينكات اللي فيها.", "Do not reply, do not call any number in it, and do not open its links."), color = vc, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        if (m.verdict != "none" && Studio.on("report")) ActionText(L.t("أبلغ عن الرقم أو الرابط", "بلّغ عن الرقم أو اللينك", "Report the number or link")) { App.screen = Screen.SCAMREPORT }
+        if (m.verdict != "none" && Studio.on("report")) ActionText(L.t("أبلغ عن الرقم أو الرابط", "بلّغ عن الرقم أو اللينك", "Report the number or link")) {
+            val l = m.link
+            if (l != null) App.reportFrom("link", l) else { App.reportMsg = ""; App.screen = Screen.SCAMREPORT }
+        }
     }
 }

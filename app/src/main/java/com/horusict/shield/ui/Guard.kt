@@ -389,10 +389,14 @@ fun HelpScreen() {
 // ------------------------------------------------------------------ 6. SCAM REPORTS
 @Composable
 fun ScamReportScreen() {
-    var kind by rememberSaveable { mutableStateOf("link") }
-    var value by rememberSaveable { mutableStateOf("") }
-    var channel by rememberSaveable { mutableStateOf("whatsapp") }
+    val pre = remember { App.reportPrefill }
+    var kind by rememberSaveable { mutableStateOf(pre?.first ?: "link") }
+    var value by rememberSaveable { mutableStateOf(pre?.second ?: "") }
+    var channel by rememberSaveable { mutableStateOf("") }
     var err by remember { mutableStateOf("") }
+    // filled in from a link or message check: taken once, and the form says where it came from
+    var filled by rememberSaveable { mutableStateOf(pre != null) }
+    LaunchedEffect(Unit) { App.reportPrefill = null }
     val mine = remember(App.reportsVersion) { ScamReports.list().reversed() }
     Page(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam")) {
         Intro(L.t("وصلك رابط أو رقم احتيال؟ أبلغ عنه. تراجع Horus ICT البلاغات، وتضيف المؤكد منها إلى قاعدة التهديدات فيُحذَّر منها كل المستخدمين.", "جالك لينك أو رقم نصب؟ بلّغ عنه. Horus ICT بتراجع البلاغات، واللي يتأكد بيتضاف لقاعدة التهديدات فكل المستخدمين يتحذّروا منه.",
@@ -407,15 +411,19 @@ fun ScamReportScreen() {
             keyboardOptions = KeyboardOptions(keyboardType = if (kind == "link") KeyboardType.Uri else KeyboardType.Phone),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Gold, unfocusedBorderColor = C.Line, cursorColor = C.Gold, focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface),
         )
-        Text(L.t("أين وصلك؟", "جالك منين؟", "Where did it reach you?"), color = C.Muted, fontSize = 13.sp)
+        if (filled && value.isNotBlank()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Ico(R.drawable.ic_check_circle, C.Safe, 16.dp); Spacer(Modifier.width(6.dp))
+            Text(L.t("كُتب تلقائيًا من نتيجة الفحص", "اتكتب لوحده من نتيجة الفحص", "Filled in from the check result"), color = C.Safe, fontSize = 13.sp)
+        }
+        Text(L.t("أين وصلك؟ اختر واحدًا", "جالك منين؟ اختار واحدة", "Where did it reach you? Pick one"), color = C.Muted, fontSize = 13.sp)
         val channels = listOf("whatsapp" to "WhatsApp", "sms" to L.t("رسالة SMS", "رسالة SMS", "SMS"), "call" to L.t("مكالمة", "مكالمة", "Call"), "facebook" to "Facebook", "telegram" to "Telegram", "other" to L.t("أخرى", "حاجة تانية", "Other"))
         channels.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (k, t) -> Choice(t, channel == k) { channel = k } } } }
         if (err.isNotEmpty()) Text(err, color = C.Danger, fontSize = 13.sp)
         Primary(L.t("أرسل البلاغ", "ابعت البلاغ", "Send report"), {
             val v = ScamReports.normalize(kind, value)
             if (v == null) err = if (kind == "link") L.t("هذا ليس رابطًا صحيحًا.", "ده مش لينك صحيح.", "That is not a valid link.") else L.t("هذا ليس رقم هاتف صحيحًا.", "ده مش رقم تليفون صحيح.", "That is not a valid phone number.")
-            else { App.report(kind, v, channel); value = "" }
-        }, enabled = value.isNotBlank())
+            else { App.report(kind, v, channel); value = ""; filled = false }
+        }, enabled = value.isNotBlank() && channel.isNotEmpty())
         if (App.reportMsg.isNotEmpty()) Text(App.reportMsg, color = C.Safe, fontSize = 13.sp)
         Text(L.t("يُرسل: الرابط أو الرقم، ومكان وصوله، ونسخة التطبيق ولغته فقط. لا يُرسل اسمك ولا رقمك ولا أي معرّف لهاتفك. ويحذّرك فحص الروابط من أي موقع أبلغت عنه.",
             "اللي بيتبعت: اللينك أو الرقم، وجالك منين، ونسخة البرنامج ولغته بس. مش بيتبعت اسمك ولا رقمك ولا أي حاجة تعرّف موبايلك. وفحص اللينكات بيحذّرك من أي موقع إنت بلّغت عنه.",

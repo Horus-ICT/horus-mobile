@@ -157,7 +157,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
         StatusCard(last, v, r)
         if (last != null) Text(
             L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.Text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { App.screen = Screen.REPORTS }.heightIn(min = 44.dp).padding(vertical = 12.dp),
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { App.go(Screen.REPORTS) }.heightIn(min = 44.dp).padding(vertical = 12.dp),
         )
         when {
             danger && r != null -> Primary(L.t("اعرف ماذا تفعل", "اعرف تعمل إيه", "See what to do"), { App.screen = Screen.RESULT })
@@ -292,7 +292,7 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
             }
             SectionTitle(L.t("خصوصيتك", "خصوصيتك", "Your privacy"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                if (Studio.on("help")) ListRow(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "A safe plan step by step, and helplines in Egypt"), subColor = C.Danger, icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) })
+                if (Studio.on("help")) ListRow(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "A safe plan step by step, and helplines in Egypt"), icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) })
                 if (Studio.on("trackers")) ListRow(L.t("أجهزة التتبع بالبلوتوث", "أجهزة التتبع بالبلوتوث", "Bluetooth trackers"), L.t("أجهزة مثل AirTag قد تكون قريبة منك", "أجهزة زي AirTag ممكن تكون جنبك", "AirTag, SmartTag and Tile near you"), icon = R.drawable.ic_radar, onClick = { App.go(Screen.TRACKERS) })
                 val exp = App.result?.exposure?.firstOrNull()
                 ListRow(L.t("من يستطيع سماعك ورؤيتك", "مين يقدر يسمعك ويشوفك", "Who can hear and see you"), exp?.let { L.t("${it.apps.size} تطبيقات لديها ${it.label}", "${it.apps.size} تطبيقات معاها ${it.label}", "${it.apps.size} apps with ${it.label}") } ?: L.t("الميكروفون والكاميرا والموقع", "المايك والكاميرا والموقع", "Microphone, camera and location"),
@@ -301,6 +301,7 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
             SectionTitle(L.t("موبايلك", "موبايلك", "Your phone"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                 ListRow(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), L.t("برامج التجسس والتطبيقات المزيفة والإعدادات الخطرة", "برامج التجسس والتطبيقات المزيفة والإعدادات الخطر", "Spyware, fake apps and risky settings"), icon = R.drawable.ic_shield_pulse, onClick = { App.startScan(deep = true) })
+                ListRow(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), L.t("كل التقارير السابقة", "كل التقارير اللي فاتت", "All earlier reports"), icon = R.drawable.ic_clock, onClick = { App.go(Screen.REPORTS) })
                 if (Studio.on("repair")) ListRow(L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Before and after repair"), if (App.repairSavedAt > 0) L.t("الحالة محفوظة · قارن الآن", "الحالة متحفظة · قارن دلوقتي", "State saved · compare now") else L.t("احفظ حالة الهاتف قبل تسليمه لمحل صيانة", "احفظ حالة الموبايل قبل ما تسلّمه لمحل تصليح", "Save the phone's state before handing it in"),
                     icon = R.drawable.ic_wrench, onClick = { App.go(Screen.REPAIR) }, last = !Studio.on("ask"))
                 if (Studio.on("ask")) ListRow(L.t("اسأل حورس", "اسأل حورس", "Ask Horus"), L.t("أسئلة ونصائح أمنية، دون إنترنت", "أسئلة ونصايح أمنية، من غير نت", "Questions and security tips, offline"), icon = R.drawable.ic_chat, onClick = { Ask.open(Screen.TOOLS) }, last = true)
@@ -316,7 +317,7 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
 fun ReportsScreen() = Backdrop {
     val history = remember(App.lastScanAt) { History.list() }
     Column(Modifier.fillMaxSize()) {
-        TopBar(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), { App.screen = Screen.HOME })
+        TopBar(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), { App.screen = App.back })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val r = App.result
             if (r != null) HCard(Modifier.fillMaxWidth(), accent = true, onClick = { App.screen = Screen.RESULT }) {

@@ -92,6 +92,11 @@ object App {
     // scam reports
     var reportsVersion by mutableIntStateOf(0)
     var reportMsg by mutableStateOf("")
+    /** a link or number handed over from a check result, so "report it" opens the form already filled in: kind to value */
+    var reportPrefill: Pair<String, String>? by mutableStateOf(null)
+
+    /** Opens the scam report form with this link or number already typed in. */
+    fun reportFrom(kind: String, value: String) { reportMsg = ""; reportPrefill = kind to value; go(Screen.SCAMREPORT) }
 
     fun chooseTheme(t: String) { theme = t; Prefs.put("theme", t) }
 
