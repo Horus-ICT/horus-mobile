@@ -127,7 +127,7 @@ private fun licences(): List<Pair<String, String>> = listOf(
     "CISA Known Exploited Vulnerabilities" to "U.S. Cybersecurity and Infrastructure Security Agency, public domain. https://www.cisa.gov/known-exploited-vulnerabilities-catalog",
     "RDAP" to "Domain registration data via rdap.org.",
     "Android Jetpack, Jetpack Compose, AndroidX WorkManager" to "Copyright The Android Open Source Project. Licensed under the Apache License, Version 2.0. https://www.apache.org/licenses/LICENSE-2.0",
-    "Cairo" to "Copyright 2009 The Cairo Project Authors. Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org",
+    "IBM Plex Sans Arabic" to "Copyright 2017 IBM Corp. with Reserved Font Name \"Plex\". Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org",
     "Montserrat" to "Copyright 2024 The Montserrat Project Authors. Licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org",
     "Kotlin, kotlinx.coroutines" to "Copyright JetBrains s.r.o. and contributors. Licensed under the Apache License, Version 2.0.",
 )
