@@ -345,6 +345,8 @@ fun HelpScreen() {
             Text(L.t("إن كنت في خطر الآن، فاتصل بالشرطة على 122.", "لو إنت في خطر دلوقتي، كلّم الشرطة على 122.", "If you are in danger right now, call the police on 122."), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             ActionText(L.t("اتصل 122", "اتصل 122", "Call 122"), C.Danger) { dial(ctx, "122") }
         }
+        // calm, after the emergency number: this page is read by someone who may be afraid
+        Illustration(R.drawable.illus_help, 110.dp, Modifier.align(Alignment.CenterHorizontally))
         Intro(L.t("هذه الخطوات مكتوبة لمن يشك في أن شخصًا قريبًا منه، كزوج أو قريب أو زميل، يراقب هاتفه. خذ وقتك، ولا تفعل شيئًا يعرّضك للخطر.", "الخطوات دي معمولة لحد شاكك إن شخص قريب منه، زي جوز أو قريب أو زميل، بيراقب موبايله. خد وقتك، ومتعملش حاجة تعرّضك للخطر.",
             "These steps are for anyone who suspects that someone close to them, such as a partner, relative or colleague, is watching their phone. Take your time, and do nothing that puts you at risk."))
         Step(1, L.t("لا تواجه ولا تحذف فورًا", "متواجهش ومتمسحش على طول", "Do not confront or delete straight away"),
