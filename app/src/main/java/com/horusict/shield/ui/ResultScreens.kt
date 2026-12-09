@@ -109,7 +109,8 @@ fun ScanningScreen() {
                     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
                             done -> Ico(R.drawable.ic_check_circle, C.Safe, 20.dp)
-                            now -> CircularProgressIndicator(Modifier.size(20.dp), color = C.Gold, strokeWidth = 2.dp)
+                            // a gold ring with a dot: plain to see in a still screenshot too, where a spinner can be caught mid-turn
+                            now -> Box(Modifier.size(20.dp).border(2.dp, C.Gold, CircleShape), contentAlignment = Alignment.Center) { Dot(C.Gold, 8.dp) }
                             else -> Ico(R.drawable.ic_circle, C.Line, 20.dp)
                         }
                         Spacer(Modifier.width(12.dp))

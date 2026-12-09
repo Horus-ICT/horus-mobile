@@ -270,7 +270,7 @@ fun Choice(text: String, selected: Boolean, onClick: () -> Unit) {
         Modifier.heightIn(min = 44.dp).clip(R8).background(if (selected) C.Gold.copy(alpha = 0.12f) else Color.Transparent)
             .border(if (selected) 1.5.dp else 1.dp, if (selected) C.Gold else C.Line, R8).clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (selected) C.Gold else C.Text2, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal) }
+    ) { Text(text, color = if (selected) C.Gold else C.Text2, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false) }
 }
 
 /** One short line, with the long explanation behind "ليه؟". */
