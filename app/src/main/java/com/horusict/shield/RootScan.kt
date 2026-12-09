@@ -130,7 +130,8 @@ echo '##END'
         return ok
     }
     fun undo(kind: String, pkg: String, uid: Int): Boolean {
-        if (!safe(pkg)) return false
+        // same rules as blocking: a real package name, and never a system uid
+        if (!safe(pkg) || (kind == "block" && uid < 10000)) return false
         val ok = when (kind) {
             "disable" -> Su.run("pm enable $pkg", 20_000)?.contains("enabled", true) == true
             "block" -> Su.run("iptables -D OUTPUT -m owner --uid-owner $uid -j REJECT; ip6tables -D OUTPUT -m owner --uid-owner $uid -j REJECT; echo HORUS_OK", 15_000)?.contains("HORUS_OK") == true
