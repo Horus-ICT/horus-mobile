@@ -143,6 +143,8 @@ fun LinkScreen() {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (msgOnly && m != null) MessageCard(m)
             if (!msgOnly) {
+            // nothing pasted yet: a picture of what this screen is for
+            if (r == null && text.isBlank() && !App.linkTapped) Illustration(R.drawable.illus_link, 130.dp, Modifier.align(Alignment.CenterHorizontally))
             Text(L.t("الصق الرابط الذي وصلك. لا يشغّل Horus Shield الصفحة، بل يتحقق من وجهتها وعمرها ومن تدّعي أنها، ويقرأ نصها ليعرف هل تطلب كلمة مرور أو بطاقة أو رمزًا.", "الزق اللينك اللي جالك. Horus Shield مش بيشغّل الصفحة: بيشوف رايحة فين، وعمرها قد إيه، وبتدّعي إنها مين، وبيقرا نصها علشان يعرف طالبة باسورد ولا كارت ولا كود.",
                 "Paste the link you received. Horus Shield does not run the page: it checks where it leads, how old it is and who it claims to be, and reads its text to see whether it asks for a password, a card or a code."), color = C.Text2, fontSize = 14.sp)
             if (App.linkTapped) {

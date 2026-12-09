@@ -147,6 +147,16 @@ fun Decor(res: Int, modifier: Modifier = Modifier, alpha: Float = 1f) {
     Image(painterResource(res), contentDescription = null, modifier = modifier.alpha(alpha), contentScale = ContentScale.Fit)
 }
 
+/**
+ * One of the line illustrations (drawable-nodpi/illus_*). They are a single-colour mask, tinted here:
+ * gold at night, navy by day, so one file serves both themes.
+ */
+@Composable
+fun Illustration(res: Int, size: Dp = 140.dp, modifier: Modifier = Modifier) {
+    Image(painterResource(res), contentDescription = null, modifier = modifier.size(size), contentScale = ContentScale.Fit,
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(if (C.light) C.Text else C.Gold))
+}
+
 @Composable
 fun Ico(res: Int, tint: Color = C.Gold, size: Dp = 24.dp, mirror: Boolean = false) {
     Icon(painterResource(res), contentDescription = null, tint = tint, modifier = Modifier.size(size))

@@ -186,6 +186,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
 private fun StatusCard(last: Int?, v: String?, r: ScanResult?) {
     if (last == null) {
         HCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+            Illustration(R.drawable.illus_first, 120.dp, Modifier.align(Alignment.CenterHorizontally))
             StatusLabel(C.Muted, L.t("لم يُجرَ أي فحص بعد", "لسه مفيش فحص", "No scan yet"))
             Text(L.t("أجرِ أول فحص لتعرف حالة هاتفك", "اعمل أول فحص علشان تعرف حالة موبايلك", "Run a first scan to see how your phone is doing"), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(L.t("يجري الفحص كله على هاتفك، ولا يخرج منه شيء عنك.", "الفحص كله بيتم على موبايلك، ومفيش حاجة عنك بتطلع برّه.", "The whole scan runs on your phone; nothing about you leaves it."), color = C.Text2, fontSize = 15.sp)
@@ -325,7 +326,8 @@ fun ReportsScreen() = Backdrop {
             }
             SectionTitle(L.t("آخر الفحوصات", "آخر الفحوصات", "Recent scans"))
             if (history.isEmpty()) {
-                Text(L.t("لا توجد فحوصات بعد.", "لسه مفيش فحوصات.", "No scans yet."), color = C.Muted, fontSize = 14.sp)
+                Illustration(R.drawable.illus_history, 150.dp, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
+                Text(L.t("لا توجد فحوصات بعد.", "لسه مفيش فحوصات.", "No scans yet."), color = C.Muted, fontSize = 14.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
                 Primary(L.t("فحص الجهاز", "فحص الجهاز", "Scan device"), { App.startScan(deep = true) })
             } else HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                 history.forEachIndexed { i, e ->
@@ -335,7 +337,7 @@ fun ReportsScreen() = Backdrop {
                     }
                 }
             }
-            Decor(R.drawable.art_frieze2, Modifier.fillMaxWidth().padding(vertical = 8.dp), alpha = 0.3f)
+            Spacer(Modifier.height(8.dp))
         }
     }
 }
