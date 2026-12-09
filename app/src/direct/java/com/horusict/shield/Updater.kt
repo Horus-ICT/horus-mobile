@@ -33,7 +33,7 @@ object Updater {
     private val sha256Hex = Regex("[0-9a-f]{64}")
 
     /** GitHub accounts updates may come from: the company, and the old account whose URLs redirect to it. */
-    private val owners = setOf("horus-ict", "medhatsaif010")
+    private val owners = META.map { it.removePrefix("https://github.com/").substringBefore('/').lowercase() }.toSet()
 
     /**
      * The only places an update may come from: HTTPS on GitHub (CLAUDE.md hard rule 3), and on github.com and
