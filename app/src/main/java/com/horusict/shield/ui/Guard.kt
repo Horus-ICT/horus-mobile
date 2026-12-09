@@ -387,6 +387,7 @@ fun HelpScreen() {
 }
 
 // ------------------------------------------------------------------ 6. SCAM REPORTS
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScamReportScreen() {
     val pre = remember { App.reportPrefill }
@@ -417,7 +418,8 @@ fun ScamReportScreen() {
         }
         Text(L.t("أين وصلك؟ اختر واحدًا", "جالك منين؟ اختار واحدة", "Where did it reach you? Pick one"), color = C.Muted, fontSize = 13.sp)
         val channels = listOf("whatsapp" to "WhatsApp", "sms" to L.t("رسالة SMS", "رسالة SMS", "SMS"), "call" to L.t("مكالمة", "مكالمة", "Call"), "facebook" to "Facebook", "telegram" to "Telegram", "other" to L.t("أخرى", "حاجة تانية", "Other"))
-        channels.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { (k, t) -> Choice(t, channel == k) { channel = k } } } }
+        // chips wrap as a whole onto the next line instead of breaking their words
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { channels.forEach { (k, t) -> Choice(t, channel == k) { channel = k } } }
         if (err.isNotEmpty()) Text(err, color = C.Danger, fontSize = 13.sp)
         Primary(L.t("أرسل البلاغ", "ابعت البلاغ", "Send report"), {
             val v = ScamReports.normalize(kind, value)
