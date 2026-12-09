@@ -135,82 +135,104 @@ fun SplashScreen() {
 }
 
 // ------------------------------------------------------------------ HOME
+/**
+ * Home: one status card that says what was found and why, one main button, the services.
+ * The card follows the verdict: no scan yet, no signs (with the settings you can fix),
+ * needs a review, or signs of compromise (then the main button leads to the steps).
+ */
 @Composable
 fun HomeScreen() = TabScreen(Tab.SECURITY) {
-    val ctx = LocalContext.current
     val last = App.lastScore
     val v = App.lastVerdict
-    Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp)) {
-            Box(Modifier.align(Alignment.Center)) { Wordmark(15f) }
+    val r = App.result
+    val danger = last != null && v == "compromised"
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+            HorusEye(Modifier.width(38.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Horus Shield", color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = Ltr)
         }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val frac by animateFloatAsState((last ?: 0) / 100f, tween(900, easing = FastOutSlowInEasing), label = "ring")
-            val tint = if (last == null) C.Teal else if (v == "compromised") C.Danger else if (v == "suspicious") C.Warn else C.Teal
-            val dotC = C.TealLight; val faint = C.Line
-            // status: a compact ring so the services fit on the first screen even on small phones
-            Box(Modifier.size(width = 230.dp, height = 196.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val c = Offset(size.width / 2f, size.height / 2f)
-                    val big = 98.dp.toPx(); val r = 78.dp.toPx()
-                    drawArc(faint, 125f, 290f, false, Offset(c.x - big, c.y - big), Size(big * 2, big * 2), style = Stroke(1.2.dp.toPx()))
-                    drawCircle(Brush.radialGradient(listOf(tint.copy(alpha = 0.28f), Color.Transparent), c, r * 1.05f), r * 1.05f, c)
-                    drawArc(tint.copy(alpha = 0.18f), 125f, 290f, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                    val sweep = 290f * frac
-                    drawArc(tint, 125f, sweep, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                    if (frac > 0f) {
-                        val a = Math.toRadians((125f + sweep).toDouble())
-                        drawCircle(dotC, 3.dp.toPx(), Offset(c.x + r * Math.cos(a).toFloat(), c.y + r * Math.sin(a).toFloat()))
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(contentAlignment = Alignment.Center) {
-                        GoldShield(Modifier.size(width = 56.dp, height = 63.dp))
-                        HorusEye(Modifier.width(32.dp).padding(bottom = 4.dp))
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(if (last == null) L.t("لم يُجرَ أي فحص بعد", "لسه مفيش فحص", "No scan yet") else verdictTitle(v), color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.widthIn(max = 140.dp))
-                    Text(if (last == null) L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan") else scoreLine(last), color = C.Muted, fontSize = 13.sp)
-                }
-            }
-            if (last != null) Text(agoLabel(App.lastScanAt), color = C.Dim, fontSize = 12.sp)
-            UpdateBanner()
-            AlertBanner()
-            Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) }, Modifier.width(260.dp))
-            // the last report and the scan history, here instead of a Reports tab
-            if (App.result != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(L.t("اعرض آخر تقرير", "اعرض آخر تقرير", "View the last report"), color = C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { App.screen = Screen.RESULT }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 12.dp))
-                Text(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { App.screen = Screen.REPORTS }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 12.dp))
-            }
-            // what do you want to do? the services, by what the person is worried about
-            Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Gold, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-            // at most 4 tiles, the first ones in the order set in Horus Studio; every service is in the Services tab.
-            // "Someone is watching me" has its own card below, so it is never a tile too.
-            val tiles = Studio.homeOrder.filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
-            tiles.chunked(2).forEach { pair ->
-                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { t -> HomeTile(t.icon, t.label, t.hint, Modifier.weight(1f), t.go) }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-            Box(Modifier.fillMaxWidth()) { ActionText(L.t("كل الخدمات", "كل الخدمات", "All services")) { App.screen = Screen.TOOLS } }
-            if (Studio.on("help")) HCard(Modifier.fillMaxWidth(), border = C.Danger.copy(alpha = 0.55f), onClick = { App.go(Screen.HELP) }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ico(R.drawable.ic_lifebuoy, C.Danger, 26.dp); Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text(L.t("خطة آمنة وأرقام المساعدة", "خطة آمنة وأرقام المساعدة", "A safe plan and helplines"), color = C.Muted, fontSize = 12.sp)
-                    }
-                    Ico(R.drawable.ic_chev_left, C.Gold, 18.dp)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
+        UpdateBanner()
+        AlertBanner()
+        StatusCard(last, v, r)
+        if (last != null) Text(
+            L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.Text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { App.screen = Screen.REPORTS }.heightIn(min = 44.dp).padding(vertical = 12.dp),
+        )
+        when {
+            danger && r != null -> Primary(L.t("اعرف ماذا تفعل", "اعرف تعمل إيه", "See what to do"), { App.screen = Screen.RESULT })
+            last == null -> Primary(L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan"), { App.startScan(deep = true) })
+            else -> Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) })
         }
+        Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+        // at most 4 tiles, the first ones in the order set in Horus Studio; every service is in the Services tab.
+        // "Someone is watching me" has its own row below, so it is never a tile too.
+        val tiles = Studio.homeOrder.filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
+        tiles.chunked(2).forEach { pair ->
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { t -> HomeTile(t.icon, t.label, t.hint, Modifier.weight(1f), t.go) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+        // calm by default; red only when the last scan found signs of compromise
+        if (Studio.on("help")) HCard(Modifier.fillMaxWidth(), border = if (danger) C.Danger.copy(alpha = 0.55f) else null, bg = if (danger) C.DangerBg else null,
+            onClick = { App.go(Screen.HELP) }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_lifebuoy, if (danger) C.Danger else C.Text2, 22.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L.t("خطة آمنة وأرقام المساعدة", "خطة آمنة وأرقام المساعدة", "A safe plan and helplines"), color = C.Muted, fontSize = 13.sp)
+                }
+                Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** The status card at the top of Home. Words come from the verdict and the last report's own findings. */
+@Composable
+private fun StatusCard(last: Int?, v: String?, r: ScanResult?) {
+    if (last == null) {
+        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
+            StatusLabel(C.Muted, L.t("لم يُجرَ أي فحص بعد", "لسه مفيش فحص", "No scan yet"))
+            Text(L.t("أجرِ أول فحص لتعرف حالة هاتفك", "اعمل أول فحص علشان تعرف حالة موبايلك", "Run a first scan to see how your phone is doing"), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(L.t("يجري الفحص كله على هاتفك، ولا يخرج منه شيء عنك.", "الفحص كله بيتم على موبايلك، ومفيش حاجة عنك بتطلع برّه.", "The whole scan runs on your phone; nothing about you leaves it."), color = C.Text2, fontSize = 15.sp)
+        }
+        return
+    }
+    val col = when (v) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.Safe }
+    // the report lists the most important things first; the card shows the first three
+    val items = r?.findings?.let { f -> if (v == "compromised") f.filter { it.ioc }.ifEmpty { f } else f }.orEmpty()
+    HCard(Modifier.fillMaxWidth(), border = if (v == "compromised") C.Danger.copy(alpha = 0.55f) else null, bg = if (v == "compromised") C.DangerBg else null, padding = PaddingValues(18.dp)) {
+        StatusLabel(col, when (v) { "compromised" -> L.t("خطر", "خطر", "Danger"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لا علامات اختراق", "مفيش علامات اختراق", "No signs of compromise") })
+        val head = when {
+            v == "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise")
+            v == "suspicious" -> L.t("توجد أمور تحتاج إلى التحقق منها", "فيه حاجات محتاجة تتأكد منها", "Some things need checking")
+            items.isNotEmpty() -> fixableLine(items.size)
+            else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found")
+        }
+        Text(head, color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        items.take(3).forEach { f ->
+            Row(verticalAlignment = Alignment.Top) {
+                Text("•", color = col, fontSize = 15.sp); Spacer(Modifier.width(8.dp))
+                Text(f.title, color = C.Text2, fontSize = 15.sp, maxLines = 2)
+            }
+        }
+        Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(agoLabel(App.lastScanAt), color = C.Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            // with signs of compromise the main button already opens the report
+            if (r != null && v != "compromised") Text(L.t("اعرض التقرير", "اعرض التقرير", "View report") + " " + fwd(), color = C.Gold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { App.screen = Screen.RESULT }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 11.dp))
+        }
+    }
+}
+
+@Composable
+private fun StatusLabel(color: Color, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Dot(color, 10.dp); Spacer(Modifier.width(8.dp))
+        Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -244,12 +266,10 @@ fun AlertBanner() {
 
 @Composable
 private fun HomeTile(icon: Int, label: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
-    HCard(modifier.fillMaxHeight().heightIn(min = 104.dp), onClick = onClick, padding = PaddingValues(vertical = 12.dp, horizontal = 10.dp)) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Ico(icon, C.Gold, 28.dp)
-            Text(label, color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2)
-            Text(hint, color = C.Muted, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2)
-        }
+    HCard(modifier.fillMaxHeight().heightIn(min = 92.dp), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+        Ico(icon, C.Gold, 24.dp)
+        Text(label, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+        Text(hint, color = C.Muted, fontSize = 13.sp, maxLines = 2)
     }
 }
 

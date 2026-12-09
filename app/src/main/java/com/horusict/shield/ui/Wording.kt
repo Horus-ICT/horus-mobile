@@ -117,15 +117,31 @@ fun dayLabel(at: Long): String {
     }
 }
 
+/** Arabic counted noun: 1 and 2 have their own words, 3 to 10 take the plural, 11 and up the singular. */
+fun arCount(n: Long, one: String, two: String, few: String, many: String): String = when {
+    n == 1L -> one
+    n == 2L -> two
+    n in 3..10 -> "$n $few"
+    else -> "$n $many"
+}
+
 fun agoLabel(at: Long): String {
     val m = ((System.currentTimeMillis() - at) / 60000).coerceAtLeast(0)
+    val h = m / 60; val d = m / 1440
     return when {
         m < 1 -> L.t("آخر فحص الآن", "آخر فحص دلوقتي", "Last scan just now")
-        m < 60 -> L.t("آخر فحص منذ $m دقيقة", "آخر فحص منذ $m دقيقة", "Last scan $m min ago")
-        m < 60 * 24 -> L.t("آخر فحص منذ ${m / 60} ساعة", "آخر فحص منذ ${m / 60} ساعة", "Last scan ${m / 60} h ago")
-        else -> L.t("آخر فحص منذ ${m / 1440} يوم", "آخر فحص منذ ${m / 1440} يوم", "Last scan ${m / 1440} days ago")
+        m < 60 -> L.t("آخر فحص منذ " + arCount(m, "دقيقة", "دقيقتين", "دقائق", "دقيقة"), "آخر فحص من " + arCount(m, "دقيقة", "دقيقتين", "دقايق", "دقيقة"), "Last scan $m min ago")
+        m < 60 * 24 -> L.t("آخر فحص منذ " + arCount(h, "ساعة", "ساعتين", "ساعات", "ساعة"), "آخر فحص من " + arCount(h, "ساعة", "ساعتين", "ساعات", "ساعة"), if (h == 1L) "Last scan 1 hour ago" else "Last scan $h hours ago")
+        else -> L.t("آخر فحص منذ " + arCount(d, "يوم", "يومين", "أيام", "يومًا"), "آخر فحص من " + arCount(d, "يوم", "يومين", "أيام", "يوم"), if (d == 1L) "Last scan 1 day ago" else "Last scan $d days ago")
     }
 }
+
+/** "you can fix N things to lower the risk", with the Arabic count words right. */
+fun fixableLine(n: Int): String = L.t(
+    "يمكنك ضبط " + arCount(n.toLong(), "أمر واحد", "أمرين", "أمور", "أمرًا") + " لتقليل الخطر",
+    "تقدر تظبط " + arCount(n.toLong(), "حاجة واحدة", "حاجتين", "حاجات", "حاجة") + " علشان تقلل الخطر",
+    if (n == 1) "You can fix 1 thing to lower the risk" else "You can fix $n things to lower the risk",
+)
 
 fun potential(r: ScanResult): Pair<Int, Int>? {
     if (r.verdict == "compromised") return null
