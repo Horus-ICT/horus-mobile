@@ -95,40 +95,25 @@ fun ScanningScreen() {
     ) else emptyList())
     val step = App.scanStep.coerceIn(0, steps.size)
     val prog by animateFloatAsState((step + 0.5f) / steps.size, tween(600), label = "p")
-    val t = rememberInfiniteTransition(label = "radar")
-    val ang by t.animateFloat(0f, 360f, infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart), label = "a")
-    val teal = C.Teal
     Backdrop {
         TopBar(L.t("فحص الجهاز", "فحص الجهاز", "Scanning"), null)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(250.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val c = center; val r0 = size.minDimension / 2f - 4.dp.toPx()
-                    drawCircle(Brush.radialGradient(listOf(teal.copy(alpha = 0.3f), Color.Transparent), c, r0), r0, c)
-                    drawCircle(teal.copy(alpha = 0.3f), r0, c, style = Stroke(1.dp.toPx()))
-                    drawCircle(teal.copy(alpha = 0.22f), r0 * 0.8f, c, style = Stroke(1.dp.toPx()))
-                    drawCircle(Color(0xFF0D1529), r0 * 0.6f, c)
-                    drawCircle(teal.copy(alpha = 0.5f), r0 * 0.6f, c, style = Stroke(1.5.dp.toPx()))
-                    rotate(ang, c) {
-                        drawArc(Brush.sweepGradient(listOf(Color.Transparent, teal.copy(alpha = 0.45f)), c), -90f, 60f, true, Offset(c.x - r0, c.y - r0), Size(r0 * 2, r0 * 2))
-                    }
-                    drawArc(teal, -90f, 360f * prog, false, Offset(c.x - r0, c.y - r0), Size(r0 * 2, r0 * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                }
-                HorusEye(Modifier.width(100.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            HorusEye(Modifier.width(72.dp).align(Alignment.CenterHorizontally).padding(top = 8.dp))
+            Text(L.t("جارٍ فحص الجهاز…", "جاري فحص الجهاز…", "Scanning the device…"), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.Line)) {
+                Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(C.Gold))
             }
-            Text(L.t("جارٍ فحص الجهاز…", "جاري فحص الجهاز…", "Scanning the device…"), color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text(steps.getOrNull(step) ?: steps.last(), color = C.Muted, fontSize = 13.sp)
-            Spacer(Modifier.height(4.dp))
-            steps.forEachIndexed { i, s ->
-                val done = i < step; val now = i == step
-                HCard(Modifier.fillMaxWidth(), border = if (now) C.Teal else null, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s, color = when { now -> C.TealLight; done -> C.Text; else -> C.Dim }, fontSize = 14.sp, fontWeight = if (now) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
+                steps.forEachIndexed { i, s ->
+                    val done = i < step; val now = i == step
+                    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
-                            done -> Ico(R.drawable.ic_check_circle, C.Gold, 20.dp)
-                            now -> CircularProgressIndicator(Modifier.size(18.dp), color = C.Teal, strokeWidth = 2.dp)
+                            done -> Ico(R.drawable.ic_check_circle, C.Safe, 20.dp)
+                            now -> CircularProgressIndicator(Modifier.size(20.dp), color = C.Gold, strokeWidth = 2.dp)
                             else -> Ico(R.drawable.ic_circle, C.Line, 20.dp)
                         }
+                        Spacer(Modifier.width(12.dp))
+                        Text(s, color = when { now -> C.Text; done -> C.Text2; else -> C.Muted }, fontSize = 15.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal)
                     }
                 }
             }
@@ -147,7 +132,7 @@ fun ResultScreen() {
     var rootAsk by remember { mutableStateOf<Pair<Finding, Fix>?>(null) }
     Backdrop {
         TopBar(L.t("تقرير الفحص", "تقرير الفحص", "Scan report"), { App.screen = Screen.HOME }) {
-            Box(Modifier.size(48.dp).clip(CircleShape).clickable { Actions.shareText(ctx, Actions.summary(r, App.device)) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_share, C.Gold, 22.dp) }
+            Box(Modifier.size(48.dp).clip(CircleShape).clickable { Actions.shareText(ctx, Actions.summary(r, App.device)) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_share, C.Muted, 22.dp) }
         }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item {
@@ -161,36 +146,39 @@ fun ResultScreen() {
                     }
                 }
                 val k = stamp0.value
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(width = 300.dp, height = 138.dp).graphicsLayer { val sc = 1.3f - 0.3f * k; scaleX = sc; scaleY = sc; alpha = k }) {
-                        Decor(R.drawable.art_wings, Modifier.width(300.dp))
-                        GoldShield(Modifier.align(Alignment.TopCenter).padding(top = 4.dp).size(width = 76.dp, height = 86.dp), keyhole = true)
+                val tc = when (r.verdict) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.Safe }
+                Column(Modifier.fillMaxWidth().graphicsLayer { alpha = k; val sc = 1.06f - 0.06f * k; scaleX = sc; scaleY = sc }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (r.verdict == "compromised") C.DangerBg else if (r.verdict == "suspicious") C.IconBg else C.SafeBg), contentAlignment = Alignment.Center) {
+                        Ico(if (r.verdict == "compromised" || r.verdict == "suspicious") R.drawable.ic_warning else R.drawable.ic_shield_check, tc, 28.dp)
                     }
-                    val tc = when (r.verdict) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.GoldLight }
                     Text(when (r.verdict) { "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found") },
-                        color = tc, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    Text((if (r.verdict == "compromised" || r.verdict == "suspicious") verdictSub(r.verdict, r.findings.count { it.ioc }) + "  ·  " else "") + (if (r.deep) L.t("فحص عميق", "فحص عميق", "Deep scan") else L.t("فحص سريع", "فحص سريع", "Quick scan")) + "  ·  " + hm.format(Date(r.atMillis)),
-                        color = C.Muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text(reportLead(r), color = C.Text2, fontSize = 15.sp)
+                    Text((if (r.deep) L.t("فحص عميق", "فحص عميق", "Deep scan") else L.t("فحص سريع", "فحص سريع", "Quick scan")) + L.t("، ", "، ", ", ") + dayLabel(r.atMillis), color = C.Muted, fontSize = 13.sp)
                     val before = App.scoreBefore
                     if (before != null && before != r.score) Text(
                         if (r.score > before) L.t("ارتفعت درجة الأمان من $before% إلى ${r.score}%", "درجة الأمان زادت من $before% لـ ${r.score}%", "Security score went up from $before% to ${r.score}%")
                         else L.t("انخفضت درجة الأمان من $before% إلى ${r.score}%", "درجة الأمان نزلت من $before% لـ ${r.score}%", "Security score went down from $before% to ${r.score}%"),
-                        color = if (r.score > before) C.GoldLight else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-                    Decor(R.drawable.art_frieze2, Modifier.fillMaxWidth().padding(vertical = 8.dp), alpha = 0.45f)
+                        color = if (r.score > before) C.Safe else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             // the numbers in one line, so what to do comes right after the verdict
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HCard(Modifier.fillMaxWidth(), accent = true, padding = PaddingValues(vertical = 10.dp, horizontal = 6.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                            MiniStat("${r.score}%", L.t("درجة الأمان", "درجة الأمان", "Security score"), if (r.score < 70) scoreColor(r.score) else C.GoldLight, Modifier.weight(1f))
-                            MiniStat("${r.appCount}", L.t("تطبيق فُحص", "تطبيق اتفحص", "Apps scanned"), C.GoldLight, Modifier.weight(1f))
-                            MiniStat("${r.iocCount}", L.t("علامات اختراق", "علامات اختراق", "Compromise signs"), if (r.iocCount > 0) C.Danger else C.TealLight, Modifier.weight(1f))
+                    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                        val sc = if (r.verdict == "compromised") C.Danger else scoreColor(r.score)
+                        val p = potential(r)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(L.t("درجة الأمان", "درجة الأمان", "Security score"), color = C.Text2, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                            Text("${r.score}%", color = sc, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = Ltr)
                         }
-                    }
-                    potential(r)?.let { p ->
-                        Text(L.t("أول ${p.first} خطوات في الأسفل توصلك إلى ${p.second}%", "أول ${p.first} حاجات تحت توصلك لـ ${p.second}%", "The first ${p.first} things below take you to ${p.second}%"), color = C.GoldLight, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.Line)) {
+                            if (p != null && p.second > r.score) Box(Modifier.fillMaxWidth(p.second / 100f).fillMaxHeight().background(C.Safe.copy(alpha = 0.35f)))
+                            Box(Modifier.fillMaxWidth(r.score / 100f).fillMaxHeight().background(sc))
+                        }
+                        // the score also counts settings and apps, so "no signs" and 68% are not a contradiction
+                        if (r.verdict != "compromised" && r.verdict != "suspicious" && r.score < 85) Text(L.t("تقيس هذه النسبة إعدادات الهاتف والتطبيقات، لا علامات الاختراق فقط.", "النسبة دي بتقيس إعدادات الموبايل والتطبيقات، مش علامات الاختراق بس.", "This score measures the phone's settings and apps, not only signs of compromise."), color = C.Muted, fontSize = 13.sp)
+                        if (p != null) Text(L.t("أول ${p.first} خطوات في الأسفل توصلك إلى ${p.second}%", "أول ${p.first} حاجات تحت توصلك لـ ${p.second}%", "The first ${p.first} things below take you to ${p.second}%"), color = C.Muted, fontSize = 13.sp)
                     }
                     // a quick scan leaves things unchecked: the deep scan stays the first button
                     if (!r.deep) Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) })
@@ -287,6 +275,24 @@ fun ResultScreen() {
     }
 }
 
+/** The sentence under the verdict: how many apps were checked and what the steps below are for. */
+fun reportLead(r: ScanResult): String {
+    val apps = r.appCount.toLong()
+    val appsMsa = arCount(apps, "تطبيقًا واحدًا", "تطبيقين", "تطبيقات", "تطبيقًا"); val appsEg = arCount(apps, "تطبيق واحد", "تطبيقين", "تطبيقات", "تطبيق")
+    val n = r.findings.size
+    return when (r.verdict) {
+        "compromised" -> {
+            val i = r.iocCount.toLong()
+            L.t("وجدنا " + arCount(i, "علامة اختراق واحدة", "علامتي اختراق", "علامات اختراق", "علامة اختراق") + ". نفّذ الخطوات في الأسفل بالترتيب.",
+                "لقينا " + arCount(i, "علامة اختراق واحدة", "علامتين اختراق", "علامات اختراق", "علامة اختراق") + ". اعمل الخطوات اللي تحت بالترتيب.",
+                if (i == 1L) "We found 1 sign of compromise. Do the steps below in order." else "We found $i signs of compromise. Do the steps below in order.")
+        }
+        "suspicious" -> L.t("فحصنا $appsMsa. توجد أمور تحتاج إلى التحقق منها، ابدأ بالخطوات في الأسفل.", "فحصنا $appsEg. فيه حاجات محتاجة تتأكد منها، ابدأ بالخطوات اللي تحت.", "We checked $apps apps. Some things need checking; start with the steps below.")
+        else -> if (n == 0) L.t("فحصنا $appsMsa ولم نجد علامات اختراق.", "فحصنا $appsEg ومالقيناش علامات اختراق.", "We checked $apps apps and found no signs of compromise.")
+            else L.t("فحصنا $appsMsa ولم نجد علامات اختراق. " + fixableLine(n) + ".", "فحصنا $appsEg ومالقيناش علامات اختراق. " + fixableLine(n) + ".", "We checked $apps apps and found no signs of compromise. " + fixableLine(n) + ".")
+    }
+}
+
 /** One number with its label, three to a row inside the report's summary card. */
 @Composable
 private fun MiniStat(value: String, label: String, color: Color, modifier: Modifier) {
@@ -303,12 +309,10 @@ fun FindingRow(n: Int, f: Finding, onFix: (Fix) -> Unit) {
     val col = sevColor(f.sev)
     HCard(Modifier.fillMaxWidth(), border = if (f.ioc) col.copy(alpha = 0.6f) else null) {
         Row(verticalAlignment = Alignment.Top) {
-            val first = n == 1
-            Box(
-                Modifier.size(30.dp).clip(CircleShape).background(if (first) C.goldBrush else Brush.verticalGradient(listOf(Color.Transparent, Color.Transparent)))
-                    .border(1.5.dp, C.Gold, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text(n.toString(), color = if (first) C.OnGold else C.GoldLight, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) }
+            val nc = if (f.ioc) C.Danger else C.Warn
+            Box(Modifier.size(28.dp).clip(CircleShape).border(1.5.dp, nc, CircleShape), contentAlignment = Alignment.Center) {
+                Text(n.toString(), color = nc, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(f.title, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)

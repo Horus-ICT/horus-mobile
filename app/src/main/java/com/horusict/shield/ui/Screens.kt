@@ -205,7 +205,8 @@ private fun StatusCard(last: Int?, v: String?, r: ScanResult?) {
     // the report lists the most important things first; the card shows the first three
     val items = r?.findings?.let { f -> if (v == "compromised") f.filter { it.ioc }.ifEmpty { f } else f }.orEmpty()
     HCard(Modifier.fillMaxWidth(), border = if (v == "compromised") C.Danger.copy(alpha = 0.55f) else null, bg = if (v == "compromised") C.DangerBg else null, padding = PaddingValues(18.dp)) {
-        StatusLabel(col, when (v) { "compromised" -> L.t("خطر", "خطر", "Danger"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لا علامات اختراق", "مفيش علامات اختراق", "No signs of compromise") })
+        // with no signs and nothing to fix the heading says it all; a label saying the same would repeat it
+        if (v == "compromised" || v == "suspicious" || items.isNotEmpty()) StatusLabel(col, when (v) { "compromised" -> L.t("خطر", "خطر", "Danger"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لا علامات اختراق", "مفيش علامات اختراق", "No signs of compromise") })
         val head = when {
             v == "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise")
             v == "suspicious" -> L.t("توجد أمور تحتاج إلى التحقق منها", "فيه حاجات محتاجة تتأكد منها", "Some things need checking")
