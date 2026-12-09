@@ -18,7 +18,7 @@ object Su {
         reader.start()
         p.outputStream.bufferedWriter().use { it.write(script); it.write("\nexit\n") }
         reader.join(timeoutMs)
-        if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroy()
+        if (!p.waitFor(2, TimeUnit.SECONDS)) p.destroyForcibly()  // a hung su must not keep running
         out.toString()
     } catch (e: Exception) { null }
 

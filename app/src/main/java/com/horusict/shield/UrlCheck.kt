@@ -249,17 +249,25 @@ object UrlCheck {
      * Link check never connects to those: a link must not be able to make the phone talk to the router
      * or other devices at home.
      */
-    internal fun isLocalTarget(host: String): Boolean {
+    internal fun isLocalTarget(host: String): Boolean = targetKind(host) == "local"
+
+    /**
+     * "local", "public" or "unresolved". A name that does not resolve now is never treated as public: the request
+     * that would follow resolves it again, and a DNS server that fails once and then answers with a home address
+     * (DNS rebinding) would otherwise slip past the check. The caller stops there as "unreachable".
+     */
+    internal fun targetKind(host: String): String {
         val h = host.trim('[', ']').lowercase()
-        if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home.arpa") || h.endsWith(".internal")) return true
-        val addrs = try { java.net.InetAddress.getAllByName(h).toList() } catch (e: Exception) { return false }
-        return addrs.any { a ->
+        if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home.arpa") || h.endsWith(".internal")) return "local"
+        val addrs = try { java.net.InetAddress.getAllByName(h).toList() } catch (e: Exception) { return "unresolved" }
+        if (addrs.isEmpty()) return "unresolved"
+        return if (addrs.any { a ->
             val b = a.address
             a.isLoopbackAddress || a.isSiteLocalAddress || a.isLinkLocalAddress || a.isAnyLocalAddress || a.isMulticastAddress ||
                 (b.size == 4 && ((b[0].toInt() and 0xFF) == 100 && (b[1].toInt() and 0xC0) == 64)) ||          // 100.64.0.0/10 carrier NAT
                 (b.size == 4 && (b[0].toInt() and 0xFF) == 0) ||
                 (b.size == 16 && (b[0].toInt() and 0xFE) == 0xFC)                                              // fc00::/7 unique local
-        }
+        }) "local" else "public"
     }
 
     /** Header-only request (HEAD). Never GET: the page is not opened and nothing is submitted. */
@@ -362,7 +370,10 @@ object UrlCheck {
             reach = "ok"
             var cur = first
             for (i in 0 until 6) {
-                if (isLocalTarget(cur.host)) { reach = "local"; break }
+                when (targetKind(cur.host)) {
+                    "local" -> { reach = "local"; break }
+                    "unresolved" -> { reach = "unreachable"; break }
+                }
                 val r = headLocation(cur)
                 if (r == null) { reach = "unreachable"; break }
                 val loc = r.second ?: break
@@ -460,7 +471,7 @@ object UrlCheck {
                 "The link poses as a shared document file, but it is a web page. A common trick of \"open the document\" pages that ask you to sign in.")
         }
         // the loop checks each hop before it asks it; the last hop it reached still needs the same check
-        if (reach == "ok" && chain.size > 1 && isLocalTarget(final.host)) reach = "local"
+        if (reach == "ok" && chain.size > 1) when (targetKind(final.host)) { "local" -> reach = "local"; "unresolved" -> reach = "unreachable" }
         val fh = final.host.lowercase()
         val fIp = ipv4.matches(fh) || fh.contains(':')
         val freg = if (fIp) fh else registrable(fh)

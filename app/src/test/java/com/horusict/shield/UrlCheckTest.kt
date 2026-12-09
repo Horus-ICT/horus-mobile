@@ -20,6 +20,14 @@ class UrlCheckTest {
         ).forEach { assertTrue("$it must count as local", UrlCheck.isLocalTarget(it)) }
     }
 
+    @Test fun anUnresolvedNameIsNeverPublic() {
+        // ".invalid" never resolves (RFC 2606). If this came back "public", a DNS server that fails the check's
+        // lookup and then answers the real request with a home address would get past the guard.
+        assertEquals("unresolved", UrlCheck.targetKind("no-such-host.invalid"))
+        assertEquals("local", UrlCheck.targetKind("192.168.1.1"))
+        assertEquals("public", UrlCheck.targetKind("8.8.8.8"))
+    }
+
     @Test fun publicAddressesAreAllowed() {
         listOf("8.8.8.8", "1.1.1.1", "41.65.200.10", "172.32.0.1", "100.128.0.1", "2001:4860:4860::8888")
             .forEach { assertFalse("$it is public", UrlCheck.isLocalTarget(it)) }

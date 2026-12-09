@@ -32,8 +32,25 @@ object Updater {
     private val allowedHosts = Regex("(^|\\.)(github\\.com|githubusercontent\\.com)$")
     private val sha256Hex = Regex("[0-9a-f]{64}")
 
-    /** The only places an update may come from: HTTPS on GitHub (CLAUDE.md hard rule 3). */
-    internal fun allowedUrl(u: URL): Boolean = u.protocol == "https" && allowedHosts.containsMatchIn(u.host.lowercase())
+    /** GitHub accounts updates may come from: the company, and the old account whose URLs redirect to it. */
+    private val owners = setOf("horus-ict", "medhatsaif010")
+
+    /**
+     * The only places an update may come from: HTTPS on GitHub (CLAUDE.md hard rule 3), and on github.com and
+     * raw.githubusercontent.com only under our own accounts. The release CDNs (objects. / release-assets.
+     * githubusercontent.com) use opaque signed paths with no owner in them, so there only the host is checked;
+     * the SHA-256 and the same-signer check still decide what is installed.
+     */
+    internal fun allowedUrl(u: URL): Boolean {
+        val h = u.host.lowercase()
+        if (u.protocol != "https" || !allowedHosts.containsMatchIn(h)) return false
+        val owner = u.path.trim('/').substringBefore('/').lowercase()
+        return when {
+            h == "github.com" || h == "www.github.com" || h == "raw.githubusercontent.com" -> owner in owners
+            h.endsWith(".github.com") -> false
+            else -> true
+        }
+    }
     internal fun allowedUrl(u: String): Boolean = try { allowedUrl(URL(u)) } catch (e: Exception) { false }
 
     /** What version.json must say before anything is downloaded: a newer build, from GitHub over HTTPS, with a real SHA-256. */

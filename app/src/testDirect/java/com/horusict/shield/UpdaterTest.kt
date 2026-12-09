@@ -19,6 +19,8 @@ class UpdaterTest {
             "https://objects.githubusercontent.com/github-production-release-asset/1/x",
             "https://release-assets.githubusercontent.com/github-production-release-asset/1/x",
             "https://GitHub.com/Horus-ICT/x",
+            "https://github.com/medhatsaif010/horus-mobile-releases/releases/download/apk/version.json", // old account, redirects
+            "https://raw.githubusercontent.com/Horus-ICT/horus-mobile-releases/main/version.json",
         ).forEach { assertTrue("$it is an allowed update source", Updater.allowedUrl(it)) }
         listOf(
             "http://github.com/Horus-ICT/x",                 // not encrypted
@@ -27,6 +29,10 @@ class UpdaterTest {
             "https://github.com@evil.example/x",             // user-info trick: the host is evil.example
             "https://githubusercontent.com.evil.example/x",
             "ftp://github.com/x", "file:///sdcard/HorusShield.apk", "javascript:alert(1)", "", "not a url",
+            "https://github.com/someone-else/horus-mobile-releases/releases/download/apk/HorusShield.apk", // another account
+            "https://github.com/horus-ict-fake/x",                                                            // look-alike account
+            "https://raw.githubusercontent.com/someone-else/x/main/HorusShield.apk",
+            "https://github.com/", "https://gist.github.com/Horus-ICT/x",                                     // no owner / other github.com sites
         ).forEach { assertFalse("$it must be refused", Updater.allowedUrl(it)) }
     }
 
