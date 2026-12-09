@@ -20,6 +20,9 @@ PY
 adb shell wm size 1080x1920
 adb shell wm density 420
 sleep 3
+# the smoke test leaves a test Studio alert on Home; dismiss it so the store pictures show the real app
+adb shell am start -n $A --es horus_lang en --es horus_screen home
+sleep 4; tapl "Got it"; sleep 2
 for lang in en eg; do
   if [ "$lang" = en ]; then CHECK="Check link"; else CHECK="افحص اللينك"; fi
   adb shell am start -n $A --es horus_lang $lang --es horus_theme dark --ez horus_autoscan true
