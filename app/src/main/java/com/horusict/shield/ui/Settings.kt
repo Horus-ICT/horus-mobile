@@ -49,10 +49,11 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
     }
     Column(Modifier.fillMaxSize()) {
         TopBar(L.t("الإعدادات", "الإعدادات", "Settings"), null)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 
+            SectionTitle(L.t("الفحص والتنبيهات", "الفحص والتنبيهات", "Scans and alerts"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                ListRow(L.t("الفحص التلقائي", "الفحص التلقائي", "Automatic scan"), if (App.autoHours > 0) autoLabel(App.autoHours) else L.t("معطّل", "مقفول", "Off")) {
+                ListRow(L.t("الفحص التلقائي", "الفحص التلقائي", "Automatic scan"), if (App.autoHours > 0) autoLabel(App.autoHours) else L.t("معطّل", "مقفول", "Off"), icon = R.drawable.ic_clock) {
                     GoldSwitch(App.autoHours > 0) { on ->
                         App.setAuto(if (on) 6 else 0)
                         if (on && android.os.Build.VERSION.SDK_INT >= 33 && !AutoScan.notificationsAllowed(ctx)) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -68,31 +69,39 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                     Hairline(C.Line.copy(alpha = 0.6f))
                 }
                 ListRow(L.t("تنبيهات الأمان", "تنبيهات الأمان", "Security alerts"), if (App.notifyAllowed) L.t("سنرسل إليك تنبيهًا إن ظهر شيء", "هنبعتلك تنبيه لو ظهرت حاجة", "You will be alerted if something shows up") else L.t("معطّلة: لن تعرف إن وجد الفحص شيئًا", "مقفولة: مش هتعرف لو الفحص لقى حاجة", "Off: you will not hear about findings"),
-                    subColor = if (App.notifyAllowed) C.Muted else C.Warn) {
+                    subColor = if (App.notifyAllowed) C.Muted else C.Warn, icon = R.drawable.ic_bell) {
                     GoldSwitch(App.notifyAllowed) { on ->
                         if (on && android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else openNotifSettings()
                     }
                 }
                 ListRow(L.t("مراقبة استهلاك البيانات", "مراقبة استهلاك البيانات", "Data-usage monitoring"), if (App.usageAccess) L.t("مسموح", "مسموح", "Allowed") else L.t("يلزم إذن Usage access", "محتاج إذن Usage access", "Needs Usage access"),
-                    subColor = if (App.usageAccess) C.Safe else C.GoldLight, onClick = { DeepScan.openUsageAccess(ctx) })
-                ListRow(L.t("قاعدة التهديدات", "قاعدة التهديدات", "Threat intel"), if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else App.intelMsg.ifEmpty { L.t("التاريخ: ", "التاريخ: ", "Date: ") + (App.intel?.date ?: "—") + L.t(" · اضغط للتحديث", " · دوس للتحديث", " · tap to update") },
-                    onClick = { App.updateIntel() }, last = !rootTools)
-                if (rootTools) ListRow(L.t("أدوات الخبراء (Root)", "أدوات الخبراء (Root)", "Expert tools (root)"), if (App.rootOn) L.t("مفعّل", "شغال", "On") else if (App.rootDetected) L.t("متاح", "متاح", "Available") else L.t("معطّل · الهاتف ليس عليه Root", "مقفول · الموبايل مش عليه Root", "Off · the phone is not rooted"),
-                    onClick = { rootOpen = !rootOpen }, last = !rootOpen)
-                if (rootOpen && rootTools) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { RootSection() }
+                    subColor = if (App.usageAccess) C.Safe else C.Warn, icon = R.drawable.ic_bars, onClick = { DeepScan.openUsageAccess(ctx) })
+                ListRow(L.t("قاعدة التهديدات", "قاعدة التهديدات", "Threat intel"), if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else App.intelMsg.ifEmpty { L.t("آخر تحديث ", "آخر تحديث ", "Updated ") + (App.intel?.date ?: "—") + L.t("، اضغط للتحديث", "، دوس للتحديث", ", tap to update") },
+                    icon = R.drawable.ic_shield_key, onClick = { App.updateIntel() }, last = true)
             }
 
+            // expert tools are not for most people: their own section, only where they exist
+            if (rootTools) {
+                SectionTitle(L.t("متقدم", "متقدم", "Advanced"))
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                ListRow(L.t("أدوات الخبراء (Root)", "أدوات الخبراء (Root)", "Expert tools (root)"), if (App.rootOn) L.t("مفعّل", "شغال", "On") else if (App.rootDetected) L.t("متاح", "متاح", "Available") else L.t("معطّل · الهاتف ليس عليه Root", "مقفول · الموبايل مش عليه Root", "Off · the phone is not rooted"),
+                    icon = R.drawable.ic_terminal, onClick = { rootOpen = !rootOpen }, last = !rootOpen)
+                if (rootOpen) Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { RootSection() }
+                }
+            }
+
+            SectionTitle(L.t("اللغة والمظهر", "اللغة والشكل", "Language and look"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                ListRow(L.t("اللغة", "اللغة", "Language"), langs.first { it.first == L.lang }.second, onClick = { langOpen = !langOpen })
+                ListRow(L.t("اللغة", "اللغة", "Language"), langs.first { it.first == L.lang }.second, icon = R.drawable.ic_lang, onClick = { langOpen = !langOpen })
                 if (langOpen) FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     langs.forEach { (code, name) -> Choice(name, L.lang == code) { App.setLang(code) } }
                 }
                 ListRow(L.t("المظهر", "المظهر", "Appearance"), when (App.theme) { "light" -> L.t("فاتح", "فاتح", "Light"); "dark" -> L.t("داكن", "داكن", "Dark"); else -> L.t("مثل الهاتف", "زي الموبايل", "Match phone") },
-                    onClick = { App.chooseTheme(when (App.theme) { "system" -> "dark"; "dark" -> "light"; else -> "system" }) }, last = true)
+                    icon = R.drawable.ic_moon, onClick = { App.chooseTheme(when (App.theme) { "system" -> "dark"; "dark" -> "light"; else -> "system" }) }, last = true)
             }
 
-            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(L.t("خصوصيتك", "خصوصيتك", "Your privacy"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            SectionTitle(L.t("خصوصيتك", "خصوصيتك", "Your privacy"))
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 Why(
                     L.t("يتم الفحص على الهاتف، ولا تُرسل بياناتك إلى أي خادم.", "الفحص بيتم على الموبايل، ومش بيبعت بياناتك لأي سيرفر.", "Scans run on the phone and send none of your data to any server."),
                     L.t("لا يحذف Horus Shield أي شيء ولا يغيّره من تلقاء نفسه، ولا يقرأ رسائلك ولا صورك. ما يخرج من الهاتف: تنزيل قاعدة التهديدات والتحديثات، وعند فحص رابط نطلب عنوان الصفحة فقط ونستعلم من rdap.org عن عمر النطاق.", "Horus Shield مش بيمسح ولا بيغيّر حاجة لوحده، ومش بيقرا رسايلك ولا صورك. اللي بيخرج من الموبايل: تنزيل قاعدة التهديدات والتحديثات، ولما تفحص لينك بنطلب عنوان الصفحة بس ونسأل rdap.org عن عمر الدومين.",
@@ -100,9 +109,10 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                 )
             }
 
+            SectionTitle(L.t("عن التطبيق", "عن الأبلكيشن", "About the app"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                ListRow(L.t("حول التطبيق والتحديثات", "حول التطبيق والتحديثات", "About and updates"), onClick = { App.screen = Screen.ABOUT })
-                ListRow(L.t("الدعم والتواصل", "الدعم والتواصل", "Support and contact"), Owner.contact, onClick = {
+                ListRow(L.t("حول التطبيق والتحديثات", "حول التطبيق والتحديثات", "About and updates"), icon = R.drawable.ic_shield_check, onClick = { App.screen = Screen.ABOUT })
+                ListRow(L.t("الدعم والتواصل", "الدعم والتواصل", "Support and contact"), Owner.contact, icon = R.drawable.ic_chat, onClick = {
                     val mail = android.content.Intent(android.content.Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:" + Owner.contact))
                         .putExtra(android.content.Intent.EXTRA_SUBJECT, "Horus Shield " + com.horusict.shield.BuildConfig.VERSION_NAME).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                     try { ctx.startActivity(mail) } catch (e: Exception) {
@@ -111,10 +121,8 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                 }, last = true)
             }
 
-            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Decor(R.drawable.art_lotus, Modifier.width(44.dp), alpha = 0.6f)
-                Text("HORUS SHIELD · V" + BuildConfig.VERSION_NAME + " · HORUS ICT", color = C.Dim, fontFamily = Montserrat, fontWeight = FontWeight.Medium, fontSize = 11.sp, letterSpacing = 2.sp, style = Ltr)
-            }
+            Text("Horus Shield " + BuildConfig.VERSION_NAME + ", Horus ICT", color = C.Dim, fontSize = 12.sp, style = Ltr,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
