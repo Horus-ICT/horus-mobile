@@ -337,6 +337,8 @@ need "tapped clean"
 need "shared danger secret"
 need "shared none .*link=false"
 cat shots/assert.txt
+# Play screenshots at 1080x1920 (after the checks, so they cannot change a result)
+bash tools/store-shots.sh || echo "store shots failed"
 adb shell am start -n $A --ez horus_selftest true
 sleep 6
 adb logcat -d -s HorusSelfTest > shots/selftest.txt || true

@@ -127,7 +127,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write   # publishes the emulator screenshots to the "smoke" pre-release
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
