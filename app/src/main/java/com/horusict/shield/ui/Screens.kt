@@ -112,24 +112,15 @@ fun GoldShield(modifier: Modifier, keyhole: Boolean = false) {
 }
 
 // ------------------------------------------------------------------ SPLASH
+/** The mark alone on the night navy: no wings, rings or spaced capitals, like the rest of the redesign. */
 @Composable
 fun SplashScreen() {
     Backdrop {
-        Box(Modifier.fillMaxSize()) {
-            Canvas(Modifier.fillMaxSize()) {
-                val c = Offset(size.width / 2f, size.height * 0.4f)
-                for (r in listOf(150, 200, 250)) drawCircle(Color(0x14D4AF37), r.dp.toPx(), c, style = Stroke(1f))
-            }
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.weight(0.9f))
-                HorusEye(Modifier.width(210.dp))
-                Spacer(Modifier.height(20.dp))
-                Text("HORUS", color = C.Gold, fontFamily = Montserrat, fontWeight = FontWeight.Medium, fontSize = 34.sp, letterSpacing = 9.sp, style = Ltr)
-                Text("SHIELD", color = C.Gold, fontFamily = Montserrat, fontWeight = FontWeight.Medium, fontSize = 17.sp, letterSpacing = 13.sp, style = Ltr)
-                Spacer(Modifier.weight(1f))
-                Decor(R.drawable.art_wings, Modifier.width(300.dp), alpha = 0.85f)
-                Spacer(Modifier.height(36.dp))
-            }
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            HorusEye(Modifier.width(160.dp))
+            Spacer(Modifier.height(20.dp))
+            Text("Horus Shield", color = C.Text, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, style = Ltr)
+            Spacer(Modifier.height(64.dp))
         }
     }
 }
