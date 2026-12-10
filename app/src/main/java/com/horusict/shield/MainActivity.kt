@@ -119,6 +119,7 @@ class MainActivity : ComponentActivity() {
             if (i.hasExtra("horus_auto")) App.setAuto(i.getIntExtra("horus_auto", 0))
             if (i.getBooleanExtra("horus_runworker", false)) androidx.work.WorkManager.getInstance(this).enqueue(androidx.work.OneTimeWorkRequestBuilder<ScanWorker>().build())
             if (i.getBooleanExtra("horus_testnotify", false)) AutoScan.notify(this, AutoScan.neutralTitle(), AutoScan.neutralBody())
+            if (i.getBooleanExtra("horus_guard", false)) { Guard.clear(); Guard.start(this) }
             i.getStringExtra("horus_ask")?.let { com.horusict.shield.ui.Ask.open(Screen.TOOLS); com.horusict.shield.ui.Ask.ask(it) }
             i.getStringExtra("horus_asktopic")?.let { com.horusict.shield.ui.Ask.open(Screen.RESULT, it) }
             // link-check benchmark: labelled links from outside sources (tools/link_eval.py), results to files/eval-out.tsv
@@ -204,6 +205,8 @@ class MainActivity : ComponentActivity() {
                 r.findings.forEach { f -> android.util.Log.i("HorusTest", "finding ${f.sev} ${f.key}") }
                 // the security-chip check ran without crashing; on the emulator it is software-attested, so it must say nothing
                 android.util.Log.i("HorusTest", "attest status=${d.attest?.status} verdict=${r.verdict} basis=${r.basis.size}")
+                // what Horus Guard saw while the test apps were installed (it was started before them)
+                Guard.events().forEach { e -> android.util.Log.i("HorusTest", "guard ${e.kind} alert=${e.alert} ${e.pkgs.joinToString(",")}") }
                 EgApps.found(d).forEach { f -> android.util.Log.i("HorusTest", "bankapp ${f.app.pkg} ${f.status}") }
                 RepairCheck.compare(this, d)?.forEach { c -> android.util.Log.i("HorusTest", "repair ${c.sev} ${c.pkg ?: "-"} ${c.text}") }
                 android.util.Log.i("HorusTest", "normalize link=" + ScamReports.normalize("link", "nbe-eg.verify.top/x") + " phone=" + ScamReports.normalize("phone", "010 1234 5678") + " bad=" + ScamReports.normalize("link", "hello"))
