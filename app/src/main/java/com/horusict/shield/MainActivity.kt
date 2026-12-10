@@ -202,6 +202,8 @@ class MainActivity : ComponentActivity() {
                 val r = Analyzer.analyze(d, Intel.get(this))
                 Collector.saveSnapshot(d, r)
                 r.findings.forEach { f -> android.util.Log.i("HorusTest", "finding ${f.sev} ${f.key}") }
+                // the security-chip check ran without crashing; on the emulator it is software-attested, so it must say nothing
+                android.util.Log.i("HorusTest", "attest status=${d.attest?.status} verdict=${r.verdict} basis=${r.basis.size}")
                 EgApps.found(d).forEach { f -> android.util.Log.i("HorusTest", "bankapp ${f.app.pkg} ${f.status}") }
                 RepairCheck.compare(this, d)?.forEach { c -> android.util.Log.i("HorusTest", "repair ${c.sev} ${c.pkg ?: "-"} ${c.text}") }
                 android.util.Log.i("HorusTest", "normalize link=" + ScamReports.normalize("link", "nbe-eg.verify.top/x") + " phone=" + ScamReports.normalize("phone", "010 1234 5678") + " bad=" + ScamReports.normalize("link", "hello"))

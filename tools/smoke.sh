@@ -308,6 +308,8 @@ need "repair .* com.gbwhatsapp"
 need "phone=01012345678"
 need "bad=null"
 need "dump-done"
+# the security chip check ran; an emulator has no Google hardware root, so it must not be reported as confirmed
+need "attest status=\(SOFTWARE\|UNTRUSTED\|UNSUPPORTED\) verdict="
 need "studio override=Edited services keep=Reports"
 # what the app loaded must match the Studio files, whatever the owner set in them
 STUDIO_EXPECT=$(python3 - <<'PY'

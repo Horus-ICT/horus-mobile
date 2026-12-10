@@ -147,14 +147,18 @@ fun ResultScreen() {
                     }
                 }
                 val k = stamp0.value
-                val tc = when (r.verdict) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.Safe }
+                val tc = verdictColor(r.verdict)
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = k; val sc = 1.06f - 0.06f * k; scaleX = sc; scaleY = sc }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (r.verdict == "compromised") C.DangerBg else if (r.verdict == "suspicious") C.IconBg else C.SafeBg), contentAlignment = Alignment.Center) {
-                        Ico(if (r.verdict == "compromised" || r.verdict == "suspicious") R.drawable.ic_warning else R.drawable.ic_shield_check, tc, 28.dp)
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (r.verdict == "compromised") C.DangerBg else if (r.verdict == "suspicious" || r.verdict == "exposed") C.IconBg else C.SafeBg), contentAlignment = Alignment.Center) {
+                        Ico(if (r.verdict != "clean") R.drawable.ic_warning else R.drawable.ic_shield_check, tc, 28.dp)
                     }
-                    Text(when (r.verdict) { "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found") },
-                        color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text(verdictTitle(r.verdict), color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text(reportLead(r), color = C.Text2, fontSize = 15.sp)
+                    // why we say this: the findings that decided the verdict, in the report's own words
+                    if (r.basis.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(L.t("لماذا نقول هذا:", "ليه بنقول كده:", "Why we say this:"), color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        r.basis.forEach { b -> Row(verticalAlignment = Alignment.Top) { Text("•", color = tc, fontSize = 14.sp); Spacer(Modifier.width(8.dp)); Text(b, color = C.Text2, fontSize = 14.sp) } }
+                    }
                     Text((if (r.deep) L.t("فحص عميق", "فحص عميق", "Deep scan") else L.t("فحص سريع", "فحص سريع", "Quick scan")) + L.t("، ", "، ", ", ") + dayLabel(r.atMillis), color = C.Muted, fontSize = 13.sp)
                     val before = App.scoreBefore
                     if (before != null && before != r.score) Text(
@@ -289,6 +293,8 @@ fun reportLead(r: ScanResult): String {
                 if (i == 1L) "We found 1 sign of compromise. Do the steps below in order." else "We found $i signs of compromise. Do the steps below in order.")
         }
         "suspicious" -> L.t("فحصنا $appsMsa. توجد أمور تحتاج إلى التحقق منها، ابدأ بالخطوات في الأسفل.", "فحصنا $appsEg. فيه حاجات محتاجة تتأكد منها، ابدأ بالخطوات اللي تحت.", "We checked $apps apps. Some things need checking; start with the steps below.")
+        "exposed" -> L.t("فحصنا $appsMsa ولم نجد علامات على هجوم، لكن الهاتف لم يحصل بعد على إصلاحات لثغرات استُخدمت في هجمات حقيقية.", "فحصنا $appsEg ومالقيناش علامات هجوم، بس الموبايل لسه مخدش إصلاحات لثغرات اتستخدمت في هجمات حقيقية.",
+            "We checked $apps apps and found no signs of an attack, but the phone has not yet received fixes for flaws used in real attacks.")
         else -> if (n == 0) L.t("فحصنا $appsMsa ولم نجد علامات اختراق.", "فحصنا $appsEg ومالقيناش علامات اختراق.", "We checked $apps apps and found no signs of compromise.")
             else L.t("فحصنا $appsMsa ولم نجد علامات اختراق. " + fixableLine(n) + ".", "فحصنا $appsEg ومالقيناش علامات اختراق. " + fixableLine(n) + ".", "We checked $apps apps and found no signs of compromise. " + fixableLine(n) + ".")
     }

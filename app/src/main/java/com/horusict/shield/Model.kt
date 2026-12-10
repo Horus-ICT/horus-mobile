@@ -88,6 +88,8 @@ data class ScanResult(
     val intelDate: String,
     val deep: Boolean,
     val iocCount: Int,
+    /** Titles of the findings that decided the verdict (Verdict.basis), shown as "why we say this". */
+    val basis: List<String> = emptyList(),
 )
 
 data class AppInfo(
