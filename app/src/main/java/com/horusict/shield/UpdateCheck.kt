@@ -98,6 +98,8 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         return try {
             // an urgent warning from Horus Studio: shown once as a notification
             Studio.fetchAlert(force = true)?.let { UpdateCheck.alertOnce(c, it) }
+            // the owner's signed control file: which features are off, the oldest supported version, staged rollouts
+            Control.fetch(force = true)
             Updater.check()?.let { UpdateCheck.notifyOnce(c, it) }
             Result.success()
         } catch (e: Exception) { Result.retry() }

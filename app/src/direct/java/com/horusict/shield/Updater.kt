@@ -72,7 +72,8 @@ object Updater {
             o.optString("sha256").lowercase(), o.optString("notes"),
         )
         Prefs.putLong("updateChecked", System.currentTimeMillis())
-        return if (accept(info, BuildConfig.VERSION_CODE)) info else null
+        // during a staged rollout from Horus Studio only part of the phones are offered the newest version yet
+        return if (accept(info, BuildConfig.VERSION_CODE) && Control.offers(info.code)) info else null
     }
 
     fun canInstall(ctx: Context): Boolean = ctx.packageManager.canRequestPackageInstalls()

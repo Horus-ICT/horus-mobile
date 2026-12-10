@@ -22,7 +22,8 @@ import java.time.LocalDate
  *  - features.json  which features are shown, and the order of the home tiles
  *  - helplines.json the help numbers on the "Someone is watching me" screen
  *  - egapps.json    official Egyptian bank and wallet apps (optional; the built-in list is used without it)
- * The urgent alert is the one thing that arrives at once, from horusict.com/alert.json.
+ * The urgent alert is the one thing that arrives at once, from horusict.com/alert.json; the owner's signed
+ * control file (kill switch, minimum version, staged rollout) is read by Control.kt.
  */
 object Studio {
     data class Helpline(val number: String, val msa: String, val eg: String, val en: String)
@@ -34,7 +35,8 @@ object Studio {
     var brands: List<EgApps.Brand>? = null; private set
     var alert by mutableStateOf<Alert?>(null)
 
-    fun on(feature: String): Boolean = features[feature] ?: true
+    /** Shown unless switched off in the app's own features.json or, without a new version, by the signed control file. */
+    fun on(feature: String): Boolean = (features[feature] ?: true) && !Control.off(feature)
 
     private fun asset(ctx: Context, name: String): String? = try {
         ctx.assets.open("studio/$name").bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -83,6 +85,7 @@ object Studio {
             } catch (e: Exception) { brands = null }
         }
         Prefs.str("alertCache")?.let { parseAlert(it)?.let { a -> if (!expired(a)) alert = a } }
+        Control.load()
     }
 
     // ------------------------------------------------------------------ urgent alert

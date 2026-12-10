@@ -62,6 +62,7 @@ import com.horusict.shield.Actions
 import com.horusict.shield.App
 import com.horusict.shield.BuildConfig
 import com.horusict.shield.Check
+import com.horusict.shield.Control
 import com.horusict.shield.CheckState
 import com.horusict.shield.Finding
 import com.horusict.shield.Fix
@@ -144,6 +145,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
             Text("Horus Shield", color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, style = Ltr)
         }
         UpdateBanner()
+        UpdateNeededBanner()
         AlertBanner()
         StatusCard(last, v, r)
         if (last != null) Text(
@@ -241,6 +243,32 @@ private fun homeTileSpec(id: String): TileSpec? = when (id) {
     "help" -> TileSpec(R.drawable.ic_lifebuoy, L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة", "خطة آمنة", "A safe plan")) { App.go(Screen.HELP) }
     "ask" -> TileSpec(R.drawable.ic_chat, L.t("اسأل حورس", "اسأل حورس", "Ask Horus"), L.t("أسئلة ونصائح", "أسئلة ونصايح", "Questions and tips")) { Ask.open(Screen.HOME) }
     else -> null
+}
+
+/**
+ * Shown when Horus Studio asks this version to update (the signed control file's minVersion). It only asks:
+ * the app keeps working. Hidden once the update itself is on screen.
+ */
+@Composable
+fun UpdateNeededBanner() {
+    if (!Control.updateNeeded() || App.update != null) return
+    val ctx = LocalContext.current
+    HCard(Modifier.fillMaxWidth(), border = C.Warn.copy(alpha = 0.8f)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Ico(R.drawable.ic_warning, C.Warn, 24.dp); Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(L.t("حدّث Horus Shield", "حدّث Horus Shield", "Update Horus Shield"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(L.t("نسختك قديمة ولم تعد تحصل على كل التحسينات والإصلاحات. حدّثها في أقرب وقت.", "نسختك قديمة ومش بتاخد كل التحسينات والإصلاحات. حدّثها في أقرب وقت.",
+                    "Your version is out of date and no longer gets every fix. Please update soon."), color = C.Text2, fontSize = 13.sp)
+            }
+        }
+        if (BuildConfig.SELF_UPDATE) ActionText(L.t("ابحث عن التحديث", "دوّر على التحديث", "Check for the update"), C.Warn) { App.checkUpdate() }
+        else ActionText(L.t("افتح Google Play", "افتح Google Play", "Open Google Play"), C.Warn) {
+            val id = ctx.packageName
+            try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("market://details?id=$id")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            catch (e: Exception) { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://play.google.com/store/apps/details?id=$id")).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e2: Exception) { } }
+        }
+    }
 }
 
 /** The urgent warning sent from Horus Studio: plain text, dismissible. */

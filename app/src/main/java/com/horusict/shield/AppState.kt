@@ -108,6 +108,7 @@ object App {
         scope.launch {
             val a = withContext(Dispatchers.IO) { Studio.fetchAlert() }
             Studio.alert = a?.takeIf { !Studio.dismissed(it) }
+            withContext(Dispatchers.IO) { Control.fetch() }
         }
         theme = Prefs.str("theme") ?: "dark"
         lastScore = Prefs.str("lastScore")?.toIntOrNull()
