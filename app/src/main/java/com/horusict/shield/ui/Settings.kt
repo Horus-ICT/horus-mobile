@@ -23,6 +23,7 @@ import com.horusict.shield.App
 import com.horusict.shield.AutoScan
 import com.horusict.shield.BuildConfig
 import com.horusict.shield.DeepScan
+import com.horusict.shield.Canary
 import com.horusict.shield.Guard
 import com.horusict.shield.GuardRules
 import com.horusict.shield.L
@@ -209,6 +210,19 @@ private fun GuardSection(askNotify: () -> Unit) {
             }
             Text(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
                 "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."), color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        if (Canary.supported) {
+            var bait by remember { mutableStateOf(Canary.on) }
+            Hairline(C.Line.copy(alpha = 0.6f))
+            ListRow(L.t("ملف الطُعم", "ملف الطُعم", "Bait file"),
+                if (!bait) L.t("معطّل", "مقفول", "Off") else if (Canary.openedAt > 0) L.t("فُتح رابطه!", "لينكه اتفتح!", "Its link was opened!") else L.t("موضوع في التنزيلات ولم يُفتح رابطه", "موجود في التنزيلات ولينكه متفتحش", "In Downloads; its link has not been opened"),
+                subColor = if (Canary.openedAt > 0) C.Danger else if (bait) C.Safe else C.Muted, icon = R.drawable.ic_flag) {
+                GoldSwitch(bait) { v -> if (v) { if (Canary.enable(ctx)) bait = true } else { Canary.disable(ctx); bait = false } }
+            }
+            Text(L.t("يضع ملفًا باسم ${Canary.FILE} في التنزيلات فيه رابط لا يعرفه أحد. لا تفتحه أنت. إن فتحه أحد، فهذا دليل على أن ملفات هاتفك أُخذت. يسأل التطبيق مرة في اليوم موقع horusict.com إن فُتح الرابط، ولا يرسل إلا رمز الرابط العشوائي.",
+                "بيحط ملف اسمه ${Canary.FILE} في التنزيلات فيه لينك محدش يعرفه. متفتحوش إنت. لو حد فتحه، ده دليل إن ملفات موبايلك اتاخدت. البرنامج بيسأل موقع horusict.com مرة في اليوم لو اللينك اتفتح، ومش بيبعت غير رمز اللينك العشوائي.",
+                "Puts a file named ${Canary.FILE} in Downloads with a link nobody knows. Do not open it yourself. If someone opens it, that is evidence your phone's files were taken. Once a day the app asks horusict.com whether the link was opened, sending only the link's random code."),
+                color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
         }
         Hairline(C.Line.copy(alpha = 0.6f))
         val alerts = events.filter { it.alert }

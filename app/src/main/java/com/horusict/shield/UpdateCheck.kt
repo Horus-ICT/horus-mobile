@@ -100,6 +100,8 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             Studio.fetchAlert(force = true)?.let { UpdateCheck.alertOnce(c, it) }
             // the owner's signed control file: which features are off, the oldest supported version, staged rollouts
             Control.fetch(force = true)
+            // the opt-in bait file: was its link opened? (sends only its random token)
+            Canary.check(c)
             Updater.check()?.let { UpdateCheck.notifyOnce(c, it) }
             Result.success()
         } catch (e: Exception) { Result.retry() }
