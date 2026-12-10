@@ -6,7 +6,13 @@ The labels come from outside Horus, so the app never grades its own work:
   phish_new    OpenPhish community feed: phishing links reported in the last hours
   phish_known  domains in the signed pack's phishing list today (phishunt.io, CC0, kept 30 days;
                horus-intel phish-state.json): checks the in-app lookup itself
-  benign_top   Tranco ranks 1-1,000 (should be "trusted")
+  benign_top   Tranco ranks 1-1,000 that open a web page (should be "trusted"). Tranco ranks by
+               DNS and traffic data, so its top also holds CDN, DNS, telemetry and ad-SDK names that
+               nobody opens in a browser (msedge.net, dnsowl.com, rlcdn.com); a link check only meets
+               sites people visit, so a name whose https:// address does not answer with an HTML page
+               is left out. So are link shorteners and open publishing platforms (OPEN_PLATFORMS):
+               anyone can put a page there, so the app deliberately never calls them "trusted".
+               The counts left out are in eval-meta.json.
   benign_tail  Tranco ranks 300,001-1,000,000: real, less known sites (should not be flagged)
   benign_eg    .eg sites in the Tranco list
 
@@ -18,6 +24,7 @@ Each missed phishing link gets a cause ("why missed"); the report ranks the caus
 goes to the few causes behind most misses.
 """
 import csv, datetime as dt, io, json, os, random, sys, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
 from collections import Counter, defaultdict
 
 UA = {"User-Agent": "HorusShield-eval/1.0 (+https://horusict.com)"}
@@ -25,6 +32,14 @@ SIZES = {"phish_new": 400, "phish_known": 200, "benign_top": 150, "benign_tail":
 ONLINE = {"phish_new": 100, "benign_tail": 100, "benign_eg": 50}   # also checked online: redirects, age, page text
 CAUGHT = {"danger", "suspicious"}
 INTEL_STATE = "https://github.com/Horus-ICT/horus-intel/releases/download/intel/phish-state.json"
+# Link shorteners and platforms where anyone can publish. The app never vouches for a page on them (a note says why),
+# so they are not "top sites that should show as trusted". Public, well-known names only; kept here, not taken from the
+# app, so the benchmark does not borrow the app's own lists.
+OPEN_PLATFORMS = {
+    "bit.ly", "t.co", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "buff.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "t.ly",
+    "dropbox.com", "netlify.app", "duckdns.org", "github.io", "pages.dev", "workers.dev", "vercel.app", "herokuapp.com",
+    "blogspot.com", "wixsite.com", "weebly.com", "firebaseapp.com", "web.app", "glitch.me", "000webhostapp.com",
+}
 MIN_N = 40   # a gate is only judged on at least this many links (a source may be down)
 
 # Red lines (gate) stop a pull request that makes things worse than the 2026-12-02 baseline, with
@@ -68,6 +83,30 @@ def get(url, timeout=120):
         return r.read()
 
 
+def is_web_page(domain, timeout=8):
+    """True if https://domain/ answers (after redirects) with an HTML page: the name is a website people
+    can open, not an infrastructure host. Any error means no."""
+    try:
+        req = urllib.request.Request("https://" + domain + "/", headers={**UA, "Accept": "text/html"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200 and "html" in (r.headers.get("content-type") or "").lower()
+    except Exception:
+        return False
+
+
+def web_sites(cands, want, workers=24):
+    """The first `want` of `cands` (kept in order) that open a web page, and how many were looked at."""
+    keep, looked = [], 0
+    with ThreadPoolExecutor(workers) as ex:
+        for i in range(0, len(cands), workers * 2):
+            chunk = cands[i:i + workers * 2]
+            looked += len(chunk)
+            keep += [d for d, ok in zip(chunk, ex.map(is_web_page, chunk)) if ok]
+            if len(keep) >= want:
+                return keep[:want], looked
+    return keep, looked
+
+
 def build(out):
     os.makedirs(out, exist_ok=True)
     rnd = random.Random(dt.date.today().isoformat())
@@ -99,7 +138,11 @@ def build(out):
     top = [d for n, d in rank if n <= 1000]
     tail = [d for n, d in rank if 300_000 < n]
     eg = [d for n, d in rank if d.endswith(".eg")]
-    groups["benign_top"] = ["https://" + d + "/" for d in rnd.sample(top, min(SIZES["benign_top"], len(top)))]
+    platforms = [d for d in top if d in OPEN_PLATFORMS]
+    meta["sources"]["tranco_top_open_platforms"] = len(platforms)
+    sites, looked = web_sites([d for d in rnd.sample(top, len(top)) if d not in OPEN_PLATFORMS], SIZES["benign_top"])
+    meta["sources"]["tranco_top_not_web"] = looked - len(sites) if len(sites) >= SIZES["benign_top"] else f"{looked - len(sites)} of {looked}"
+    groups["benign_top"] = ["https://" + d + "/" for d in sites]
     groups["benign_tail"] = ["https://" + d + "/" for d in rnd.sample(tail, min(SIZES["benign_tail"], len(tail)))]
     groups["benign_eg"] = ["https://" + d + "/" for d in rnd.sample(eg, min(SIZES["benign_eg"], len(eg)))]
 
