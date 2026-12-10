@@ -57,4 +57,15 @@ object GuardRules {
         if (bytes < 20L * 1024 * 1024) return null
         return Event(Kind.UPLOAD, at, alert = (hidden || sideloaded) && bytes >= 30L * 1024 * 1024, pkgs = listOf(pkg), detail = "${bytes / (1024 * 1024)} MB")
     }
+
+    /** What happened, in a few words, for alerts and the timeline. [alert] false: only written down (the phone was in use). */
+    fun words(k: Kind, alert: Boolean = true): String = when (k) {
+        Kind.CAMERA -> if (!alert) L.t("استُخدمت الكاميرا", "الكاميرا اتستخدمت", "The camera was used") else L.t("الكاميرا اشتغلت والهاتف مقفول", "الكاميرا اشتغلت والموبايل مقفول", "The camera turned on while the phone was locked")
+        Kind.MIC -> if (!alert) L.t("استُخدم الميكروفون", "المايك اتستخدم", "The microphone was used") else L.t("الميكروفون اشتغل والهاتف مقفول", "المايك اشتغل والموبايل مقفول", "The microphone turned on while the phone was locked")
+        Kind.ACCESSIBILITY -> L.t("تطبيق حصل الآن على صلاحية Accessibility", "تطبيق خد دلوقتي صلاحية Accessibility", "An app was just given Accessibility")
+        Kind.NOTIF_ACCESS -> L.t("تطبيق حصل الآن على قراءة الإشعارات", "تطبيق خد دلوقتي صلاحية قراية الإشعارات", "An app was just given notification access")
+        Kind.ADMIN -> L.t("تطبيق أصبح الآن مسؤول جهاز", "تطبيق بقى دلوقتي مسؤول جهاز", "An app just became a device admin")
+        Kind.SIDELOAD -> L.t("تطبيق ثُبّت الآن من خارج المتجر", "تطبيق اتسطّب دلوقتي من برّه المتجر", "An app was just installed from outside a store")
+        Kind.UPLOAD -> L.t("تطبيق أرسل بيانات كثيرة والشاشة مطفأة", "تطبيق بعت بيانات كتير والشاشة مطفية", "An app sent a lot of data while the screen was off")
+    }
 }
