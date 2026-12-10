@@ -40,7 +40,6 @@ object Owner {
     const val website = "https://horusict.com"
     const val contact = "support@horusict.com"
     const val info = "info@horusict.com"
-    const val developerLinkedIn = "https://www.linkedin.com/in/medhat-saif/"
     fun name() = company
     fun copyright() = "© $year " + name() + ". " + L.t("جميع الحقوق محفوظة.", "كل الحقوق محفوظة.", "All rights reserved.")
 }
