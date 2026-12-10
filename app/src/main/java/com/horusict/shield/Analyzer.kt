@@ -360,38 +360,46 @@ object Analyzer {
         ))
 
         // 7. patch level and Android KEV
-        val patch = try { LocalDate.parse(d.patch) } catch (e: Exception) { null }
+        // what the security chip says first (boot state, real patch level); then judge the phone by the chip's date
+        DeviceTruth.attestation(d.attest, d.patch, intel.attestRevoked).let { t -> findings.addAll(t.findings); verified.addAll(t.verified) }
+        val claimedPatch = try { LocalDate.parse(d.patch) } catch (e: Exception) { null }
+        val patch = DeviceTruth.effectivePatch(claimedPatch, d.attest)
+        val shown = if (patch == claimedPatch) d.patch else patch.toString().take(7)
+        val missingFixes = patch?.let { DeviceTruth.missingFixes(intel.splCounts, it) } ?: 0
+        val missingLine = if (missingFixes > 0) listOf(L.t("إصلاحات أمنية ناقصة على هذا الهاتف وفق نشرات Google: $missingFixes", "إصلاحات أمنية ناقصة على الموبايل ده حسب نشرات Google: $missingFixes",
+            "Security fixes this phone is missing, per Google's bulletins: $missingFixes")) else emptyList()
         val patchAge = patch?.let { ChronoUnit.DAYS.between(it, LocalDate.now()).toInt() }
         if (patch != null && patchAge != null) {
             if (patchAge > 120) findings.add(Finding(
                 key = "android-patch", sev = Sev.HIGH,
-                title = L.t("آخر تحديث أمني على الهاتف بتاريخ ${d.patch} (منذ $patchAge يومًا)", "آخر تحديث أمني على الموبايل من ${d.patch} ($patchAge يوم)", "Last security update was ${d.patch} ($patchAge days ago)"),
+                title = L.t("آخر تحديث أمني على الهاتف بتاريخ $shown (منذ $patchAge يومًا)", "آخر تحديث أمني على الموبايل من $shown ($patchAge يوم)", "Last security update was $shown ($patchAge days ago)"),
                 why = L.t("تُصلح Google ثغرات أندرويد كل شهر، والهاتف المتأخر أكثر من 3 أشهر يبقى مكشوفًا لثغرات معروفة ومستغلة.", "Google بتصلّح ثغرات أندرويد كل شهر. الموبايل المتأخر أكتر من 3 شهور بيبقى مفتوح لثغرات معروفة ومستغلة.",
                     "Google fixes Android flaws every month. A phone more than 3 months behind is open to known, exploited flaws."),
                 todo = L.t("الإعدادات › تحديث النظام، ثم ثبّت أي تحديث متاح. وإن لم تتوفر أي تحديثات، فقد توقفت الشركة عن دعم هذا الهاتف.", "الإعدادات › تحديث النظام، ونزّل أي تحديث. لو مفيش تحديثات خالص، الشركة بطّلت تدعم الموبايل ده.", "Settings › System update, and install any update. If there are none at all, the maker no longer supports this phone."),
-                evidence = listOf("Security patch: ${d.patch}", "Android ${d.release} (SDK ${d.sdk})"), fixes = listOf(Fix.UPDATE),
+                evidence = listOf("Security patch: $shown", "Android ${d.release} (SDK ${d.sdk})") + missingLine, fixes = listOf(Fix.UPDATE),
             )) else if (patchAge > 60) findings.add(Finding(
                 key = "android-patch", sev = Sev.LOW,
-                title = L.t("التحديث الأمني متأخر قليلًا (${d.patch})", "التحديث الأمني متأخر شوية (${d.patch})", "Security update is a little behind (${d.patch})"),
+                title = L.t("التحديث الأمني متأخر قليلًا ($shown)", "التحديث الأمني متأخر شوية ($shown)", "Security update is a little behind ($shown)"),
                 why = L.t("صدرت تحديثات أمنية أحدث.", "فيه تحديثات أمنية أحدث نزلت.", "Newer security updates are available."),
                 todo = L.t("الإعدادات › تحديث النظام.", "الإعدادات › تحديث النظام.", "Settings › System update."), fixes = listOf(Fix.UPDATE),
-            )) else verified.add(L.t("الهاتف عليه تحديث أمني حديث (${d.patch})", "الموبايل عليه تحديث أمني حديث (${d.patch})", "Recent security update installed (${d.patch})"))
-            val maker = d.maker.lowercase()
-            val rel = intel.kev.filter { k ->
-                val added = k.dateAdded ?: return@filter false
-                added.isAfter(patch.plusDays(31)) && (
-                    k.vendor == "Android" || k.vendor == "Google" ||
-                        (k.vendor == "Qualcomm" && Regex("qcom|qualcomm|sm\\d|msm|kona|lahaina|taro|kalama|pineapple").containsMatchIn(d.soc)) ||
-                        (k.vendor == "Samsung" && maker.contains("samsung")) ||
-                        (k.vendor == "Arm" && Regex("mt\\d|mediatek|exynos|tensor|gs\\d|zuma|unisoc").containsMatchIn(d.soc)))
-            }
-            if (rel.isNotEmpty()) findings.add(Finding(
-                key = "android-kev", sev = if (rel.size >= 3) Sev.HIGH else Sev.MED,
-                title = L.t("ثغرات مستغلة اكتُشفت بعد آخر تحديث على هاتفك (${rel.size})", "ثغرات مستغلة اتكشفت بعد آخر تحديث على موبايلك (${rel.size})", "Exploited flaws disclosed after your last update (${rel.size})"),
-                why = L.t("هذه ثغرات تؤكد CISA أنها مستغلة فعلًا، واكتُشفت بعد تاريخ آخر تحديث أمني لديك، لذا فهي غالبًا غير مُصلحة.", "دي ثغرات CISA متأكدة إنها بتتستغل فعلًا، واتكشفت بعد تاريخ آخر تحديث أمني عندك، فغالبًا مش متصلحة.",
-                    "CISA confirms these are actively exploited, and they were disclosed after your last security update, so they are probably not fixed on this phone."),
-                todo = L.t("ثبّت آخر تحديث للنظام.", "نزّل آخر تحديث للنظام.", "Install the latest system update."),
-                evidence = rel.take(8).map { "${it.cve}: ${it.vendor} ${it.product} (CISA KEV ${it.dateAdded})" }, fixes = listOf(Fix.UPDATE),
+            )) else verified.add(L.t("الهاتف عليه تحديث أمني حديث ($shown)", "الموبايل عليه تحديث أمني حديث ($shown)", "Recent security update installed ($shown)"))
+            val missing = DeviceTruth.missingKev(intel.kev, patch, d.soc, d.maker, d.model)
+            val exact = missing.count { it.exact }
+            if (missing.isNotEmpty()) findings.add(Finding(
+                key = "android-kev", sev = if (missing.size >= 3) Sev.HIGH else Sev.MED,
+                title = L.t("ثغرات مستغلة فعلًا وغير مُصلحة على هاتفك (${missing.size})", "ثغرات بتتستغل فعلًا ومش متصلحة على موبايلك (${missing.size})", "Actively exploited flaws not fixed on your phone (${missing.size})"),
+                why = if (exact == missing.size) L.t("تؤكد CISA أن هذه الثغرات استُخدمت في هجمات حقيقية، ونشرات Google تبيّن أن إصلاحها جاء في تحديث أحدث من الموجود على هاتفك. هذا يعني أن هاتفك معرّض لها، لا أنه اختُرق بها.",
+                        "CISA متأكدة إن الثغرات دي اتستخدمت في هجمات حقيقية، ونشرات Google بتقول إن إصلاحها نزل في تحديث أحدث من اللي على موبايلك. ده معناه إن موبايلك معرّض ليها، مش إنه اتخترق بيها.",
+                        "CISA confirms these were used in real attacks, and Google's bulletins show their fix came in an update newer than your phone's. This means your phone is exposed to them, not that it was attacked with them.")
+                    else L.t("تؤكد CISA أن هذه الثغرات استُخدمت في هجمات حقيقية. $exact منها مؤكد من نشرات Google أن إصلاحه أحدث من تحديث هاتفك، والباقي اكتُشف بعد تاريخ تحديثك فهو غالبًا غير مُصلح. هذا يعني أن هاتفك معرّض لها، لا أنه اختُرق بها.",
+                        "CISA متأكدة إن الثغرات دي اتستخدمت في هجمات حقيقية. $exact منهم نشرات Google مأكدة إن إصلاحهم أحدث من تحديث موبايلك، والباقي اتكشف بعد تاريخ تحديثك فغالبًا مش متصلح. ده معناه إن موبايلك معرّض ليها، مش إنه اتخترق بيها.",
+                        "CISA confirms these were used in real attacks. For $exact of them Google's bulletins confirm the fix is newer than your phone's update; the rest were found after your update date, so they are probably not fixed. This means your phone is exposed to them, not that it was attacked with them."),
+                todo = L.t("ثبّت آخر تحديث للنظام. وإن لم يعد هاتفك يتلقى تحديثات، فتجنّب فتح الروابط والملفات من مصادر لا تعرفها، وفكّر في هاتف ما زال مدعومًا.", "نزّل آخر تحديث للنظام. ولو موبايلك مبقاش بياخد تحديثات، ابعد عن فتح اللينكات والملفات من مصادر متعرفهاش، وفكّر في موبايل لسه مدعوم.",
+                    "Install the latest system update. If your phone no longer gets updates, avoid opening links and files from sources you do not know, and consider a phone that is still supported."),
+                evidence = missing.sortedByDescending { it.kev.spl ?: it.kev.dateAdded }.take(10).map { m ->
+                    val k = m.kev
+                    if (m.exact) "${k.cve}: ${k.vendor} ${k.product} (fixed in ${k.spl}, CISA KEV ${k.dateAdded})" else "${k.cve}: ${k.vendor} ${k.product} (CISA KEV ${k.dateAdded})"
+                } + missingLine, fixes = listOf(Fix.UPDATE),
             ))
         }
 
