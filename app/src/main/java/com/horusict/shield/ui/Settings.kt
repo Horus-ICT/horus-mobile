@@ -23,6 +23,8 @@ import com.horusict.shield.App
 import com.horusict.shield.AutoScan
 import com.horusict.shield.BuildConfig
 import com.horusict.shield.DeepScan
+import com.horusict.shield.Guard
+import com.horusict.shield.GuardRules
 import com.horusict.shield.L
 import com.horusict.shield.Prefs
 import com.horusict.shield.R
@@ -50,6 +52,8 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
     Column(Modifier.fillMaxSize()) {
         TopBar(L.t("الإعدادات", "الإعدادات", "Settings"), null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+            GuardSection { if (android.os.Build.VERSION.SDK_INT >= 33 && !AutoScan.notificationsAllowed(ctx)) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
 
             SectionTitle(L.t("الفحص والتنبيهات", "الفحص والتنبيهات", "Scans and alerts"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
@@ -171,5 +175,54 @@ private fun RootSection() {
             }
         }
         ActionText(L.t("أوقف وضع Root", "اقفل وضع Root", "Turn off root mode"), C.Muted) { App.disableRoot() }
+    }
+}
+
+/**
+ * Horus Guard: on/off, alert wording, and what it has seen (kept on the phone). [askNotify] asks for notifications
+ * when it is switched on, since an alert nobody sees protects nobody.
+ */
+@Composable
+private fun GuardSection(askNotify: () -> Unit) {
+    val ctx = LocalContext.current
+    var on by remember { mutableStateOf(Guard.on) }
+    var detailed by remember { mutableStateOf(Guard.detailed) }
+    var events by remember { mutableStateOf(Guard.events()) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val fmt = remember { SimpleDateFormat("dd/MM  HH:mm", Locale.US) }
+    SectionTitle(L.t("حارس حورس", "حارس حورس", "Horus Guard"))
+    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+        ListRow(L.t("المراقبة اللحظية", "المراقبة اللحظية", "Real-time watch"),
+            if (on) L.t("يعمل: ينبهك فورًا", "شغال: بينبهك فورًا", "On: alerts you at once") else L.t("معطّل", "مقفول", "Off"),
+            subColor = if (on) C.Safe else C.Muted, icon = R.drawable.ic_shield_pulse) {
+            GoldSwitch(on) { v -> if (v) { Guard.start(ctx); askNotify() } else Guard.stop(ctx); on = v }
+        }
+        Text(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
+            "بينبهك لو الكاميرا أو المايك اشتغلوا والموبايل مقفول، أو تطبيق خد Accessibility أو قراية الإشعارات أو صلاحية مسؤول الجهاز، أو اتسطّب تطبيق من برّه المتجر. بيسمع بس ومش بيسجّل صوت ولا صورة، وبيفضل إشعار صغير ظاهر طول ما هو شغال.",
+            "Alerts you if the camera or microphone turns on while the phone is locked, an app gets Accessibility, notification access or device admin, or an app is installed from outside a store. It only listens, never records sound or pictures, and shows a small notification while it is on."),
+            color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        if (on) {
+            Hairline(C.Line.copy(alpha = 0.6f))
+            ListRow(L.t("تفاصيل في التنبيه", "تفاصيل في التنبيه", "Details in alerts"),
+                if (detailed) L.t("يذكر ما حدث", "بيقول اللي حصل", "Says what happened") else L.t("نص عام فقط", "نص عام بس", "Neutral text only"), icon = R.drawable.ic_padlock) {
+                GoldSwitch(detailed) { v -> Guard.detailed = v; detailed = v }
+            }
+            Text(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
+                "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."), color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        Hairline(C.Line.copy(alpha = 0.6f))
+        val alerts = events.filter { it.alert }
+        Text(if (events.isEmpty()) L.t("لم يسجّل الحارس أي حدث بعد.", "الحارس لسه مسجّلش أي حدث.", "Horus Guard has not recorded anything yet.")
+            else L.t("سجّل الحارس ${events.size} حدثًا، منها ${alerts.size} تنبيهًا.", "الحارس سجّل ${events.size} حدث، منهم ${alerts.size} تنبيه.", "Horus Guard recorded ${events.size} events, ${alerts.size} of them alerts."),
+            color = C.Text2, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
+        (if (showAll) events else events.take(5)).forEach { e ->
+            Column(Modifier.padding(bottom = 8.dp)) {
+                Text((if (e.alert) "⚠ " else "") + Guard.title(e), color = if (e.alert) C.Warn else C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(fmt.format(Date(e.at)) + (if (e.pkgs.isNotEmpty()) "  ·  " + e.pkgs.take(3).joinToString(", ") { Guard.labelOf(ctx, it) } else "") + (if (e.detail.isNotEmpty()) "  ·  " + e.detail else ""),
+                    color = C.Muted, fontSize = 12.sp, style = Ltr)
+            }
+        }
+        if (events.size > 5 && !showAll) ActionText(L.t("اعرض الكل", "اعرض الكل", "Show all"), C.Gold) { showAll = true }
+        if (events.isNotEmpty()) ActionText(L.t("امسح السجل", "امسح السجل", "Clear the log"), C.Muted) { Guard.clear(); events = emptyList() }
     }
 }

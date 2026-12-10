@@ -1,0 +1,373 @@
+/*
+ * Horus Shield
+ * Copyright (c) 2026 Horus ICT (horusict.com). All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, modification or distribution is prohibited.
+ */
+package com.horusict.shield
+
+import android.annotation.SuppressLint
+import android.app.KeyguardManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.app.admin.DevicePolicyManager
+import android.app.usage.NetworkStats
+import android.app.usage.NetworkStatsManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.ServiceInfo
+import android.database.ContentObserver
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
+import android.net.ConnectivityManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Horus Guard: optional, switched on by the person in Settings. A foreground service (with its own quiet notification)
+ * that listens to what Android itself announces and alerts at the moment something matters (GuardRules.kt):
+ *  - the camera or microphone turned on while the phone is off or locked, outside a call
+ *  - Accessibility, notification access or device admin given to a non-system app
+ *  - an app installed from outside a store
+ *  - a hidden or outside-store app sending a lot of data while the screen stayed off (needs Usage access)
+ * It only listens: it never blocks, changes or removes anything. Events are kept on the phone (last 300) for the
+ * report's timeline. Nothing is sent anywhere.
+ */
+object Guard {
+    private const val STATUS_CHANNEL = "guard_status"
+    private const val ALERT_CHANNEL = "guard_alerts"
+    const val STATUS_ID = 77
+
+    val on: Boolean get() = Prefs.str("guardOn") == "1"
+    /** Alerts name what happened (default). Off: a neutral "open the app" text, for someone who fears a person reads their notifications. */
+    var detailed: Boolean
+        get() = Prefs.str("guardDetail") != "0"
+        set(v) { Prefs.put("guardDetail", if (v) "1" else "0") }
+
+    fun start(ctx: Context) {
+        Prefs.put("guardOn", "1")
+        try { ContextCompat.startForegroundService(ctx, Intent(ctx, GuardService::class.java)) } catch (e: Exception) { }
+    }
+
+    fun stop(ctx: Context) {
+        Prefs.put("guardOn", null)
+        try { ctx.stopService(Intent(ctx, GuardService::class.java)) } catch (e: Exception) { }
+    }
+
+    // ---------------------------------------------------------------- event log (on the phone only)
+    @Synchronized fun log(e: GuardRules.Event) {
+        val a = try { JSONArray(Prefs.str("guardLog") ?: "[]") } catch (x: Exception) { JSONArray() }
+        a.put(JSONObject().put("k", e.kind.name).put("at", e.at).put("alert", e.alert).put("pkgs", JSONArray(e.pkgs)).put("d", e.detail))
+        val keep = JSONArray(); val from = maxOf(0, a.length() - 300)
+        for (i in from until a.length()) keep.put(a.get(i))
+        Prefs.put("guardLog", keep.toString())
+    }
+
+    fun events(): List<GuardRules.Event> = try {
+        val a = JSONArray(Prefs.str("guardLog") ?: "[]")
+        (0 until a.length()).mapNotNull { i ->
+            val o = a.optJSONObject(i) ?: return@mapNotNull null
+            val k = try { GuardRules.Kind.valueOf(o.optString("k")) } catch (x: Exception) { return@mapNotNull null }
+            val p = o.optJSONArray("pkgs")
+            GuardRules.Event(k, o.optLong("at"), o.optBoolean("alert"), if (p == null) emptyList() else (0 until p.length()).map { p.optString(it) }, o.optString("d"))
+        }.reversed()
+    } catch (x: Exception) { emptyList() }
+
+    fun clear() = Prefs.put("guardLog", null)
+
+    // ---------------------------------------------------------------- words
+    fun title(e: GuardRules.Event): String = when (e.kind) {
+        GuardRules.Kind.CAMERA -> L.t("الكاميرا اشتغلت والهاتف مقفول", "الكاميرا اشتغلت والموبايل مقفول", "The camera turned on while the phone was locked")
+        GuardRules.Kind.MIC -> L.t("الميكروفون اشتغل والهاتف مقفول", "المايك اشتغل والموبايل مقفول", "The microphone turned on while the phone was locked")
+        GuardRules.Kind.ACCESSIBILITY -> L.t("تطبيق حصل الآن على صلاحية Accessibility", "تطبيق خد دلوقتي صلاحية Accessibility", "An app was just given Accessibility")
+        GuardRules.Kind.NOTIF_ACCESS -> L.t("تطبيق حصل الآن على قراءة الإشعارات", "تطبيق خد دلوقتي صلاحية قراية الإشعارات", "An app was just given notification access")
+        GuardRules.Kind.ADMIN -> L.t("تطبيق أصبح الآن مسؤول جهاز", "تطبيق بقى دلوقتي مسؤول جهاز", "An app just became a device admin")
+        GuardRules.Kind.SIDELOAD -> L.t("تطبيق ثُبّت الآن من خارج المتجر", "تطبيق اتسطّب دلوقتي من برّه المتجر", "An app was just installed from outside a store")
+        GuardRules.Kind.UPLOAD -> L.t("تطبيق أرسل بيانات كثيرة والشاشة مطفأة", "تطبيق بعت بيانات كتير والشاشة مطفية", "An app sent a lot of data while the screen was off")
+    }
+
+    fun body(ctx: Context, e: GuardRules.Event): String {
+        val time = SimpleDateFormat("HH:mm", Locale.US).format(Date(e.at))
+        val names = e.pkgs.take(3).joinToString("، ") { labelOf(ctx, it) }
+        return when (e.kind) {
+            GuardRules.Kind.CAMERA, GuardRules.Kind.MIC ->
+                L.t("الساعة $time، دون مكالمة. ", "الساعة $time، ومفيش مكالمة. ", "At $time, outside a call. ") +
+                    (if (names.isNotEmpty()) L.t("بدأ في اللحظة نفسها: $names. ", "اشتغل في نفس اللحظة: $names. ", "Started at that moment: $names. ") else "") +
+                    L.t("إن لم تكن أنت، فافتح Horus Shield وأجرِ فحصًا عميقًا.", "لو مش إنت، افتح Horus Shield واعمل فحص عميق.", "If it was not you, open Horus Shield and run a deep scan.")
+            GuardRules.Kind.UPLOAD -> L.t("$names أرسل ${e.detail} والشاشة مطفأة. إن لم تعرف التطبيق، فافتح Horus Shield.", "$names بعت ${e.detail} والشاشة مطفية. لو مش عارف التطبيق، افتح Horus Shield.", "$names sent ${e.detail} while the screen was off. If you do not know the app, open Horus Shield.")
+            else -> L.t("$names، الساعة $time. إن لم تفعل ذلك أنت الآن، فقد يكون أحد يمسك هاتفك أو تطبيق يخدعك: افتح Horus Shield.",
+                "$names، الساعة $time. لو مش إنت اللي عملت كده دلوقتي، ممكن حد ماسك موبايلك أو تطبيق بيضحك عليك: افتح Horus Shield.",
+                "$names, at $time. If you did not just do this, someone may be holding your phone or an app is tricking you: open Horus Shield.")
+        }
+    }
+
+    fun labelOf(ctx: Context, pkg: String): String = try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+
+    // ---------------------------------------------------------------- notifications
+    private fun channels(ctx: Context) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        if (nm.getNotificationChannel(STATUS_CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(STATUS_CHANNEL, L.t("حارس حورس يعمل", "حارس حورس شغال", "Horus Guard is on"), NotificationManager.IMPORTANCE_MIN))
+        if (nm.getNotificationChannel(ALERT_CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(ALERT_CHANNEL, L.t("تنبيهات حارس حورس", "تنبيهات حارس حورس", "Horus Guard alerts"), NotificationManager.IMPORTANCE_HIGH))
+    }
+
+    private fun openApp(ctx: Context): PendingIntent =
+        PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    fun statusNotification(ctx: Context) = run {
+        channels(ctx)
+        NotificationCompat.Builder(ctx, STATUS_CHANNEL).setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle(L.t("حارس حورس يعمل", "حارس حورس شغال", "Horus Guard is on"))
+            .setContentText(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون أو تغيّرت صلاحية خطيرة", "بينبهك لو الكاميرا أو المايك اشتغلوا أو صلاحية خطيرة اتغيّرت", "Alerts you if the camera or microphone turns on or a risky permission changes"))
+            .setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN).setContentIntent(openApp(ctx)).build()
+    }
+
+    @SuppressLint("MissingPermission")
+    fun alert(ctx: Context, e: GuardRules.Event) {
+        try {
+            channels(ctx)
+            val title = if (detailed) title(e) else "Horus Shield"
+            val text = if (detailed) body(ctx, e) else L.t("حدث شيء يحتاج إلى انتباهك. افتح التطبيق.", "فيه حاجة محتاجة انتباهك. افتح البرنامج.", "Something needs your attention. Open the app.")
+            val n = NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify)
+                .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(openApp(ctx)).setColor(0xFFD4AF37.toInt())
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Horus Shield").build())
+                .build()
+            NotificationManagerCompat.from(ctx).notify(100 + (e.at % 1000).toInt(), n)
+        } catch (x: Exception) { }
+    }
+}
+
+class GuardService : Service() {
+    private val h = Handler(Looper.getMainLooper())
+    private var cams: CameraManager? = null
+    private var audio: AudioManager? = null
+    private val busyCams = HashSet<String>()
+    private var lastCam = 0L
+    private var lastMic = 0L
+    private var micSince = 0L
+    private var micMoment: GuardRules.Moment? = null
+    private var acc = emptySet<String>()
+    private var nls = emptySet<String>()
+    private var admins = emptySet<String>()
+    private var screenOffSince = 0L
+    private var lastUploadCheck = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        Prefs.init(this); L.load()
+        try {
+            ServiceCompat.startForeground(this, Guard.STATUS_ID, Guard.statusNotification(this),
+                if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
+        } catch (e: Exception) { stopSelf(); return }
+        acc = accessibility(); nls = listeners(); admins = adminSet()
+        if (!(getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive) screenOffSince = System.currentTimeMillis()
+        lastUploadCheck = System.currentTimeMillis()
+        listenCamera(); listenMic(); listenSettings(); listenBroadcasts()
+        h.postDelayed(hourly, 3600_000L)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = if (Guard.on) START_STICKY else { stopSelf(); START_NOT_STICKY }
+
+    override fun onDestroy() {
+        try { cams?.unregisterAvailabilityCallback(camCb) } catch (e: Exception) { }
+        try { audio?.unregisterAudioRecordingCallback(micCb) } catch (e: Exception) { }
+        try { contentResolver.unregisterContentObserver(settingsObs) } catch (e: Exception) { }
+        try { unregisterReceiver(rx) } catch (e: Exception) { }
+        h.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
+
+    private fun moment(): GuardRules.Moment {
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+        val mode = audio?.mode ?: AudioManager.MODE_NORMAL
+        return GuardRules.Moment(pm.isInteractive, km.isKeyguardLocked, mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION, System.currentTimeMillis())
+    }
+
+    private fun record(e: GuardRules.Event?) {
+        if (e == null) return
+        Guard.log(e)
+        if (e.alert) Guard.alert(this, e)
+    }
+
+    /** Non-system apps that started a foreground service in the seconds around [at] (Android 10+, needs Usage access). */
+    private fun suspects(at: Long): List<String> {
+        if (Build.VERSION.SDK_INT < 29 || !DeepScan.hasUsageAccess(this)) return emptyList()
+        return try {
+            val um = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
+            val ev = um.queryEvents(at - 15_000L, at + 2_000L)
+            val out = LinkedHashSet<String>(); val e = UsageEvents.Event()
+            while (ev.hasNextEvent()) {
+                ev.getNextEvent(e)
+                if (e.eventType == UsageEvents.Event.FOREGROUND_SERVICE_START && e.packageName != packageName && !isSystem(e.packageName)) out += e.packageName
+            }
+            out.toList()
+        } catch (x: Exception) { emptyList() }
+    }
+
+    private fun isSystem(pkg: String): Boolean = try {
+        (packageManager.getApplicationInfo(pkg, 0).flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+    } catch (e: Exception) { false }
+
+    // ---------------------------------------------------------------- camera
+    private val camCb = object : CameraManager.AvailabilityCallback() {
+        override fun onCameraAvailable(id: String) { busyCams.remove(id) }
+        override fun onCameraUnavailable(id: String) {
+            busyCams.add(id)
+            val m = moment()
+            // check again shortly: face unlock opens the camera just as the screen turns on
+            h.postDelayed({
+                if (id in busyCams && System.currentTimeMillis() - lastCam > 60_000L) {
+                    val now = moment()
+                    val e = GuardRules.camera(m.copy(screenOn = m.screenOn || now.screenOn && !now.locked, locked = m.locked && now.locked), suspects(m.at))
+                    if (e.alert || System.currentTimeMillis() - lastCam > 600_000L) { lastCam = System.currentTimeMillis(); record(e) }
+                }
+            }, 1500L)
+        }
+    }
+
+    private fun listenCamera() {
+        try { cams = getSystemService(Context.CAMERA_SERVICE) as CameraManager; cams?.registerAvailabilityCallback(camCb, h) } catch (e: Exception) { }
+    }
+
+    // ---------------------------------------------------------------- microphone
+    private val micCb = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>?) {
+            val active = !configs.isNullOrEmpty()
+            if (active && micSince == 0L) {
+                micSince = System.currentTimeMillis(); micMoment = moment()
+                h.postDelayed(micCheck, 3500L)
+            } else if (!active) { micSince = 0L; micMoment = null }
+        }
+    }
+
+    private val micCheck = Runnable {
+        val m = micMoment ?: return@Runnable
+        val cur = try { audio?.activeRecordingConfigurations.orEmpty() } catch (e: Exception) { emptyList() }
+        if (cur.isEmpty() || System.currentTimeMillis() - lastMic < 60_000L) return@Runnable
+        val silenced = Build.VERSION.SDK_INT >= 29 && cur.all { it.isClientSilenced }
+        val e = GuardRules.mic(m, cur.map { it.clientAudioSource }, silenced, System.currentTimeMillis() - micSince, suspects(m.at)) ?: return@Runnable
+        if (e.alert || System.currentTimeMillis() - lastMic > 600_000L) { lastMic = System.currentTimeMillis(); record(e) }
+    }
+
+    private fun listenMic() {
+        try { audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager; audio?.registerAudioRecordingCallback(micCb, h) } catch (e: Exception) { }
+    }
+
+    // ---------------------------------------------------------------- risky settings
+    private fun accessibility(): Set<String> = (try { Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) } catch (e: Exception) { null })
+        .orEmpty().split(':').mapNotNull { it.substringBefore('/').trim().ifEmpty { null } }.toSet()
+    private fun listeners(): Set<String> = try { NotificationManagerCompat.getEnabledListenerPackages(this) } catch (e: Exception) { emptySet() }
+    private fun adminSet(): Set<String> = try { (getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).activeAdmins?.map { it.packageName }?.toSet() ?: emptySet() } catch (e: Exception) { emptySet() }
+
+    private fun checkGrants() {
+        val now = System.currentTimeMillis()
+        val a = accessibility(); record(GuardRules.newGrants(GuardRules.Kind.ACCESSIBILITY, acc, a, ::isSystem, now)); acc = a
+        val n = listeners(); record(GuardRules.newGrants(GuardRules.Kind.NOTIF_ACCESS, nls, n, ::isSystem, now)); nls = n
+        val d = adminSet(); record(GuardRules.newGrants(GuardRules.Kind.ADMIN, admins, d, ::isSystem, now)); admins = d
+    }
+
+    private val settingsObs = object : ContentObserver(h) { override fun onChange(selfChange: Boolean) = checkGrants() }
+
+    private fun listenSettings() {
+        try {
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, settingsObs)
+            contentResolver.registerContentObserver(Settings.Secure.getUriFor("enabled_notification_listeners"), false, settingsObs)
+        } catch (e: Exception) { }
+    }
+
+    // ---------------------------------------------------------------- installs and the screen
+    private val rx = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            when (i.action) {
+                Intent.ACTION_SCREEN_OFF -> screenOffSince = System.currentTimeMillis()
+                Intent.ACTION_SCREEN_ON -> { screenOffSince = 0L; checkGrants() }
+                Intent.ACTION_PACKAGE_ADDED -> {
+                    if (i.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+                    val pkg = i.data?.schemeSpecificPart ?: return
+                    if (pkg == packageName || isSystem(pkg)) return
+                    val a = AppInfo(pkg, pkg, "", Collector.installerOf(packageManager, pkg), 0L, false, false, emptySet(), emptySet(), emptyList(), emptyList(), false, null,
+                        initiator = Collector.initiatorOf(packageManager, pkg))
+                    record(GuardRules.install(pkg, Analyzer.isSideloaded(a, packageName), System.currentTimeMillis()))
+                    h.postDelayed({ checkGrants() }, 2000L)
+                }
+            }
+        }
+    }
+
+    private fun listenBroadcasts() {
+        try {
+            ContextCompat.registerReceiver(this, rx, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }, ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(this, rx, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (e: Exception) { }
+    }
+
+    // ---------------------------------------------------------------- hourly: admins (no change signal) and night uploads
+    private val hourly = object : Runnable {
+        override fun run() {
+            checkGrants()
+            Thread { checkUploads() }.start()
+            h.postDelayed(this, 3600_000L)
+        }
+    }
+
+    private fun checkUploads() {
+        val end = System.currentTimeMillis(); val start = lastUploadCheck; lastUploadCheck = end
+        // only a stretch the screen stayed off for the whole time
+        if (screenOffSince == 0L || screenOffSince > start || !DeepScan.hasUsageAccess(this)) return
+        try {
+            val nsm = getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
+            val byUid = HashMap<Int, Long>()
+            for (type in listOf(ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE)) {
+                try {
+                    val st = nsm.querySummary(type, null, start, end)
+                    val b = NetworkStats.Bucket()
+                    while (st.hasNextBucket()) { st.getNextBucket(b); byUid[b.uid] = (byUid[b.uid] ?: 0L) + b.txBytes }
+                    st.close()
+                } catch (e: Exception) { }
+            }
+            val launcher = try {
+                packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).mapNotNull { it.activityInfo?.packageName }.toSet()
+            } catch (e: Exception) { emptySet() }
+            for ((uid, tx) in byUid) {
+                val pk = try { packageManager.getPackagesForUid(uid) } catch (e: Exception) { null } ?: continue
+                if (pk.size != 1 || pk[0] == packageName || isSystem(pk[0])) continue
+                val a = AppInfo(pk[0], pk[0], "", Collector.installerOf(packageManager, pk[0]), 0L, false, false, emptySet(), emptySet(), emptyList(), emptyList(), false, null,
+                    initiator = Collector.initiatorOf(packageManager, pk[0]))
+                record(GuardRules.upload(pk[0], tx, pk[0] !in launcher, Analyzer.isSideloaded(a, packageName), end))
+            }
+        } catch (e: Exception) { }
+    }
+}
+
+/** Starts Horus Guard again after the phone restarts or the app is updated, if the person had it on. */
+class GuardBoot : BroadcastReceiver() {
+    override fun onReceive(c: Context, i: Intent) {
+        if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        Prefs.init(c)
+        if (Guard.on) Guard.start(c)
+    }
+}

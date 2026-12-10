@@ -231,6 +231,9 @@ mkapk() {  # $1 package  $2 label  $3 extra permission (optional)
   "${BT}aapt2" link -o $d/u.apk -I "${PLAT}android.jar" --manifest $d/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 && \
   "${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out $d/s.apk $d/u.apk && adb install $d/s.apk
 }
+# Horus Guard on first, so it sees the test apps being installed from outside a store
+adb shell am start -n $A --es horus_lang en --ez horus_guard true
+sleep 4
 mkapk com.example.fakepay "انستاباي" android.permission.READ_SMS
 mkapk com.egyptianbanks.instapay "InstaPay Egypt"
 mkapk com.gbwhatsapp "GBWhatsApp"
@@ -308,6 +311,8 @@ need "repair .* com.gbwhatsapp"
 need "phone=01012345678"
 need "bad=null"
 need "dump-done"
+# Horus Guard was running and caught the outside-store install the moment it happened
+need "guard SIDELOAD alert=true com.example.fakepay"
 # the security chip check ran; an emulator has no Google hardware root, so it must not be reported as confirmed
 need "attest status=\(SOFTWARE\|UNTRUSTED\|UNSUPPORTED\) verdict="
 need "studio override=Edited services keep=Reports"

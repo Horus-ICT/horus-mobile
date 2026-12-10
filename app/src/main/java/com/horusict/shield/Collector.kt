@@ -40,13 +40,13 @@ object Collector {
         MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02X".format(it) }
 
     @Suppress("DEPRECATION")
-    private fun installerOf(pm: PackageManager, pkg: String): String? = try {
+    internal fun installerOf(pm: PackageManager, pkg: String): String? = try {
         if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
         else pm.getInstallerPackageName(pkg)
     } catch (e: Exception) { null }
 
     /** Android 11+: the package that really started the install. "com.android.shell" means adb from a computer. */
-    private fun initiatorOf(pm: PackageManager, pkg: String): String? = try {
+    internal fun initiatorOf(pm: PackageManager, pkg: String): String? = try {
         if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).initiatingPackageName else null
     } catch (e: Exception) { null }
 
