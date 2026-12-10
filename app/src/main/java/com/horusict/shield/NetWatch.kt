@@ -66,6 +66,14 @@ class NetWatchService : VpnService() {
         if (running) return START_STICKY
         Prefs.init(this); L.load()
         bad = try { Intel.get(this).c2Domains } catch (e: Exception) { emptyMap() }
+        // establish() only works for the app Android has prepared as the VPN. Settings prepares it when the person
+        // agrees; a start from the background (after a reboot, or the test) must prepare it here. prepare() returns
+        // null when the person's earlier consent still stands, otherwise the consent screen, which a service cannot
+        // show: then the watch stays off until they turn it on again in Settings.
+        if (try { VpnService.prepare(this) } catch (e: Exception) { Intent() } != null) {
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch off: no VPN consent")
+            stopSelf(); return START_NOT_STICKY
+        }
         val t = try {
             Builder().setSession("Horus Shield")
                 .addAddress(NetWatch.ADDR, 32)
@@ -73,7 +81,10 @@ class NetWatchService : VpnService() {
                 .addRoute(NetWatch.DNS, 32) // only DNS questions to the made-up server come in
                 .setBlocking(true)
                 .establish()
-        } catch (e: Exception) { null } ?: run { stopSelf(); return START_NOT_STICKY }
+        } catch (e: Exception) { null } ?: run {
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch off: establish failed")
+            stopSelf(); return START_NOT_STICKY
+        }
         tun = t; running = true
         Thread({ loop(t) }, "netwatch").start()
         if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch on c2=${bad.size}")
