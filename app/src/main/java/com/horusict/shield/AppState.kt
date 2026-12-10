@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT }
+enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -152,6 +152,37 @@ object App {
     fun setAuto(h: Int) {
         autoHours = h
         AutoScan.apply(ctx, h)
+    }
+
+    // ---------------------------------------------------------------- check again after a fix
+    /** The finding the person went to fix from the report, and when; checked again when they come back. */
+    private var fixing: Finding? = null
+    private var fixingAt = 0L
+    var fixNote by mutableStateOf<String?>(null)
+    var fixOk by mutableStateOf(false)
+    var rechecking by mutableStateOf(false)
+
+    fun beginFix(f: Finding) { fixing = f; fixingAt = System.currentTimeMillis(); fixNote = null }
+
+    /** Back from Settings: run the same kind of scan again, quietly, and say whether that finding is gone. */
+    fun recheck() {
+        val f = fixing ?: return
+        if (System.currentTimeMillis() - fixingAt > 20 * 60_000L || screen != Screen.RESULT || rechecking) return
+        fixing = null
+        val deep = result?.deep == true
+        rechecking = true
+        scope.launch {
+            val i = intel ?: withContext(Dispatchers.IO) { Intel.get(ctx) }.also { intel = it }
+            val d = withContext(Dispatchers.IO) { Collector.collect(ctx, deep) { } }
+            val r = withContext(Dispatchers.Default) { Analyzer.analyze(d, i) }
+            device = d; result = r
+            lastScore = r.score; lastScanAt = r.atMillis; lastVerdict = r.verdict
+            Prefs.put("lastScore", r.score.toString()); Prefs.putLong("lastScanAt", r.atMillis); Prefs.put("lastVerdict", r.verdict)
+            fixOk = r.findings.none { it.key == f.key }
+            fixNote = if (fixOk) L.t("تم: لم يعد يظهر \"${f.title}\"", "تمام: \"${f.title}\" مبقاش موجود", "Done: \"${f.title}\" is gone")
+                else L.t("ما زال موجودًا: \"${f.title}\". جرّب الخطوة مرة أخرى أو افتح التفاصيل.", "لسه موجود: \"${f.title}\". جرّب الخطوة تاني أو افتح التفاصيل.", "Still there: \"${f.title}\". Try the step again or open the details.")
+            rechecking = false
+        }
     }
 
     fun startScan(deep: Boolean = true) {

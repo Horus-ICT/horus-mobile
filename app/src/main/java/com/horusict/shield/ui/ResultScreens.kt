@@ -189,14 +189,17 @@ fun ResultScreen() {
                     if (!r.deep) Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) })
                 }
             }
+            item { FixNote() }
             item { SectionTitle(if (r.findings.isEmpty()) L.t("لا يوجد ما يستدعي التصرف", "مفيش حاجة محتاجة تتصرف فيها", "Nothing needs action") else L.t("ابدأ بهذا الترتيب (${r.findings.size})", "ابدأ بالترتيب ده (${r.findings.size})", "Start in this order (${r.findings.size})")) }
             itemsIndexed(r.findings, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx ->
                 when {
                     fx == Fix.UNINSTALL && f.stalker -> confirm = f
                     fx == Fix.ROOT_STOP || fx == Fix.ROOT_DISABLE || fx == Fix.ROOT_BLOCKNET -> rootAsk = f to fx
-                    else -> Actions.open(ctx, fx, f.pkg)
+                    else -> { App.beginFix(f); Actions.open(ctx, fx, f.pkg) }
                 }
             } }
+            item { BeyondPhoneCard(r) }
+            item { Secondary(L.t("ماذا حدث على هاتفك (الخط الزمني)", "إيه اللي حصل على موبايلك (الخط الزمني)", "What happened on your phone (timeline)"), { App.go(Screen.TIMELINE) }, Modifier.fillMaxWidth()) }
             if (r.deep) item { Secondary(L.t("افحص مرة أخرى", "افحص تاني", "Scan again"), { App.startScan(deep = true) }, Modifier.fillMaxWidth()) }
             if (r.changes.isNotEmpty()) item {
                 SectionTitle(L.t("ما تغيّر منذ آخر فحص", "اتغيّر من آخر فحص", "Changed since last scan"))
@@ -274,7 +277,7 @@ fun ResultScreen() {
             title = { Text(L.t("قبل حذفه", "قبل ما تمسحه", "Before you remove it")) },
             text = { Text(L.t("سيعلم من ثبّت برنامج التجسس هذا أنه حُذف. إن شعرت بأن هناك خطرًا عليك منه، فاحفظ الملخص أولًا واطلب المساعدة من شخص تثق به، ثم احذفه.", "اللي سطّب برنامج التجسس ده هيعرف إنه اتمسح. لو حاسس إن فيه خطر عليك منه، احفظ الملخص الأول واطلب مساعدة من حد تثق فيه، وبعدين امسحه.",
                 "Whoever installed this stalkerware will notice it is gone. If you feel at risk from them, save the summary first and get help from someone you trust, then remove it.")) },
-            confirmButton = { TextButton(onClick = { confirm = null; Actions.open(ctx, Fix.UNINSTALL, f.pkg) }) { Text(L.t("فهمت، احذفه", "فاهم، امسحه", "I understand, remove it"), color = C.Danger) } },
+            confirmButton = { TextButton(onClick = { confirm = null; App.beginFix(f); Actions.open(ctx, Fix.UNINSTALL, f.pkg) }) { Text(L.t("فهمت، احذفه", "فاهم، امسحه", "I understand, remove it"), color = C.Danger) } },
             dismissButton = { TextButton(onClick = { confirm = null; Actions.shareText(ctx, Actions.summary(r, App.device)) }) { Text(L.t("احفظ الملخص أولًا", "احفظ الملخص الأول", "Save the summary first"), color = C.GoldLight) } },
         )
     }

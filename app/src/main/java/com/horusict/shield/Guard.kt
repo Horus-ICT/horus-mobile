@@ -96,15 +96,7 @@ object Guard {
     fun clear() = Prefs.put("guardLog", null)
 
     // ---------------------------------------------------------------- words
-    fun title(e: GuardRules.Event): String = when (e.kind) {
-        GuardRules.Kind.CAMERA -> L.t("الكاميرا اشتغلت والهاتف مقفول", "الكاميرا اشتغلت والموبايل مقفول", "The camera turned on while the phone was locked")
-        GuardRules.Kind.MIC -> L.t("الميكروفون اشتغل والهاتف مقفول", "المايك اشتغل والموبايل مقفول", "The microphone turned on while the phone was locked")
-        GuardRules.Kind.ACCESSIBILITY -> L.t("تطبيق حصل الآن على صلاحية Accessibility", "تطبيق خد دلوقتي صلاحية Accessibility", "An app was just given Accessibility")
-        GuardRules.Kind.NOTIF_ACCESS -> L.t("تطبيق حصل الآن على قراءة الإشعارات", "تطبيق خد دلوقتي صلاحية قراية الإشعارات", "An app was just given notification access")
-        GuardRules.Kind.ADMIN -> L.t("تطبيق أصبح الآن مسؤول جهاز", "تطبيق بقى دلوقتي مسؤول جهاز", "An app just became a device admin")
-        GuardRules.Kind.SIDELOAD -> L.t("تطبيق ثُبّت الآن من خارج المتجر", "تطبيق اتسطّب دلوقتي من برّه المتجر", "An app was just installed from outside a store")
-        GuardRules.Kind.UPLOAD -> L.t("تطبيق أرسل بيانات كثيرة والشاشة مطفأة", "تطبيق بعت بيانات كتير والشاشة مطفية", "An app sent a lot of data while the screen was off")
-    }
+    fun title(e: GuardRules.Event): String = GuardRules.words(e.kind, e.alert)
 
     fun body(ctx: Context, e: GuardRules.Event): String {
         val time = SimpleDateFormat("HH:mm", Locale.US).format(Date(e.at))

@@ -48,15 +48,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private fun dial(ctx: Context, number: String) {
+internal fun dial(ctx: Context, number: String) {
     try { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
 }
 
-private fun openUrl(ctx: Context, url: String) {
+internal fun openUrl(ctx: Context, url: String) {
     try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
 }
 
-private fun openApp(ctx: Context, pkg: String): Boolean {
+internal fun openApp(ctx: Context, pkg: String): Boolean {
     val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
     return try { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
 }
@@ -67,7 +67,7 @@ private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
 
 /** Scrolling page body under a top bar, used by all the screens below. */
 @Composable
-private fun Page(title: String, back: Screen = App.back, extra: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+internal fun Page(title: String, back: Screen = App.back, extra: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Backdrop {
         TopBar(title, { App.screen = back }, extra)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
