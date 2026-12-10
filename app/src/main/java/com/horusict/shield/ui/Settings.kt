@@ -27,6 +27,7 @@ import com.horusict.shield.Canary
 import com.horusict.shield.Guard
 import com.horusict.shield.GuardRules
 import com.horusict.shield.L
+import com.horusict.shield.NetWatch
 import com.horusict.shield.Prefs
 import com.horusict.shield.R
 import com.horusict.shield.Screen
@@ -210,6 +211,25 @@ private fun GuardSection(askNotify: () -> Unit) {
             }
             Text(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
                 "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."), color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        }
+        if (NetWatch.supported) {
+            var net by remember { mutableStateOf(NetWatch.on) }
+            val vpnOk = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+                if (r.resultCode == android.app.Activity.RESULT_OK) { NetWatch.start(ctx); net = true }
+            }
+            Hairline(C.Line.copy(alpha = 0.6f))
+            ListRow(L.t("مراقبة الاتصالات", "مراقبة الاتصالات", "Network watch"),
+                if (net) L.t("يعمل: ينبهك إن اتصل تطبيق بخادم تجسس معروف", "شغال: بينبهك لو تطبيق كلّم سيرفر تجسس معروف", "On: alerts you if an app contacts a known spyware server") else L.t("معطّل", "مقفول", "Off"),
+                subColor = if (net) C.Safe else C.Muted, icon = R.drawable.ic_globe) {
+                GoldSwitch(net) { v ->
+                    if (!v) { NetWatch.stop(ctx); net = false }
+                    else { val i = NetWatch.consent(ctx); if (i == null) { NetWatch.start(ctx); net = true } else vpnOk.launch(i) }
+                }
+            }
+            Text(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحجب شيئًا ولا يحفظ إلا ما يطابق القائمة. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",
+                "بيشتغل كـ VPN جوه الموبايل ومش بيطلع برّه: مش بيعدّي فيه غير سؤال \"عنوان الموقع ده إيه؟\"، وبيقارن الاسم بقايمة سيرفرات التجسس، ومش بيمنع حاجة ولا بيحفظ غير اللي يطابق القايمة. مش بيشتغل مع VPN تاني، ومش بيشوف حاجة لو Private DNS شغال.",
+                "Works as a VPN that stays inside the phone: only \"what is this site's address?\" questions pass through it, each name is checked against the list of spyware servers, nothing is blocked and only matches are kept. It cannot run with another VPN, and sees nothing while Private DNS is on."),
+                color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
         }
         if (Canary.supported) {
             var bait by remember { mutableStateOf(Canary.on) }

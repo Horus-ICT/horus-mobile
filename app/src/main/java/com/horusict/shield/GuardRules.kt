@@ -18,7 +18,7 @@ object GuardRules {
     /** MediaRecorder.AudioSource.HOTWORD (a hidden constant): the assistant's own wake-word listening. */
     const val HOTWORD = 1999
 
-    enum class Kind { CAMERA, MIC, ACCESSIBILITY, ADMIN, NOTIF_ACCESS, SIDELOAD, UPLOAD, BAIT }
+    enum class Kind { CAMERA, MIC, ACCESSIBILITY, ADMIN, NOTIF_ACCESS, SIDELOAD, UPLOAD, BAIT, NET }
     data class Event(val kind: Kind, val at: Long, val alert: Boolean, val pkgs: List<String> = emptyList(), val detail: String = "")
 
     data class Moment(val screenOn: Boolean, val locked: Boolean, val inCall: Boolean, val at: Long)
@@ -67,6 +67,7 @@ object GuardRules {
         Kind.ADMIN -> L.t("تطبيق أصبح الآن مسؤول جهاز", "تطبيق بقى دلوقتي مسؤول جهاز", "An app just became a device admin")
         Kind.SIDELOAD -> L.t("تطبيق ثُبّت الآن من خارج المتجر", "تطبيق اتسطّب دلوقتي من برّه المتجر", "An app was just installed from outside a store")
         Kind.UPLOAD -> L.t("تطبيق أرسل بيانات كثيرة والشاشة مطفأة", "تطبيق بعت بيانات كتير والشاشة مطفية", "An app sent a lot of data while the screen was off")
+        Kind.NET -> L.t("تطبيق اتصل بخادم تجسس معروف", "تطبيق كلّم سيرفر تجسس معروف", "An app contacted a known spyware server")
         Kind.BAIT -> L.t("فُتح رابط ملف الطُعم: ملفاتك أُخذت", "حد فتح لينك ملف الطُعم: ملفاتك اتاخدت", "The bait file's link was opened: your files were taken")
     }
 }
