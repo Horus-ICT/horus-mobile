@@ -106,6 +106,9 @@ object Guard {
                 L.t("الساعة $time، دون مكالمة. ", "الساعة $time، ومفيش مكالمة. ", "At $time, outside a call. ") +
                     (if (names.isNotEmpty()) L.t("بدأ في اللحظة نفسها: $names. ", "اشتغل في نفس اللحظة: $names. ", "Started at that moment: $names. ") else "") +
                     L.t("إن لم تكن أنت، فافتح Horus Shield وأجرِ فحصًا عميقًا.", "لو مش إنت، افتح Horus Shield واعمل فحص عميق.", "If it was not you, open Horus Shield and run a deep scan.")
+            GuardRules.Kind.BAIT -> L.t("فتح أحدهم الرابط الموجود في ملف الطُعم${if (e.detail.isNotEmpty()) " (من ${e.detail})" else ""}. لا أحد يعرف هذا الرابط إلا من أخذ الملف من هاتفك. إن لم تفتحه أنت، فافتح Horus Shield وأجرِ فحصًا عميقًا.",
+                "حد فتح اللينك اللي في ملف الطُعم${if (e.detail.isNotEmpty()) " (من ${e.detail})" else ""}. محدش يعرف اللينك ده غير اللي خد الملف من موبايلك. لو مش إنت اللي فتحته، افتح Horus Shield واعمل فحص عميق.",
+                "Someone opened the link in the bait file${if (e.detail.isNotEmpty()) " (from ${e.detail})" else ""}. Only whoever took the file from your phone knows that link. If you did not open it, open Horus Shield and run a deep scan.")
             GuardRules.Kind.UPLOAD -> L.t("$names أرسل ${e.detail} والشاشة مطفأة. إن لم تعرف التطبيق، فافتح Horus Shield.", "$names بعت ${e.detail} والشاشة مطفية. لو مش عارف التطبيق، افتح Horus Shield.", "$names sent ${e.detail} while the screen was off. If you do not know the app, open Horus Shield.")
             else -> L.t("$names، الساعة $time. إن لم تفعل ذلك أنت الآن، فقد يكون أحد يمسك هاتفك أو تطبيق يخدعك: افتح Horus Shield.",
                 "$names، الساعة $time. لو مش إنت اللي عملت كده دلوقتي، ممكن حد ماسك موبايلك أو تطبيق بيضحك عليك: افتح Horus Shield.",

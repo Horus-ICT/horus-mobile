@@ -176,6 +176,7 @@ object Collector {
             defaultSms = try { android.provider.Telephony.Sms.getDefaultSmsPackage(ctx) } catch (e: Exception) { null },
             // revocation is checked in the report, against the pack's list (Attest.Result.serials)
             attest = Attest.check(emptySet()),
+            baitOpenedAt = Canary.openedAt, baitCountry = Canary.openedCountry,
         )
     }
 

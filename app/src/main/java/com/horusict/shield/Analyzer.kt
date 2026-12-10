@@ -359,6 +359,18 @@ object Analyzer {
             todo = L.t("ثبّت النظام الرسمي للهاتف.", "نزّل السوفت وير الرسمي للموبايل.", "Install the official firmware."), evidence = listOf("Build tags: ${d.buildTags}"),
         ))
 
+        // the bait file's link was opened: someone took files from this phone
+        if (d.baitOpenedAt > 0) findings.add(Finding(
+            key = "bait-opened", sev = Sev.CRIT, ioc = true,
+            title = L.t("فُتح رابط ملف الطُعم: ملفات من هاتفك أُخذت", "حد فتح لينك ملف الطُعم: ملفات من موبايلك اتاخدت", "The bait file's link was opened: files were taken from your phone"),
+            why = L.t("وضع Horus Shield ملفًا باسم ${Canary.FILE} في التنزيلات برابط لا يعرفه أحد. فُتح الرابط، فإما أن برنامج تجسس رفع ملفاتك أو أن شخصًا نسخها. إن كنت أنت من فتحه، فتجاهل هذا وأعد تشغيل الطُعم من الإعدادات.",
+                "Horus Shield حط ملف اسمه ${Canary.FILE} في التنزيلات فيه لينك محدش يعرفه. اللينك اتفتح، يعني يا برنامج تجسس رفع ملفاتك يا حد نسخها. لو إنت اللي فتحته، تجاهل ده وشغّل الطُعم تاني من الإعدادات.",
+                "Horus Shield put a file named ${Canary.FILE} in Downloads with a link nobody knows. The link was opened, so either spyware uploaded your files or someone copied them. If you opened it yourself, ignore this and switch the bait on again in Settings."),
+            todo = L.t("أجرِ فحصًا عميقًا، وراجع الخط الزمني لترى ما ثُبّت قبل ذلك، ونفّذ خطوات \"خارج الهاتف\" من هاتف آخر.", "اعمل فحص عميق، وبُص على الخط الزمني تشوف إيه اللي اتسطّب قبلها، واعمل خطوات \"برّه الموبايل\" من موبايل تاني.",
+                "Run a deep scan, check the timeline for what was installed before it, and do the \"beyond the phone\" steps from another phone."),
+            evidence = listOf("First opened: " + java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(d.baitOpenedAt)) + if (d.baitCountry.isNotEmpty()) " · from ${d.baitCountry}" else ""),
+        ))
+
         // 7. patch level and Android KEV
         // what the security chip says first (boot state, real patch level); then judge the phone by the chip's date
         DeviceTruth.attestation(d.attest, d.patch, intel.attestRevoked).let { t -> findings.addAll(t.findings); verified.addAll(t.verified) }

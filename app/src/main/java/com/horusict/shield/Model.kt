@@ -150,6 +150,9 @@ data class DeviceData(
     val defaultSms: String? = null,
     /** What the phone's security chip says about boot state and patch level (Attest.kt). */
     val attest: Attest.Result? = null,
+    /** When the bait file's link was first opened (Canary.kt), 0 if never or not switched on. */
+    val baitOpenedAt: Long = 0L,
+    val baitCountry: String = "",
 )
 
 data class Signal(val level: String, val text: String)
