@@ -67,6 +67,15 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Security monitoring the user switches on: alerts when the camera or microphone is turned on while the phone is locked, when an app is given Accessibility, notification access or device admin, or when an app is installed from outside a store. It only listens to Android's own callbacks and never records audio or video." />
         </service>
+        <!-- Network watch (optional): a VPN that stays on the phone and carries only DNS questions -->
+        <service
+            android:name=".NetWatchService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
         <receiver
             android:name=".GuardBoot"
             android:exported="false">

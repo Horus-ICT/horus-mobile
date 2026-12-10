@@ -260,6 +260,14 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 shot 43-message-scam-eg 4
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
 shot 43b-message-ok-en 4
+# network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
+adb shell appops set $P ACTIVATE_VPN allow
+adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
+sleep 5
+adb shell ping -c 1 -W 2 c2-test.horusict.com || true
+sleep 4
+adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
+sleep 2
 adb logcat -d -s HorusTest > shots/features.txt || true
 cat shots/features.txt
 adb shell am start -n $A --es horus_lang eg --es horus_screen bankapps
@@ -313,6 +321,9 @@ need "bad=null"
 need "dump-done"
 # Horus Guard was running and caught the outside-store install the moment it happened
 need "guard SIDELOAD alert=true com.example.fakepay"
+# network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
+need "netwatch on c2="
+need "netwatch hit c2-test.horusict.com"
 # the security chip check ran; an emulator has no Google hardware root, so it must not be reported as confirmed
 need "attest status=\(SOFTWARE\|UNTRUSTED\|UNSUPPORTED\) verdict="
 need "studio override=Edited services keep=Reports"

@@ -106,6 +106,9 @@ object Guard {
                 L.t("الساعة $time، دون مكالمة. ", "الساعة $time، ومفيش مكالمة. ", "At $time, outside a call. ") +
                     (if (names.isNotEmpty()) L.t("بدأ في اللحظة نفسها: $names. ", "اشتغل في نفس اللحظة: $names. ", "Started at that moment: $names. ") else "") +
                     L.t("إن لم تكن أنت، فافتح Horus Shield وأجرِ فحصًا عميقًا.", "لو مش إنت، افتح Horus Shield واعمل فحص عميق.", "If it was not you, open Horus Shield and run a deep scan.")
+            GuardRules.Kind.NET -> L.t("${names.ifEmpty { "تطبيق" }} سأل عن ${e.detail}، وهو في قائمة خوادم التجسس والبرامج الضارة في قاعدة التهديدات. افتح Horus Shield وأجرِ فحصًا عميقًا.",
+                "${names.ifEmpty { "تطبيق" }} سأل عن ${e.detail}، وده في قايمة سيرفرات التجسس والبرامج الضارة في قاعدة التهديدات. افتح Horus Shield واعمل فحص عميق.",
+                "${names.ifEmpty { "An app" }} looked up ${e.detail}, which is on the threat pack's list of spyware and malware servers. Open Horus Shield and run a deep scan.")
             GuardRules.Kind.BAIT -> L.t("فتح أحدهم الرابط الموجود في ملف الطُعم${if (e.detail.isNotEmpty()) " (من ${e.detail})" else ""}. لا أحد يعرف هذا الرابط إلا من أخذ الملف من هاتفك. إن لم تفتحه أنت، فافتح Horus Shield وأجرِ فحصًا عميقًا.",
                 "حد فتح اللينك اللي في ملف الطُعم${if (e.detail.isNotEmpty()) " (من ${e.detail})" else ""}. محدش يعرف اللينك ده غير اللي خد الملف من موبايلك. لو مش إنت اللي فتحته، افتح Horus Shield واعمل فحص عميق.",
                 "Someone opened the link in the bait file${if (e.detail.isNotEmpty()) " (from ${e.detail})" else ""}. Only whoever took the file from your phone knows that link. If you did not open it, open Horus Shield and run a deep scan.")
@@ -358,11 +361,13 @@ class GuardService : Service() {
     }
 }
 
-/** Starts Horus Guard again after the phone restarts or the app is updated, if the person had it on. */
+/** Starts Horus Guard and network watch again after the phone restarts or the app is updated, if the person had them on. */
 class GuardBoot : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Prefs.init(c)
         if (Guard.on) Guard.start(c)
+        // network watch, if it was on and the VPN is still allowed
+        if (NetWatch.on && NetWatch.supported && NetWatch.consent(c) == null) NetWatch.start(c)
     }
 }
