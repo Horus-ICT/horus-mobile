@@ -98,4 +98,6 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     // unit tests for the security checks (app/src/test): signature, local-target guard, link signals
     testImplementation("junit:junit:4.13.2")
+    // org.json for unit tests (Android's own copy is a stub off-device): ControlTest parses real control files
+    testImplementation("org.json:json:20240303")
 }
