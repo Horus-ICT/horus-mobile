@@ -10,7 +10,9 @@ The labels come from outside Horus, so the app never grades its own work:
                DNS and traffic data, so its top also holds CDN, DNS, telemetry and ad-SDK names that
                nobody opens in a browser (msedge.net, dnsowl.com, rlcdn.com); a link check only meets
                sites people visit, so a name whose https:// address does not answer with an HTML page
-               is left out. The count left out is in eval-meta.json.
+               is left out. So are link shorteners and open publishing platforms (OPEN_PLATFORMS):
+               anyone can put a page there, so the app deliberately never calls them "trusted".
+               The counts left out are in eval-meta.json.
   benign_tail  Tranco ranks 300,001-1,000,000: real, less known sites (should not be flagged)
   benign_eg    .eg sites in the Tranco list
 
@@ -30,6 +32,14 @@ SIZES = {"phish_new": 400, "phish_known": 200, "benign_top": 150, "benign_tail":
 ONLINE = {"phish_new": 100, "benign_tail": 100, "benign_eg": 50}   # also checked online: redirects, age, page text
 CAUGHT = {"danger", "suspicious"}
 INTEL_STATE = "https://github.com/Horus-ICT/horus-intel/releases/download/intel/phish-state.json"
+# Link shorteners and platforms where anyone can publish. The app never vouches for a page on them (a note says why),
+# so they are not "top sites that should show as trusted". Public, well-known names only; kept here, not taken from the
+# app, so the benchmark does not borrow the app's own lists.
+OPEN_PLATFORMS = {
+    "bit.ly", "t.co", "tinyurl.com", "goo.gl", "ow.ly", "is.gd", "buff.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "t.ly",
+    "dropbox.com", "netlify.app", "duckdns.org", "github.io", "pages.dev", "workers.dev", "vercel.app", "herokuapp.com",
+    "blogspot.com", "wixsite.com", "weebly.com", "firebaseapp.com", "web.app", "glitch.me", "000webhostapp.com",
+}
 MIN_N = 40   # a gate is only judged on at least this many links (a source may be down)
 
 # Red lines (gate) stop a pull request that makes things worse than the 2026-12-02 baseline, with
@@ -128,7 +138,9 @@ def build(out):
     top = [d for n, d in rank if n <= 1000]
     tail = [d for n, d in rank if 300_000 < n]
     eg = [d for n, d in rank if d.endswith(".eg")]
-    sites, looked = web_sites(rnd.sample(top, len(top)), SIZES["benign_top"])
+    platforms = [d for d in top if d in OPEN_PLATFORMS]
+    meta["sources"]["tranco_top_open_platforms"] = len(platforms)
+    sites, looked = web_sites([d for d in rnd.sample(top, len(top)) if d not in OPEN_PLATFORMS], SIZES["benign_top"])
     meta["sources"]["tranco_top_not_web"] = looked - len(sites) if len(sites) >= SIZES["benign_top"] else f"{looked - len(sites)} of {looked}"
     groups["benign_top"] = ["https://" + d + "/" for d in sites]
     groups["benign_tail"] = ["https://" + d + "/" for d in rnd.sample(tail, min(SIZES["benign_tail"], len(tail)))]
