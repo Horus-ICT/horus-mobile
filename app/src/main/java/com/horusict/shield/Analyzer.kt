@@ -674,13 +674,14 @@ object Analyzer {
         penalty += minOf(lows, 6)
         penalty += minOf(checks.map { when (it.state) { CheckState.FAIL -> 3; CheckState.WARN -> 1; else -> 0 } }.sum(), 8)
         var score = (100 - penalty).coerceIn(0, 100)
-        val compromised = sorted.any { it.sev == Sev.CRIT && it.ioc }
+        val compromised = Verdict.of(sorted) == "compromised"
         if (compromised) score = minOf(score, 20)
-        val verdict = when { compromised -> "compromised"; sorted.any { it.ioc } -> "suspicious"; else -> "clean" }
+        val verdict = Verdict.of(sorted)
         val grade = when { score >= 85 -> L.t("ممتاز", "ممتاز", "Excellent"); score >= 70 -> L.t("جيد", "كويس", "Good"); score >= 50 -> L.t("يحتاج إلى تحسين", "محتاج شغل", "Needs work"); else -> L.t("ضعيف", "ضعيف", "Weak") }
         val headline = when (verdict) {
             "compromised" -> L.t("توجد علامات قوية على تجسس أو تطبيق مزيف. اقرأ التعليمات قبل حذف أي شيء.", "فيه علامات قوية على تجسس أو تطبيق مزيف. اقرا التعليمات قبل ما تمسح أي حاجة.", "Strong signs of stalkerware or a fake app. Read the advice before removing anything.")
             "suspicious" -> L.t("توجد أمور تحتاج إلى التحقق منها قبل الحكم.", "فيه حاجات محتاجة تتأكد منها قبل ما نحكم.", "Some things need checking before a verdict.")
+            "exposed" -> L.t("لا توجد علامات على هجوم، لكن الهاتف مكشوف لثغرات تُستخدم في هجمات حقيقية.", "مفيش علامات هجوم، بس الموبايل مكشوف لثغرات بتتستخدم في هجمات حقيقية.", "No signs of an attack, but the phone is open to flaws used in real attacks.")
             else -> L.t("لا توجد علامات تجسس أو تطبيقات مزيفة. في الأسفل ما يمكنك فعله لتقوية حماية الهاتف.", "مفيش علامات تجسس أو تطبيقات مزيفة. تحت الحاجات اللي تقوّي بيها الموبايل.", "No signs of stalkerware or fake apps. Below are ways to harden the phone.")
         }
         if (changes.isEmpty() && d.prev == null) changes.add(L.t("هذا أول فحص، وسيخبرك الفحص التالي بما تغيّر.", "ده أول فحص، والفحص الجاي هيقولك إيه اللي اتغيّر.", "This is the first scan. The next one will show what changed."))
@@ -694,6 +695,7 @@ object Analyzer {
             findings = sorted, checks = checks, changes = changes, verified = verified, exposure = exposure,
             appCount = d.apps.size, userAppCount = user.size, intelDate = intel.date,
             deep = d.deep != null, iocCount = sorted.count { it.ioc },
+            basis = Verdict.basis(sorted).map { it.title },
         )
     }
 }

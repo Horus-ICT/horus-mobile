@@ -83,16 +83,18 @@ internal val hm = SimpleDateFormat("HH:mm", Locale.US)
 
 // ------------------------------------------------------------------ shared wording
 fun verdictWord(v: String?): String = when (v) {
-    "compromised" -> L.t("مخترق", "مخترق", "Hacked"); "suspicious" -> L.t("راجِع", "راجع", "Review"); else -> L.t("سليم", "سليم", "Clean")
+    "compromised" -> L.t("مخترق", "مخترق", "Hacked"); "suspicious" -> L.t("راجِع", "راجع", "Review"); "exposed" -> L.t("مكشوف", "مكشوف", "Exposed"); else -> L.t("سليم", "سليم", "Clean")
 }
 
 fun verdictTitle(v: String?): String = when (v) {
-    "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found")
+    "compromised" -> L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise"); "suspicious" -> L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs a review")
+    "exposed" -> L.t("لا علامات اختراق، لكنه مكشوف", "مفيش علامات اختراق، بس مكشوف", "No signs of compromise, but exposed"); else -> L.t("لم نجد علامات اختراق", "مالقيناش علامات اختراق", "No signs of compromise found")
 }
 
 fun verdictSub(v: String?, iocs: Int = 0): String = when (v) {
     "compromised" -> if (iocs > 0) L.t("علامات اختراق: $iocs", "علامات اختراق: $iocs", "$iocs signs of compromise") else L.t("توجد علامات اختراق", "فيه علامات اختراق", "Signs of compromise")
     "suspicious" -> L.t("توجد أمور تحتاج إلى التحقق منها", "فيه حاجات محتاجة تتأكد منها", "Some things need checking")
+    "exposed" -> L.t("مكشوف لثغرات مستغلة", "مكشوف لثغرات مستغلة", "Open to exploited flaws")
     else -> L.t("لا توجد علامات اختراق", "مفيش علامات اختراق", "No signs of compromise")
 }
 
@@ -170,7 +172,8 @@ fun gradeOf(v: Int): String = when { v >= 85 -> L.t("ممتاز", "ممتاز", 
 fun answerOf(v: String): String = when (v) {
     "compromised" -> L.t("غالبًا نعم: توجد علامات اختراق", "غالبًا أيوه: فيه علامات اختراق", "Probably yes: signs of compromise")
     "suspicious" -> L.t("غير متأكدين: توجد أمور تحتاج إلى التحقق منها", "مش متأكدين: فيه حاجات محتاجة تتأكد منها", "Not sure: some things need checking")
+    "exposed" -> L.t("لا توجد علامات اختراق، لكن الهاتف مكشوف لثغرات مستغلة", "مفيش علامات اختراق، بس الموبايل مكشوف لثغرات مستغلة", "No signs of compromise, but the phone is open to exploited flaws")
     else -> L.t("لا، لا توجد علامات اختراق", "لأ، مفيش علامات اختراق", "No signs of compromise")
 }
 
-fun verdictColor(v: String): Color = when (v) { "compromised" -> C.Danger; "suspicious" -> C.Warn; else -> C.Safe }
+fun verdictColor(v: String): Color = when (v) { "compromised" -> C.Danger; "suspicious", "exposed" -> C.Warn; else -> C.Safe }
