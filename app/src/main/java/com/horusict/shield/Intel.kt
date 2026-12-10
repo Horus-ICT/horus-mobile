@@ -45,7 +45,8 @@ class Bloom(val m: Long, val k: Int, private val bits: ByteArray) {
         } catch (e: Exception) { null }
     }
 }
-data class Kev(val cve: String, val dateAdded: LocalDate?, val vendor: String, val product: String)
+/** [spl]: the security patch level that fixes it, from Google's bulletins (OSV); [splPixel]: only a Pixel bulletin did. */
+data class Kev(val cve: String, val dateAdded: LocalDate?, val vendor: String, val product: String, val spl: LocalDate? = null, val splPixel: Boolean = false)
 
 class IntelData(
     val generatedAt: String,
@@ -65,6 +66,10 @@ class IntelData(
     /** Scam links and numbers reported by users and confirmed by the Horus team. */
     val communityDomains: Set<String> = emptySet(),
     val communityPhones: Set<String> = emptySet(),
+    /** Fixes per security patch level in Android's bulletins (Pixel-only ones left out). */
+    val splCounts: Map<LocalDate, Int> = emptyMap(),
+    /** Serials of key-attestation certificates Google has revoked or suspended. */
+    val attestRevoked: Set<String> = emptySet(),
 ) {
     val byPackage: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.packages.forEach { put(it, s) } } }
     val byCert: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.certs.forEach { put(it.uppercase(), s) } } }
@@ -163,7 +168,8 @@ object Intel {
             for (i in 0 until a.length()) {
                 val x = a.optJSONObject(i) ?: continue
                 val d = try { LocalDate.parse(x.optString("dateAdded").take(10)) } catch (e: Exception) { null }
-                kev.add(Kev(x.optString("cve"), d, x.optString("vendor"), x.optString("product")))
+                val spl = try { LocalDate.parse(x.optString("spl").take(10)) } catch (e: Exception) { null }
+                kev.add(Kev(x.optString("cve"), d, x.optString("vendor"), x.optString("product"), spl, x.optBoolean("splPixel", false)))
             }
         }
         val urls = HashSet<String>()
@@ -175,7 +181,11 @@ object Intel {
             c.optJSONArray("domains")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optString("d")?.lowercase()?.takeIf { it.contains('.') }?.let { cd.add(it) } }
             c.optJSONArray("phones")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.optString("p")?.takeIf { it.isNotEmpty() }?.let { cp.add(it) } }
         }
-        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp)
+        val splCounts = HashMap<LocalDate, Int>()
+        o.optJSONObject("android_spl_counts")?.let { c -> c.keys().forEach { k -> try { splCounts[LocalDate.parse(k)] = c.optInt(k) } catch (e: Exception) { } } }
+        val revoked = HashSet<String>()
+        o.optJSONArray("attest_revoked")?.let { a -> for (i in 0 until a.length()) a.optString(i).lowercase().takeIf { it.isNotEmpty() }?.let { revoked.add(it) } }
+        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp, splCounts, revoked)
     }
 
     /** Full signed pack -> the small subset the phone needs. */
@@ -200,6 +210,8 @@ object Intel {
         full.optJSONObject("popular")?.let { o.put("popular", it) }
         full.optJSONObject("popularFile")?.let { o.put("popularFile", it) }
         full.optJSONObject("community")?.let { o.put("community", it) }
+        full.optJSONObject("android_spl_counts")?.let { o.put("android_spl_counts", it) }
+        full.optJSONArray("attest_revoked")?.let { o.put("attest_revoked", it) }
         return o
     }
 

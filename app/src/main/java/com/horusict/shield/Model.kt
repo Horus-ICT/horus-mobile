@@ -146,6 +146,8 @@ data class DeviceData(
     val root: RootData? = null,
     /** The default SMS app's package; it receives every OTP first. */
     val defaultSms: String? = null,
+    /** What the phone's security chip says about boot state and patch level (Attest.kt). */
+    val attest: Attest.Result? = null,
 )
 
 data class Signal(val level: String, val text: String)
