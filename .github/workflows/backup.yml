@@ -5,7 +5,8 @@ name: Backup to OneDrive
 #   weekly  every Sunday    kept 4 weeks
 #   monthly the 1st         kept 12 months
 # What: full git history of horus-mobile, horus-intel and horusict-site (git bundles), the published APK,
-# the Studio files and the threat-intel snapshot. Each set is one archive encrypted with AES-256 (gpg)
+# the Studio files, the threat-intel snapshot, and every Cloudflare KV namespace of the website (download
+# requests, Studio people and settings, bait-file hits; tools/kv_dump.py). Each set is one archive encrypted with AES-256 (gpg)
 # plus a SHA256SUMS file. Every Sunday the newest backup is downloaded back, decrypted and checked
 # (restore test). Any failure opens an issue assigned to the owner, so GitHub emails him.
 # Not backed up here on purpose: the signing keystore and its passwords. Keep those offline yourself.
@@ -15,7 +16,10 @@ name: Backup to OneDrive
 #                          (%APPDATA%\rclone\rclone.conf); it holds the OneDrive sign-in and drive id
 #   BACKUP_PASSPHRASE      long random passphrase; also store it offline, without it nothing can be restored
 #   BACKUP_GH_TOKEN        fine-grained token, read-only Contents on the 3 repos (horusict-site is private)
-# Variable (same page, Variables tab):
+#   CF_KV_TOKEN            Cloudflare API token with only "Account > Workers KV Storage > Read" (optional:
+#                          without it the website's KV data is left out and the run shows a warning)
+# Variables (same page, Variables tab):
+#   CF_ACCOUNT_ID          the Cloudflare account id (not a secret)
 #   ONEDRIVE_TOKEN_DATE    the day RCLONE_CONF was set (yyyy-mm-dd); a reminder issue opens at 75 days
 on:
   schedule:
@@ -82,9 +86,15 @@ jobs:
             gh issue create -R "$GITHUB_REPOSITORY" --assignee medhatsaif010 --title "Renew OneDrive access for backups" \
               --body "The OneDrive authorization is $days days old and may stop soon. On your computer run: rclone config reconnect od: then put the new rclone.conf content into the RCLONE_CONF secret, and set the ONEDRIVE_TOKEN_DATE variable to today's date." || true
           fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          sparse-checkout: tools/kv_dump.py
+          sparse-checkout-cone-mode: false
       - name: Collect
         env:
           GH_TOKEN: ${{ secrets.BACKUP_GH_TOKEN }}
+          CF_API_TOKEN: ${{ secrets.CF_KV_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.CF_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           D=$(date -u +%Y-%m-%d)
@@ -98,6 +108,11 @@ jobs:
           base=https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk
           for f in HorusShield.apk version.json; do curl -sfL --retry 3 -o $W/apk/$f "$base/$f" || echo "::warning::$f not downloaded"; done
           git -C m/horus-mobile.git archive HEAD app/src/main/assets/studio app/src/main/assets/intel-snapshot.json | tar -x -C $W/config
+          if [ -n "${CF_API_TOKEN:-}" ] && [ -n "${CF_ACCOUNT_ID:-}" ]; then
+            python3 tools/kv_dump.py $W/cloudflare-kv
+          else
+            echo "::warning::CF_KV_TOKEN or CF_ACCOUNT_ID not set: the website's KV data is not in this backup"
+          fi
           (cd $W && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           tar -C work -cf - horus-$D | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
             --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o work/horus-$D.tar.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
