@@ -21,7 +21,11 @@ class AttestTest {
         CertificateFactory.getInstance("X.509").generateCertificates(f.inputStream()).map { it as X509Certificate }
     /** Some sample files start with a // comment line. */
     private fun json(f: File) = JSONObject(f.readLines().filterNot { it.trimStart().startsWith("//") }.joinToString("\n"))
-    private fun samples() = base.walkTopDown().filter { it.extension == "pem" && it.parentFile.name != "invalid" && File(it.path.removeSuffix(".pem") + ".json").exists() }.toList()
+    // sorted: walkTopDown's order follows the file system, so "the first sample" differed between machines
+    private fun samples() = base.walkTopDown().filter { it.extension == "pem" && it.parentFile.name != "invalid" && File(it.path.removeSuffix(".pem") + ".json").exists() }.sortedBy { it.path }.toList()
+
+    /** A real chain that ends at Google's hardware root (marlin/sdk29 ends at the software root and is UNTRUSTED). */
+    private fun googleChain() = samples().map { chain(it) }.first { Attest.evaluate(it, emptySet()).status == Attest.Status.HARDWARE }
 
     @Test fun readsEveryRealChainLikeGooglesVerifier() {
         val files = samples()
@@ -56,7 +60,7 @@ class AttestTest {
     }
 
     @Test fun revokedCertificateWins() {
-        val c = chain(samples().first())
+        val c = googleChain()
         for (cert in c) assertEquals(Attest.Status.REVOKED, Attest.evaluate(c, setOf(Attest.serialOf(cert))).status)
     }
 
@@ -66,7 +70,7 @@ class AttestTest {
     }
 
     @Test fun refusesAChainNotEndingAtGoogle() {
-        val c = chain(samples().first())
+        val c = googleChain()
         assertEquals(Attest.Status.UNTRUSTED, Attest.evaluate(c.dropLast(1), emptySet()).status)    // root missing
         assertEquals(Attest.Status.UNTRUSTED, Attest.evaluate(listOf(c.first()), emptySet()).status) // leaf alone
         assertEquals(Attest.Status.UNTRUSTED, Attest.evaluate(listOf(c.first()) + c.drop(2), emptySet()).status) // a link removed
@@ -82,7 +86,7 @@ class AttestTest {
     }
 
     @Test fun challengeAndKeyMustBeOurs() {
-        val f = samples().first { json(File(it.path.removeSuffix(".pem") + ".json")).getString("attestationSecurityLevel") != "SOFTWARE" }
+        val f = samples().first { json(File(it.path.removeSuffix(".pem") + ".json")).getString("attestationSecurityLevel") != "SOFTWARE" && Attest.evaluate(chain(it), emptySet()).status == Attest.Status.HARDWARE }
         val c = chain(f)
         val want = Base64.getDecoder().decode(json(File(f.path.removeSuffix(".pem") + ".json")).getString("attestationChallenge"))
         assertEquals(Attest.Status.HARDWARE, Attest.evaluate(c, emptySet(), want, c.first().publicKey).status)
