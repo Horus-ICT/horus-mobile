@@ -109,7 +109,11 @@ jobs:
           for f in HorusShield.apk version.json; do curl -sfL --retry 3 -o $W/apk/$f "$base/$f" || echo "::warning::$f not downloaded"; done
           git -C m/horus-mobile.git archive HEAD app/src/main/assets/studio app/src/main/assets/intel-snapshot.json | tar -x -C $W/config
           if [ -n "${CF_API_TOKEN:-}" ] && [ -n "${CF_ACCOUNT_ID:-}" ]; then
-            python3 tools/kv_dump.py $W/cloudflare-kv
+            # a Cloudflare problem must not cost the rest of the backup: warn, and the failure issue still opens
+            if ! python3 tools/kv_dump.py $W/cloudflare-kv; then
+              echo "::warning::Cloudflare KV copy failed; the backup goes on without it"
+              rm -rf $W/cloudflare-kv; echo "kv-failed" > $W/KV-MISSING.txt
+            fi
           else
             echo "::warning::CF_KV_TOKEN or CF_ACCOUNT_ID not set: the website's KV data is not in this backup"
           fi
