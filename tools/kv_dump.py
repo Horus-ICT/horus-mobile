@@ -13,7 +13,8 @@ API = "https://api.cloudflare.com/client/v4"
 
 
 def call(path, raw=False):
-    req = urllib.request.Request(API + path, headers={"Authorization": "Bearer " + os.environ["CF_API_TOKEN"]})
+    # strip: a token pasted into the GitHub secret often ends with a newline, which no HTTP header may carry
+    req = urllib.request.Request(API + path, headers={"Authorization": "Bearer " + os.environ["CF_API_TOKEN"].strip()})
     for attempt in range(5):
         try:
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -27,7 +28,7 @@ def call(path, raw=False):
 
 
 def main(out):
-    acc = os.environ["CF_ACCOUNT_ID"]
+    acc = os.environ["CF_ACCOUNT_ID"].strip()
     os.makedirs(out, exist_ok=True)
     spaces, page = [], 1
     while True:
