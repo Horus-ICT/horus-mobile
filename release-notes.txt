@@ -1,9 +1,16 @@
 What's new in Horus Shield:
-• Link guard: an instant warning when a link you open imitates a bank or wallet site
-• Detects fake Egyptian bank and wallet apps, and modified WhatsApp builds
-• Before-and-after repair check: see what changed on your phone
-• Detects WhatsApp account theft and call forwarding
-• Bluetooth tracker radar for AirTag and similar trackers
-• "Someone is watching me": a safe plan and Egyptian helplines
-• Report a scam link or number
-• A simpler home screen, with services grouped by what you need
+• Horus Guard (optional): an alert when an app turns on the camera or microphone, or gets risky access, while you are not using it
+• A clear verdict after each scan, with what it is based on, checked against your phone's security chip
+• Shows the exploited Android flaws your phone has not been patched for yet
+• Network watch (optional): an alert when an app on your phone contacts a known spyware server
+• Bait file (optional): shows if someone took files from your phone and opened them
+• Clean-up help: check again after each fix, and what to secure beyond the phone
+• Link guard, fake bank and wallet apps, WhatsApp account theft, Bluetooth tracker radar and scam reports, as before
+
+الجديد في Horus Shield:
+• حارس حورس (اختياري): تنبيه لو برنامج فتح الكاميرا أو المايك أو خد صلاحية خطيرة وانت مش بتستخدمه
+• حكم واضح بعد كل فحص، ومكتوب بيعتمد على إيه، ومتأكَّد منه بشريحة الأمان اللي في موبايلك
+• بيوريك الثغرات المستغلة في أندرويد اللي موبايلك لسه ما اتحدّثش ضدها
+• مراقبة الشبكة (اختياري): تنبيه لو برنامج على موبايلك كلّم سيرفر تجسس معروف
+• الملف الطُعم (اختياري): بيوريك لو حد أخد ملفات من موبايلك وفتحها
+• مساعدة في التنضيف: افحص تاني بعد كل إصلاح، واعرف تأمّن إيه برّا الموبايل
