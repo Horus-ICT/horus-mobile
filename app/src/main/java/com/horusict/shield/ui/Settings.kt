@@ -7,6 +7,7 @@ package com.horusict.shield.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -138,8 +139,16 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                 }, last = true)
             }
 
+            // tapping the version line seven times shows Horus review on this phone, for testing before it opens
+            var taps by remember { mutableStateOf(0) }
+            var tester by remember { mutableStateOf(com.horusict.shield.Mdr.tester) }
             Text("Horus Shield " + BuildConfig.VERSION_NAME + ", Horus ICT", color = C.Dim, fontSize = 12.sp, style = Ltr,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                modifier = Modifier.fillMaxWidth().clickable {
+                    taps++
+                    if (taps >= 7) { taps = 0; tester = !tester; com.horusict.shield.Mdr.tester = tester }
+                }.padding(vertical = 16.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (tester) Text(L.t("وضع التجربة: مراجعة حورس ظاهرة على هذا الهاتف.", "وضع التجربة: مراجعة حورس ظاهرة على الموبايل ده.", "Test mode: Horus review is shown on this phone."),
+                color = C.Muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }

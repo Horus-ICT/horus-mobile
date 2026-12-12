@@ -45,8 +45,15 @@ object Mdr {
     data class Message(val at: String, val text: String)
     data class Opened(val at: String, val by: String, val what: String)
 
-    /** Shown in the app only when Horus Studio switches it on by name (features.json "review": true; absent = hidden). */
-    val offered: Boolean get() = Studio.optedIn("review")
+    /**
+     * Shown in Settings when Horus Studio switches it on by name (features.json "review": true; absent = hidden), on a
+     * phone that has joined (so it can always stop and delete), or on a tester's phone (tapping the version line in
+     * Settings seven times; it only shows the screen, which still needs consent and, while closed, an invite code).
+     */
+    val offered: Boolean get() = Studio.optedIn("review") || joined || tester
+    var tester: Boolean
+        get() = Prefs.str("mdrTester") == "1"
+        set(v) { Prefs.put("mdrTester", if (v) "1" else null) }
     val joined: Boolean get() = !Prefs.str("mdrId").isNullOrEmpty() && !Prefs.str("mdrToken").isNullOrEmpty()
     val id: String get() = Prefs.str("mdrId") ?: ""
     val consent: Consent get() = parseConsent(Prefs.str("mdrConsent"))
@@ -133,10 +140,17 @@ object Mdr {
         } catch (e: Exception) { Reply(-1, null) } finally { c?.disconnect() }
     }
 
-    /** Joins with the person's choices. Returns null on success, else the reason: closed, full, slow-down, offline. */
-    fun join(c: Consent): String? {
+    /** What joining sends: the choices, the consent text's version, app version and language, and an invite code if typed. */
+    internal fun joinBody(c: Consent, invite: String?, lang: String): JSONObject {
+        val o = JSONObject().put("consent", c.json()).put("text", TEXT).put("app", BuildConfig.VERSION_NAME).put("lang", lang)
+        invite?.trim()?.uppercase()?.takeIf { Regex("^[A-HJ-NP-Z2-9]{8}$").matches(it) }?.let { o.put("invite", it) }
+        return o
+    }
+
+    /** Joins with the person's choices. Returns null on success, else the reason: closed, bad-invite, full, slow-down, offline. */
+    fun join(c: Consent, invite: String? = null): String? {
         if (!c.any) return "nothing-chosen"
-        val r = call("enroll", JSONObject().put("consent", c.json()).put("text", TEXT).put("app", BuildConfig.VERSION_NAME).put("lang", L.lang), auth = false)
+        val r = call("enroll", joinBody(c, invite, L.lang), auth = false)
         val id = r.json?.optString("id").orEmpty(); val token = r.json?.optString("token").orEmpty()
         if (r.code != 200 || id.isEmpty() || token.isEmpty()) return r.json?.optString("error")?.ifEmpty { null } ?: "offline"
         Prefs.put("mdrId", id); Prefs.put("mdrToken", token); Prefs.put("mdrConsent", c.json().toString())

@@ -82,6 +82,16 @@ class MdrTest {
         assertNull("not a host name", Mdr.event(GuardRules.Event(GuardRules.Kind.NET, 1L, alert = true, detail = "http://x (y)")))
     }
 
+    @Test fun joiningSendsTheChoicesAndAnInviteOnlyIfTyped() {
+        val c = Mdr.Consent(summary = true, guard = false, network = false)
+        val plain = Mdr.joinBody(c, null, "eg")
+        assertEquals(setOf("consent", "text", "app", "lang"), plain.keys().asSequence().toSet())
+        assertFalse(plain.getJSONObject("consent").getBoolean("guard"))
+        assertFalse("blank", Mdr.joinBody(c, "  ", "eg").has("invite"))
+        assertFalse("not a code", Mdr.joinBody(c, "hello world", "eg").has("invite"))
+        assertEquals("ABCD2345", Mdr.joinBody(c, " abcd2345 ", "eg").getString("invite"))
+    }
+
     @Test fun onlyEverTalksToHorusOverHttps() {
         assertEquals("https://horusict.com/api/mdr/", Mdr.BASE)
         assertEquals("v1", Mdr.TEXT)
