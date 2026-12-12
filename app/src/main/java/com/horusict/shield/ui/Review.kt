@@ -6,7 +6,10 @@
 package com.horusict.shield.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -71,6 +74,7 @@ private fun ConsentForm(onJoined: () -> Unit) {
     var network by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
+    var invite by rememberSaveable { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     Text(L.t("هل تريد أن يراجع فريق حورس هاتفك؟", "عاوز فريق حورس يراجع موبايلك؟", "Do you want the Horus team to review your phone?"), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     Text(L.t("خبير من حورس يطّلع على حالة الأمان فقط، ويخبرك بما تفعل إن ظهر خطر. الخدمة مجانية، وأنت من يختار، ويمكنك الإيقاف في أي وقت. ليست مراقبة على مدار الساعة: تُراجع التنبيهات في أيام العمل.",
@@ -88,15 +92,22 @@ private fun ConsentForm(onJoined: () -> Unit) {
         "محدش في حورس يقدر يتحكم في موبايلك أو يمسح منه حاجة. كل اللي بيتبعت بتشوفه في صفحة \"اللي اتبعت لحورس\"، وتمسحه كله بزرار واحد. الملخصات بتتمسح بعد 90 يوم والتنبيهات بعد سنة.",
         "No one at Horus can control your phone or delete anything on it. Everything sent is shown on the \"What was sent to Horus\" page, and one button deletes it all. Summaries are deleted after 90 days, alerts after a year."),
         color = C.Muted, fontSize = 12.sp)
+    OutlinedTextField(
+        value = invite, onValueChange = { invite = it.filter { ch -> ch.isLetterOrDigit() }.take(8).uppercase(); err = "" }, singleLine = true,
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), textStyle = Ltr.copy(color = C.Text, fontSize = 16.sp),
+        label = { Text(L.t("رمز الدعوة (إن كان لديك)", "كود الدعوة (لو معاك)", "Invite code (if you have one)"), color = C.Muted) },
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Gold, unfocusedBorderColor = C.Line, cursorColor = C.Gold, focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface),
+    )
     if (err.isNotEmpty()) Text(err, color = C.Warn, fontSize = 14.sp)
     val chosen = Mdr.Consent(summary, guard, network)
     Primary(if (busy) L.t("جارٍ الإرسال...", "بيبعت...", "Sending...") else L.t("أوافق، أرسل ما اخترته", "موافق، ابعت اللي اخترته", "I agree, send what I chose"), {
         busy = true; err = ""
         scope.launch {
-            val why = withContext(Dispatchers.IO) { Mdr.join(chosen) }
+            val why = withContext(Dispatchers.IO) { Mdr.join(chosen, invite) }
             busy = false
             if (why == null) onJoined() else err = when (why) {
                 "closed" -> L.t("الخدمة لم تُفتح بعد. سنعلن عنها في التطبيق.", "الخدمة لسه ما اتفتحتش. هنعلن عنها في التطبيق.", "The service is not open yet. We will announce it in the app.")
+                "bad-invite" -> L.t("رمز الدعوة غير صحيح أو استُخدم أو انتهت مدته.", "كود الدعوة غلط أو اتستخدم قبل كده أو مدته خلصت.", "The invite code is wrong, already used, or expired.")
                 "full" -> L.t("اكتمل العدد المتاح الآن. جرّب لاحقًا.", "العدد المتاح دلوقتي اكتمل. جرّب بعدين.", "The places available now are full. Try later.")
                 "slow-down" -> L.t("محاولات كثيرة. جرّب غدًا.", "محاولات كتير. جرّب بكرة.", "Too many tries. Try tomorrow.")
                 else -> L.t("تعذّر الاتصال. تحقق من الإنترنت وجرّب مرة أخرى.", "مقدرناش نتصل. اتأكد من النت وجرّب تاني.", "Could not connect. Check the internet and try again.")
