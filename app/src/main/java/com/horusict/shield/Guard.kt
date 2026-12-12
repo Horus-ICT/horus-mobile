@@ -51,7 +51,7 @@ import java.util.Locale
  *  - an app installed from outside a store
  *  - a hidden or outside-store app sending a lot of data while the screen stayed off (needs Usage access)
  * It only listens: it never blocks, changes or removes anything. Events are kept on the phone (last 300) for the
- * report's timeline. Nothing is sent anywhere.
+ * report's timeline. Nothing is sent anywhere, unless the person joined Horus review and switched Guard alerts on (Mdr.kt).
  */
 object Guard {
     private const val STATUS_CHANNEL = "guard_status"
@@ -81,6 +81,8 @@ object Guard {
         val keep = JSONArray(); val from = maxOf(0, a.length() - 300)
         for (i in from until a.length()) keep.put(a.get(i))
         Prefs.put("guardLog", keep.toString())
+        // Horus review: sent only if the person joined and switched Guard or network alerts on (Mdr.kt)
+        Mdr.onGuardEvent(e)
     }
 
     fun events(): List<GuardRules.Event> = try {

@@ -28,7 +28,8 @@ import java.util.concurrent.Executors
  * Each question is passed to the network's own DNS server unchanged and the answer handed back; the name is checked
  * against the threat pack's control-server list, and Android says which app asked (getConnectionOwnerUid).
  * On a match, the person is alerted ("<app> contacted a known <spyware> server"). Nothing is blocked, nothing is
- * stored except those matches, and nothing is sent anywhere.
+ * stored except those matches, and nothing is sent anywhere unless the person joined Horus review and switched network
+ * alerts on (Mdr.kt): then the matched name and the app's package name.
  * Limits, said plainly: with Private DNS on, Android asks over TLS and network watch sees nothing; another VPN app
  * cannot run at the same time; an app that uses its own DNS-over-HTTPS is not seen.
  */

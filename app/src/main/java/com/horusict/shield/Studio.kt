@@ -38,6 +38,9 @@ object Studio {
     /** Shown unless switched off in the app's own features.json or, without a new version, by the signed control file. */
     fun on(feature: String): Boolean = (features[feature] ?: true) && !Control.off(feature)
 
+    /** For features that stay hidden unless features.json switches them on by name (Horus review). */
+    fun optedIn(feature: String): Boolean = features[feature] == true && !Control.off(feature)
+
     private fun asset(ctx: Context, name: String): String? = try {
         ctx.assets.open("studio/$name").bufferedReader(Charsets.UTF_8).use { it.readText() }
     } catch (e: Exception) { null }

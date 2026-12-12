@@ -8,7 +8,8 @@
     "trackers": true,
     "help": true,
     "ask": true,
-    "root": true
+    "root": true,
+    "review": false
   },
   "homeOrder": [
     "link",

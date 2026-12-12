@@ -34,6 +34,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   - MsgCheck.kt                                           shared-message check (the words of an SMS/WhatsApp message, on the phone)
   - LinkEval.kt + tools/link_eval.py                      link-check benchmark against outside labels (debug only)
   - UpdateCheck.kt                                        background update + Studio alert worker
+  - Mdr.kt, ui/Review.kt                                  Horus review (opt-in MDR): consent, sending, "what was sent"
   - Trackers.kt                                           Bluetooth tracker radar
   - ScamReports.kt, Studio.kt                             scam reporting, Studio integration
   - RootScan.kt                                           root detection (both) + root tools (direct only, via Su)
@@ -79,8 +80,11 @@ Answer these four in two lines before writing code, and build the answers into t
    signature verification, the link-check local-target guard, or the CI signer-fingerprint
    check. Release signer SHA-256:
    3F:67:B5:BF:64:96:25:FC:2D:F6:84:BD:CD:B3:49:DE:E0:7F:33:2A:F8:14:C7:CC:1E:4F:DF:E2:DC:44:B0:42
-4. Privacy promise: nothing about the user leaves the phone. Any new network call needs a
-   line in the PR description saying what is sent, to whom, and why.
+4. Privacy promise: nothing about the user leaves the phone without their recorded consent, and they
+   see exactly what was sent. Horus review (Mdr.kt) is the one consented channel: three separate
+   switches, all off by default, enforced on the phone (Mdr.maysend) and by the server. A new kind of
+   data needs the consent screen and the MDR doc's data table updated, and its own switch, before the
+   code. Any new network call needs a line in the PR description saying what is sent, to whom, and why.
 5. No new permission without stating the Play policy that allows it.
 6. User-facing text: never claim "you are protected". Say "no signs found". Every new
    string in English, Arabic (MSA) and Egyptian Arabic.

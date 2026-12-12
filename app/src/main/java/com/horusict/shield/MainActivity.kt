@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1400); App.splash = false }
                             if (App.splash) com.horusict.shield.ui.SplashScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
                                 Screen.TOOLS -> com.horusict.shield.ui.ToolsScreen()
                                 Screen.REPORTS -> com.horusict.shield.ui.ReportsScreen()
                                 Screen.ABOUT -> AboutScreen()
+                                Screen.REVIEW -> com.horusict.shield.ui.ReviewScreen()
                                 Screen.LEGAL -> com.horusict.shield.ui.LegalScreen()
                                 Screen.ASK -> com.horusict.shield.ui.AskScreen()
                                 Screen.BANKAPPS -> com.horusict.shield.ui.BankAppsScreen()
@@ -219,6 +220,10 @@ class MainActivity : ComponentActivity() {
             }.start()
             if (i.getBooleanExtra("horus_testupdnotify", false)) UpdateCheck.post(this, UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "", "", ""))
             if (i.getBooleanExtra("horus_fakeupdate", false)) App.update = UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/HorusShield.apk", "0".repeat(64), "تجربة: شاشة التحديث")
+        }
+        if (i != null && i.getBooleanExtra("horus_open_review", false)) {
+            i.removeExtra("horus_open_review")
+            if (Mdr.offered) { App.screen = Screen.REVIEW; return }
         }
         if (i != null && i.getBooleanExtra("horus_open_about", false)) {
             i.removeExtra("horus_open_about")

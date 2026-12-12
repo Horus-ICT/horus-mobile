@@ -102,6 +102,8 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             Control.fetch(force = true)
             // the opt-in bait file: was its link opened? (sends only its random token)
             Canary.check(c)
+            // Horus review, if the person joined: alerts that could not be sent, then advice from Horus
+            Mdr.sync(c)
             Updater.check()?.let { UpdateCheck.notifyOnce(c, it) }
             Result.success()
         } catch (e: Exception) { Result.retry() }
