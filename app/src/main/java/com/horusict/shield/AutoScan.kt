@@ -114,6 +114,7 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             Prefs.put("lastScore", r.score.toString()); Prefs.putLong("lastScanAt", r.atMillis)
             Prefs.put("lastVerdict", r.verdict); Prefs.putLong("lastAutoScan", r.atMillis)
             History.add(r, auto = true)
+            Mdr.afterScan(d, r) // only if the person allowed the summary
             if (AutoScan.alertFor(d, r)) AutoScan.notify(c, AutoScan.neutralTitle(), AutoScan.neutralBody())
             Result.success()
         } catch (e: Exception) { Result.retry() }

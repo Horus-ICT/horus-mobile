@@ -106,10 +106,21 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                     icon = R.drawable.ic_moon, onClick = { App.chooseTheme(when (App.theme) { "system" -> "dark"; "dark" -> "light"; else -> "system" }) }, last = true)
             }
 
+            // Horus review: hidden until Horus Studio switches it on by name
+            if (com.horusict.shield.Mdr.offered) {
+                SectionTitle(L.t("مراجعة حورس", "مراجعة حورس", "Horus review"))
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                    ListRow(L.t("خبير من حورس يراجع تنبيهاتك", "خبير من حورس يراجع تنبيهاتك", "A Horus expert reviews your alerts"),
+                        if (com.horusict.shield.Mdr.joined) L.t("تعمل · ما أُرسل ومن فتحه", "شغالة · اللي اتبعت ومين فتحه", "On · what was sent and who opened it") else L.t("مطفأة · مجانية، وأنت تختار ما يُرسل", "مقفولة · مجانية، وإنت بتختار اللي يتبعت", "Off · free, and you choose what is sent"),
+                        subColor = if (com.horusict.shield.Mdr.joined) C.Safe else C.Muted, icon = R.drawable.ic_shield_check, onClick = { App.screen = Screen.REVIEW }, last = true)
+                }
+            }
+
             SectionTitle(L.t("خصوصيتك", "خصوصيتك", "Your privacy"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
                 Why(
-                    L.t("يتم الفحص على الهاتف، ولا تُرسل بياناتك إلى أي خادم.", "الفحص بيتم على الموبايل، ومش بيبعت بياناتك لأي سيرفر.", "Scans run on the phone and send none of your data to any server."),
+                    if (com.horusict.shield.Mdr.joined) L.t("يتم الفحص على الهاتف. لا يُرسل إلى حورس إلا ما اخترته في مراجعة حورس.", "الفحص بيتم على الموبايل. مفيش حاجة بتتبعت لحورس غير اللي اخترته في مراجعة حورس.", "Scans run on the phone. Only what you chose in Horus review is sent to Horus.")
+                    else L.t("يتم الفحص على الهاتف، ولا تُرسل بياناتك إلى أي خادم.", "الفحص بيتم على الموبايل، ومش بيبعت بياناتك لأي سيرفر.", "Scans run on the phone and send none of your data to any server."),
                     L.t("لا يحذف Horus Shield أي شيء ولا يغيّره من تلقاء نفسه، ولا يقرأ رسائلك ولا صورك. ما يخرج من الهاتف: تنزيل قاعدة التهديدات والتحديثات، وعند فحص رابط نطلب عنوان الصفحة فقط ونستعلم من rdap.org عن عمر النطاق.", "Horus Shield مش بيمسح ولا بيغيّر حاجة لوحده، ومش بيقرا رسايلك ولا صورك. اللي بيخرج من الموبايل: تنزيل قاعدة التهديدات والتحديثات، ولما تفحص لينك بنطلب عنوان الصفحة بس ونسأل rdap.org عن عمر الدومين.",
                         "Horus Shield never removes or changes anything on its own and never reads your messages or photos. What leaves the phone: the threat intel and app updates, and when you check a link, requests that read the page text without running it and a domain-age lookup at rdap.org."),
                 )

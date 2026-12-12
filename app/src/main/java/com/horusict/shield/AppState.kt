@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE }
+enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -204,6 +204,7 @@ object App {
             lastVerdict = r.verdict; Prefs.put("lastVerdict", r.verdict)
             scoreBefore = History.list().firstOrNull()?.score
             History.add(r, auto = false)
+            scope.launch(Dispatchers.IO) { Mdr.afterScan(d, r) } // only if the person allowed the summary
             justScanned = true
             screen = Screen.RESULT
         }
