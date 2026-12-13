@@ -141,7 +141,15 @@ private fun Joined(onLeft: () -> Unit) {
         Text(L.t("رقم جهازك في الخدمة: ", "رقم جهازك في الخدمة: ", "Your device number in the service: ") + Mdr.id, color = C.Text2, fontSize = 13.sp)
         Text(L.t("فريق حورس يراجع التنبيهات في أيام العمل، ويرسل إليك الخطوات هنا.", "فريق حورس بيراجع التنبيهات في أيام الشغل، وبيبعتلك الخطوات هنا.", "The Horus team reviews alerts on working days and sends you the steps here."), color = C.Muted, fontSize = 12.sp)
     }
-    val msgs = remember { Mdr.messages() }
+    // fetch the team's advice and who opened the data as soon as the page opens
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var msgs by remember { mutableStateOf(Mdr.messages()) }
+    var opened by remember { mutableStateOf(Mdr.opened()) }
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) { Mdr.sync(ctx.applicationContext, notify = false) }
+        if (!Mdr.joined) { onLeft(); return@LaunchedEffect }
+        msgs = Mdr.messages(); opened = Mdr.opened()
+    }
     if (msgs.isNotEmpty()) {
         SectionTitle(L.t("رسائل فريق حورس", "رسايل فريق حورس", "Messages from the Horus team"))
         msgs.forEach { m -> HCard(Modifier.fillMaxWidth(), accent = true) {
@@ -171,7 +179,6 @@ private fun Joined(onLeft: () -> Unit) {
         }
     }
 
-    val opened = remember { Mdr.opened() }
     SectionTitle(L.t("من فتح بياناتك في حورس", "مين فتح بياناتك في حورس", "Who at Horus opened your data"))
     HCard(Modifier.fillMaxWidth()) {
         if (opened.isEmpty()) Text(L.t("لم يفتحها أحد بعد.", "محدش فتحها لسه.", "No one has opened it yet."), color = C.Muted, fontSize = 14.sp)

@@ -203,8 +203,11 @@ object Mdr {
         Prefs.put("mdrQueue", keep.toString())
     }
 
-    /** From the background worker: alerts that could not be sent, then advice from Horus. */
-    fun sync(ctx: Context) {
+    /**
+     * Alerts that could not be sent, then advice from Horus and who opened the data. From the background worker
+     * (notify = true), and when the person opens Horus review (notify = false: they are already reading it).
+     */
+    fun sync(ctx: Context, notify: Boolean = true) {
         if (!joined) return
         val q = try { JSONArray(Prefs.str("mdrQueue") ?: "[]") } catch (e: Exception) { JSONArray() }
         Prefs.put("mdrQueue", null)
@@ -221,7 +224,7 @@ object Mdr {
         Prefs.put("mdrInbox", (j.optJSONArray("messages") ?: JSONArray()).toString())
         Prefs.put("mdrAudit", (j.optJSONArray("audit") ?: JSONArray()).toString())
         val newest = messages().firstOrNull()?.at.orEmpty()
-        if (newest.isNotEmpty() && newest != Prefs.str("mdrSeenMsg")) { Prefs.put("mdrSeenMsg", newest); notifyMessage(ctx) }
+        if (newest.isNotEmpty() && newest != Prefs.str("mdrSeenMsg")) { Prefs.put("mdrSeenMsg", newest); if (notify) notifyMessage(ctx) }
     }
 
     // ---------------------------------------------------------------- what the person sees
