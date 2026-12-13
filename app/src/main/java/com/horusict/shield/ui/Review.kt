@@ -91,9 +91,9 @@ private fun ConsentForm(onJoined: () -> Unit) {
         ListRow(L.t("تنبيهات الحارس", "تنبيهات الحارس", "Horus Guard alerts"), L.t("الكاميرا والميكروفون والصلاحيات الخطرة", "الكاميرا والمايك والصلاحيات الخطيرة", "Camera, microphone and risky permissions"), icon = R.drawable.ic_shield_pulse) { GoldSwitch(guard) { guard = it } }
         ListRow(L.t("تنبيهات الاتصالات", "تنبيهات الاتصالات", "Network watch alerts"), L.t("اسم الخادم واسم التطبيق فقط", "اسم السيرفر واسم البرنامج بس", "Only the server's name and the app's name"), icon = R.drawable.ic_globe, last = true) { GoldSwitch(network) { network = it } }
     }
-    Text(L.t("لا يستطيع أحد في حورس التحكم في هاتفك أو حذف شيء منه. كل ما يُرسل تراه في صفحة \"ما أُرسل إلى حورس\"، وتحذفه كله بزر واحد. تُحذف الملخصات بعد 90 يومًا والتنبيهات بعد سنة.",
-        "محدش في حورس يقدر يتحكم في موبايلك أو يمسح منه حاجة. كل اللي بيتبعت بتشوفه في صفحة \"اللي اتبعت لحورس\"، وتمسحه كله بزرار واحد. الملخصات بتتمسح بعد 90 يوم والتنبيهات بعد سنة.",
-        "No one at Horus can control your phone or delete anything on it. Everything sent is shown on the \"What was sent to Horus\" page, and one button deletes it all. Summaries are deleted after 90 days, alerts after a year."),
+    Text(L.t("لا يستطيع أحد في حورس التحكم في هاتفك أو حذف شيء منه. كل ما يُرسل تراه في صفحة \"ما أُرسل إلى حورس\"، وتحذفه كله بزر واحد. تُحذف الملخصات بعد 90 يومًا والتنبيهات بعد سنة، ويكتمل الحذف من النسخ الاحتياطية المشفّرة خلال 30 يومًا.",
+        "محدش في حورس يقدر يتحكم في موبايلك أو يمسح منه حاجة. كل اللي بيتبعت بتشوفه في صفحة \"اللي اتبعت لحورس\"، وتمسحه كله بزرار واحد. الملخصات بتتمسح بعد 90 يوم والتنبيهات بعد سنة، والمسح من النسخ الاحتياطية المشفّرة بيكمل خلال 30 يوم.",
+        "No one at Horus can control your phone or delete anything on it. Everything sent is shown on the \"What was sent to Horus\" page, and one button deletes it all. Summaries are deleted after 90 days, alerts after a year, and deletion from the encrypted backups completes within 30 days."),
         color = C.Muted, fontSize = 12.sp)
     OutlinedTextField(
         value = invite, onValueChange = { invite = it.filter { ch -> ch.isLetterOrDigit() }.take(8).uppercase(); err = "" }, singleLine = true,
