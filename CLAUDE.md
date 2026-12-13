@@ -86,7 +86,7 @@ Answer these four in two lines before writing code, and build the answers into t
    see exactly what was sent. Horus review (Mdr.kt) is the one consented channel: three separate
    switches, all off by default, enforced on the phone (Mdr.maysend) and by the server. A new kind of
    data needs the consent screen and the MDR doc's data table updated, and its own switch, before the
-   code. Any new network call needs a line in the PR description saying what is sent, to whom, and why.
+   code. One recorded exception: the chip's certificate sent once at joining (horusict-site decision 0002). Any new network call needs a line in the PR description saying what is sent, to whom, and why.
 5. No new permission without stating the Play policy that allows it.
 6. User-facing text: never claim "you are protected". Say "no signs found". Every new
    string in English, Arabic (MSA) and Egyptian Arabic.

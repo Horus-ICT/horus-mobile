@@ -115,7 +115,7 @@ Everything is in the app's private storage (`Prefs`, SharedPreferences). Main ke
 | Guard | `guardLog`, `guardDetail` |
 | Bait file | `canaryToken`, `canaryUri`, `canaryChecked`, `canaryOpened`, `canaryCountry` |
 | Updates and alerts | `updateChecked`, `notifiedUpdate`, `alertCache`, `alertChecked`, `alertDismissed`, `alertNotified`, `openToken` |
-| Horus review | `mdrId`, `mdrToken`, `mdrConsent`, `mdrLog` (last 50 sends), `mdrQueue`, `mdrInbox`, `mdrAudit`, `mdrSeenMsg`, `mdrTester` |
+| Horus review | `mdrId`, `mdrToken`, `mdrConsent`, `mdrLog` (last 50 sends, joining included), `mdrQueue`, `mdrInbox`, `mdrAudit`, `mdrSeenMsg`, `mdrTester` |
 | Other | `waDone` |
 
 ## 7. Every network call
@@ -131,7 +131,7 @@ line in its pull request: what is sent, to whom, why.
 | `horusict.com/api/canary/<token>` | If the bait file is on | The random token | `Canary.kt` |
 | `horusict.com/api/report` | Only when the person taps Send | The reported link or number, channel, app version, language | `ScamReports.kt` |
 | The checked link's own server, `rdap.org/domain/...` | When the person checks a link | Header-only requests to the link; the domain name to RDAP | `UrlCheck.kt` |
-| `horusict.com/api/mdr/*` | Only after joining Horus review, only the types switched on | See `Mdr.kt` and the consent screen | `Mdr.kt` |
+| `horusict.com/api/mdr/*` | Only after joining Horus review, only the types switched on | See `Mdr.kt` and the consent screen. Joining (once): `challenge`, then `enroll` with the chip's certificate chain for that challenge (key attestation, no ID attestation; decision 0002) | `Mdr.kt`, `Attest.chainFor` |
 
 ## 8. Permissions and why
 

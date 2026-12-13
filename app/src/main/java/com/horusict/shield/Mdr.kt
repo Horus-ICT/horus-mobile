@@ -21,6 +21,10 @@ import java.net.URL
 /**
  * Horus review (managed monitoring for individuals): optional, free, and off until the person turns it on.
  *
+ * Joining also sends, once, a certificate from the phone's security chip (key attestation, decision 0002), so Horus
+ * can tell a real phone with this app from a script. It says the chip made a key for this app, and the chip's boot
+ * state and patch level; it holds no phone number, IMEI or serial. The consent screen says so (text v2).
+ *
  * The person chooses on the consent screen which of three things may be sent to Horus ICT, each with its own switch,
  * all off at first: the scan summary, Horus Guard alerts, network watch alerts. Only those are ever sent, and the
  * server refuses any type the person left off. What is in a summary: the verdict, score, security patch date, Android
@@ -33,8 +37,8 @@ import java.net.URL
  */
 object Mdr {
     internal const val BASE = "https://horusict.com/api/mdr/"
-    /** The consent screen's text version the server accepts (functions/api/mdr CONSENT_TEXTS). */
-    const val TEXT = "v1"
+    /** The consent screen's text version the server accepts (functions/api/mdr CONSENT_TEXTS). v2 adds the chip's certificate. */
+    const val TEXT = "v2"
     enum class Kind(val wire: String) { SUMMARY("summary"), GUARD("guard"), NETWORK("network") }
     data class Consent(val summary: Boolean, val guard: Boolean, val network: Boolean) {
         fun allows(k: Kind) = when (k) { Kind.SUMMARY -> summary; Kind.GUARD -> guard; Kind.NETWORK -> network }
@@ -140,17 +144,29 @@ object Mdr {
         } catch (e: Exception) { Reply(-1, null) } finally { c?.disconnect() }
     }
 
-    /** What joining sends: the choices, the consent text's version, app version and language, and an invite code if typed. */
-    internal fun joinBody(c: Consent, invite: String?, lang: String): JSONObject {
+    /**
+     * What joining sends: the choices, the consent text's version, app version and language, an invite code if typed,
+     * and the chip's certificate chain for the server's challenge when the phone can make one.
+     */
+    internal fun joinBody(c: Consent, invite: String?, lang: String, challenge: String? = null, chain: List<String>? = null): JSONObject {
         val o = JSONObject().put("consent", c.json()).put("text", TEXT).put("app", BuildConfig.VERSION_NAME).put("lang", lang)
         invite?.trim()?.uppercase()?.takeIf { Regex("^[A-HJ-NP-Z2-9]{8}$").matches(it) }?.let { o.put("invite", it) }
+        if (challenge != null && CHALLENGE.matches(challenge) && chain != null && chain.size in 2..8)
+            o.put("attest", JSONObject().put("challenge", challenge).put("chain", JSONArray(chain)))
         return o
     }
+    private val CHALLENGE = Regex("^[0-9a-f]{64}$")
+    internal fun hexBytes(h: String): ByteArray = ByteArray(h.length / 2) { i -> h.substring(i * 2, i * 2 + 2).toInt(16).toByte() }
 
     /** Joins with the person's choices. Returns null on success, else the reason: closed, bad-invite, full, slow-down, offline. */
     fun join(c: Consent, invite: String? = null): String? {
         if (!c.any) return "nothing-chosen"
-        val r = call("enroll", joinBody(c, invite, L.lang), auth = false)
+        // the chip's certificate for a fresh challenge from Horus; without one (no chip, old phone) the phone still joins
+        val ch = call("challenge", JSONObject(), auth = false).json?.optString("challenge")?.takeIf { CHALLENGE.matches(it) }
+        val chain = ch?.let { Attest.chainFor(hexBytes(it)) }
+        val body = joinBody(c, invite, L.lang, ch, chain)
+        val r = call("enroll", body, auth = false)
+        log(Sent(System.currentTimeMillis(), "join", body.toString(), r.code == 200))
         val id = r.json?.optString("id").orEmpty(); val token = r.json?.optString("token").orEmpty()
         if (r.code != 200 || id.isEmpty() || token.isEmpty()) return r.json?.optString("error")?.ifEmpty { null } ?: "offline"
         Prefs.put("mdrId", id); Prefs.put("mdrToken", token); Prefs.put("mdrConsent", c.json().toString())

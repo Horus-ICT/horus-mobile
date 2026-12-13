@@ -215,6 +215,33 @@ object Attest {
         }
     }
 
+    /**
+     * For joining Horus review: makes a fresh key in the chip with the server's [challenge], returns its certificate
+     * chain (leaf first, base64 DER) and deletes the key. The server checks it the same way [evaluate] does
+     * (decision 0002). The chain holds no phone number, IMEI or serial: ID attestation is never asked for.
+     * Null when the phone cannot attest. Background thread only.
+     */
+    fun chainFor(challenge: ByteArray): List<String>? {
+        val alias = "horus_join"
+        return try {
+            val kpg = KeyPairGenerator.getInstance(android.security.keystore.KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
+            kpg.initialize(
+                android.security.keystore.KeyGenParameterSpec.Builder(alias, android.security.keystore.KeyProperties.PURPOSE_SIGN)
+                    .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                    .setDigests(android.security.keystore.KeyProperties.DIGEST_SHA256)
+                    .setAttestationChallenge(challenge)
+                    .build()
+            )
+            kpg.generateKeyPair()
+            val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            ks.getCertificateChain(alias)?.map { Base64.getEncoder().encodeToString(it.encoded) }?.takeIf { it.size >= 2 }
+        } catch (e: Exception) {
+            null
+        } finally {
+            try { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) } catch (e: Exception) { }
+        }
+    }
+
     /** "2026-08-05" -> 202608; null if unreadable. */
     fun claimedPatch(s: String): Int? = Regex("""^(\d{4})-(\d{2})""").find(s)?.let { (it.groupValues[1] + it.groupValues[2]).toIntOrNull() }
 

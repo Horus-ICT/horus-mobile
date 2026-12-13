@@ -58,6 +58,9 @@ private fun WhatWeSee() = HCard(Modifier.fillMaxWidth()) {
         L.t("تاريخ آخر تحديث أمني ونسخة أندرويد ونوع الهاتف", "تاريخ آخر تحديث أمني ونسخة أندرويد ونوع الموبايل", "The security update date, Android version and phone model"),
         L.t("حالة شريحة الأمان", "حالة شريحة الأمان", "The security chip's state"),
         L.t("اسم التطبيق الخطر فقط إن وُجد", "اسم البرنامج الخطر بس لو اتلقى", "Only the name of an app that was flagged"),
+        L.t("عند الانضمام فقط: شهادة من شريحة الأمان تثبت أنه هاتف حقيقي عليه تطبيق حورس الأصلي، مع حالة الإقلاع وتاريخ التحديث (بلا رقم ولا IMEI)",
+            "وقت الانضمام بس: شهادة من شريحة الأمان بتثبت إنه موبايل حقيقي عليه تطبيق حورس الأصلي، ومعاها حالة التشغيل وتاريخ التحديث (من غير رقم ولا IMEI)",
+            "When joining only: a certificate from the security chip proving it is a real phone with the original Horus app, with its boot state and update date (no number or IMEI)"),
     ))
     Spacer(Modifier.height(8.dp))
     Bulleted(L.t("ما لا يُرسل أبدًا", "اللي عمره ما بيتبعت", "What is never sent"), C.Danger, listOf(
@@ -170,7 +173,7 @@ private fun Joined(onLeft: () -> Unit) {
     HCard(Modifier.fillMaxWidth()) {
         if (sent.isEmpty()) Text(L.t("لم يُرسل شيء بعد.", "لسه متبعتش حاجة.", "Nothing has been sent yet."), color = C.Muted, fontSize = 14.sp)
         sent.forEachIndexed { i, s ->
-            val what = when (s.kind) { "summary" -> L.t("ملخص الفحص", "ملخص الفحص", "Scan summary"); "guard" -> L.t("تنبيه الحارس", "تنبيه الحارس", "Horus Guard alert"); else -> L.t("تنبيه الاتصالات", "تنبيه الاتصالات", "Network watch alert") }
+            val what = when (s.kind) { "summary" -> L.t("ملخص الفحص", "ملخص الفحص", "Scan summary"); "guard" -> L.t("تنبيه الحارس", "تنبيه الحارس", "Horus Guard alert"); "join" -> L.t("الانضمام وشهادة شريحة الأمان", "الانضمام وشهادة شريحة الأمان", "Joining and the security chip's certificate"); else -> L.t("تنبيه الاتصالات", "تنبيه الاتصالات", "Network watch alert") }
             Column(Modifier.padding(bottom = 8.dp)) {
                 Text(stamp.format(Date(s.at)) + "  ·  " + what + (if (s.ok) "" else L.t("  ·  لم يصل", "  ·  موصلش", "  ·  not delivered")), color = if (s.ok) C.Text else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 if (sentOpen == i) Text(try { JSONObject(s.body).toString(2) } catch (e: Exception) { s.body }, color = C.Text2, fontSize = 12.sp, style = Ltr)
