@@ -3,8 +3,11 @@ name: Build APK
 on:
   push:
     branches: [main]
+    # documentation alone changes nothing in the app, so it does not build or publish a new version
+    paths-ignore: ["docs/**", "**/*.md"]
   pull_request:          # Horus Studio change requests: build + emulator test + preview, never published
     branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
   workflow_dispatch:
 
 # One publish at a time: two publishes running together could leave the download in a half-updated state.

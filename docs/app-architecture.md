@@ -191,6 +191,7 @@ A change to a security check must add or update a test that fails if the check i
 - Pull request: build both flavours, unit tests, emulator smoke test, screenshots in release `preview-pr-N`.
 - Merge to `main` (owner only): sign with the official key, check the signer SHA-256, publish the APK and
   `version.json` to `horus-mobile-releases`; the Play bundle is kept as the `play-aab` artifact.
+- A change to documentation only (`docs/**`, any `*.md`) does not build or publish: `build.yml` ignores those paths.
 - Never push to `main`. Never touch the release keystore, the intel key or Actions secrets.
 
 ## 14. Adding a feature: checklist
