@@ -26,6 +26,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   permission or the FileProvider, or if the direct one loses them.
 
 ## Where to look
+- docs/app-architecture.md   the developer guide to this app (read first); system-wide docs are private in horusict-site/docs
 - app/src/main/java/com/horusict/shield/   about 6,400 lines of Kotlin
   - Collector.kt, Analyzer.kt, DeepScan.kt, AutoScan.kt   scan engine and scoring
   - EgApps.kt, RepairCheck.kt                             Egyptian bank/wallet checks
@@ -91,3 +92,7 @@ Answer these four in two lines before writing code, and build the answers into t
 7. Read a file fully before changing it. Run the build and tools/smoke.sh expectations
    before opening a PR. Small PRs, one topic each, English titles.
 8. Anything that self-updates, installs packages or runs su belongs in `app/src/direct/` only.
+9. Documentation is part of the change. A PR that changes behaviour, stored data, a permission, a network call,
+   a pipeline or a key updates `docs/app-architecture.md` (and, for anything beyond the app, the private docs in
+   `horusict-site/docs`) and adds a line to `horusict-site/docs/ledger.md`, in the same PR. If nothing documented
+   changes, the PR description says `Docs: not needed (reason)`.
