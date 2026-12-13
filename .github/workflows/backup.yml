@@ -9,6 +9,9 @@ name: Backup to OneDrive
 # requests, Studio people and settings, bait-file hits; tools/kv_dump.py). Each set is one archive encrypted with AES-256 (gpg)
 # plus a SHA256SUMS file. Every Sunday the newest backup is downloaded back, decrypted and checked
 # (restore test). Any failure opens an issue assigned to the owner, so GitHub emails him.
+# Horus review data (KV namespace horus-mdr: devices, summaries, alerts, advice) goes in its own encrypted archive,
+# horus-mdr-<date>.tar.gz.gpg, uploaded to daily and weekly only and always deleted after 30 days, so "delete my
+# data" in the app is complete everywhere within 30 days (the consent screen says so). It never goes to monthly.
 # Not backed up here on purpose: the signing keystore and its passwords. Keep those offline yourself.
 #
 # Secrets (Settings > Secrets and variables > Actions):
@@ -117,10 +120,15 @@ jobs:
           else
             echo "::warning::CF_KV_TOKEN or CF_ACCOUNT_ID not set: the website's KV data is not in this backup"
           fi
+          # Horus review data apart: its own archive, never kept more than 30 days (see the header)
+          M=work/horus-mdr-$D; mkdir -p $M
+          for f in $W/cloudflare-kv/horus-mdr*.json; do [ -e "$f" ] && mv "$f" $M/; done
           (cd $W && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-          tar -C work -cf - horus-$D | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
-            --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o work/horus-$D.tar.gz.gpg 3<<<"$BACKUP_PASSPHRASE"
-          (cd work && sha256sum horus-$D.tar.gz.gpg > horus-$D.tar.gz.gpg.sha256)
+          enc() { tar -C work -cf - "$1" | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o "work/$1.tar.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
+            (cd work && sha256sum "$1.tar.gz.gpg" > "$1.tar.gz.gpg.sha256"); }
+          enc horus-$D
+          if [ -n "$(ls -A $M)" ]; then (cd $M && sha256sum *.json > SHA256SUMS); enc horus-mdr-$D; fi
           ls -la work
           echo "D=$D" >> "$GITHUB_ENV"
       - name: Upload
@@ -129,6 +137,11 @@ jobs:
           for t in ${{ steps.tier.outputs.tiers }}; do
             rclone copy work/ "$REMOTE/$t/" --include "horus-$D.tar.gz.gpg*" --retries 5
             rclone check work/ "$REMOTE/$t/" --include "horus-$D.tar.gz.gpg*" --one-way --download
+            # Horus review data: daily and weekly only, never monthly
+            if [ "$t" != monthly ] && [ -e "work/horus-mdr-$D.tar.gz.gpg" ]; then
+              rclone copy work/ "$REMOTE/$t/" --include "horus-mdr-$D.tar.gz.gpg*" --retries 5
+              rclone check work/ "$REMOTE/$t/" --include "horus-mdr-$D.tar.gz.gpg*" --one-way --download
+            fi
           done
       - name: Retention
         run: |
@@ -138,6 +151,8 @@ jobs:
             n=$(rclone lsf "$REMOTE/$t/" --include "*.gpg" | wc -l)
             if [ "$n" -gt 3 ]; then rclone delete "$REMOTE/$t/" --min-age $age --include "horus-*"; fi
           done
+          # Horus review data is deleted after 30 days in every folder, whatever else is left (a promise to users)
+          for t in daily weekly monthly; do rclone delete "$REMOTE/$t/" --min-age 30d --include "horus-mdr-*" || true; done
       - name: Restore test (Sundays and manual runs)
         if: contains(steps.tier.outputs.tiers, 'weekly') || github.event_name == 'workflow_dispatch'
         run: |
