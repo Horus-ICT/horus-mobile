@@ -58,6 +58,9 @@ private fun WhatWeSee() = HCard(Modifier.fillMaxWidth()) {
         L.t("تاريخ آخر تحديث أمني ونسخة أندرويد ونوع الهاتف", "تاريخ آخر تحديث أمني ونسخة أندرويد ونوع الموبايل", "The security update date, Android version and phone model"),
         L.t("حالة شريحة الأمان", "حالة شريحة الأمان", "The security chip's state"),
         L.t("اسم التطبيق الخطر فقط إن وُجد", "اسم البرنامج الخطر بس لو اتلقى", "Only the name of an app that was flagged"),
+        L.t("عند الانضمام فقط: شهادة من شريحة الأمان تثبت أنه هاتف حقيقي عليه تطبيق حورس الأصلي، مع حالة الإقلاع وتاريخ التحديث (بلا رقم ولا IMEI)",
+            "وقت الانضمام بس: شهادة من شريحة الأمان بتثبت إنه موبايل حقيقي عليه تطبيق حورس الأصلي، ومعاها حالة التشغيل وتاريخ التحديث (من غير رقم ولا IMEI)",
+            "When joining only: a certificate from the security chip proving it is a real phone with the original Horus app, with its boot state and update date (no number or IMEI)"),
     ))
     Spacer(Modifier.height(8.dp))
     Bulleted(L.t("ما لا يُرسل أبدًا", "اللي عمره ما بيتبعت", "What is never sent"), C.Danger, listOf(
@@ -88,9 +91,9 @@ private fun ConsentForm(onJoined: () -> Unit) {
         ListRow(L.t("تنبيهات الحارس", "تنبيهات الحارس", "Horus Guard alerts"), L.t("الكاميرا والميكروفون والصلاحيات الخطرة", "الكاميرا والمايك والصلاحيات الخطيرة", "Camera, microphone and risky permissions"), icon = R.drawable.ic_shield_pulse) { GoldSwitch(guard) { guard = it } }
         ListRow(L.t("تنبيهات الاتصالات", "تنبيهات الاتصالات", "Network watch alerts"), L.t("اسم الخادم واسم التطبيق فقط", "اسم السيرفر واسم البرنامج بس", "Only the server's name and the app's name"), icon = R.drawable.ic_globe, last = true) { GoldSwitch(network) { network = it } }
     }
-    Text(L.t("لا يستطيع أحد في حورس التحكم في هاتفك أو حذف شيء منه. كل ما يُرسل تراه في صفحة \"ما أُرسل إلى حورس\"، وتحذفه كله بزر واحد. تُحذف الملخصات بعد 90 يومًا والتنبيهات بعد سنة.",
-        "محدش في حورس يقدر يتحكم في موبايلك أو يمسح منه حاجة. كل اللي بيتبعت بتشوفه في صفحة \"اللي اتبعت لحورس\"، وتمسحه كله بزرار واحد. الملخصات بتتمسح بعد 90 يوم والتنبيهات بعد سنة.",
-        "No one at Horus can control your phone or delete anything on it. Everything sent is shown on the \"What was sent to Horus\" page, and one button deletes it all. Summaries are deleted after 90 days, alerts after a year."),
+    Text(L.t("لا يستطيع أحد في حورس التحكم في هاتفك أو حذف شيء منه. كل ما يُرسل تراه في صفحة \"ما أُرسل إلى حورس\"، وتحذفه كله بزر واحد. تُحذف الملخصات بعد 90 يومًا والتنبيهات بعد سنة، ويكتمل الحذف من النسخ الاحتياطية المشفّرة خلال 30 يومًا.",
+        "محدش في حورس يقدر يتحكم في موبايلك أو يمسح منه حاجة. كل اللي بيتبعت بتشوفه في صفحة \"اللي اتبعت لحورس\"، وتمسحه كله بزرار واحد. الملخصات بتتمسح بعد 90 يوم والتنبيهات بعد سنة، والمسح من النسخ الاحتياطية المشفّرة بيكمل خلال 30 يوم.",
+        "No one at Horus can control your phone or delete anything on it. Everything sent is shown on the \"What was sent to Horus\" page, and one button deletes it all. Summaries are deleted after 90 days, alerts after a year, and deletion from the encrypted backups completes within 30 days."),
         color = C.Muted, fontSize = 12.sp)
     OutlinedTextField(
         value = invite, onValueChange = { invite = it.filter { ch -> ch.isLetterOrDigit() }.take(8).uppercase(); err = "" }, singleLine = true,
@@ -170,7 +173,7 @@ private fun Joined(onLeft: () -> Unit) {
     HCard(Modifier.fillMaxWidth()) {
         if (sent.isEmpty()) Text(L.t("لم يُرسل شيء بعد.", "لسه متبعتش حاجة.", "Nothing has been sent yet."), color = C.Muted, fontSize = 14.sp)
         sent.forEachIndexed { i, s ->
-            val what = when (s.kind) { "summary" -> L.t("ملخص الفحص", "ملخص الفحص", "Scan summary"); "guard" -> L.t("تنبيه الحارس", "تنبيه الحارس", "Horus Guard alert"); else -> L.t("تنبيه الاتصالات", "تنبيه الاتصالات", "Network watch alert") }
+            val what = when (s.kind) { "summary" -> L.t("ملخص الفحص", "ملخص الفحص", "Scan summary"); "guard" -> L.t("تنبيه الحارس", "تنبيه الحارس", "Horus Guard alert"); "join" -> L.t("الانضمام وشهادة شريحة الأمان", "الانضمام وشهادة شريحة الأمان", "Joining and the security chip's certificate"); else -> L.t("تنبيه الاتصالات", "تنبيه الاتصالات", "Network watch alert") }
             Column(Modifier.padding(bottom = 8.dp)) {
                 Text(stamp.format(Date(s.at)) + "  ·  " + what + (if (s.ok) "" else L.t("  ·  لم يصل", "  ·  موصلش", "  ·  not delivered")), color = if (s.ok) C.Text else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 if (sentOpen == i) Text(try { JSONObject(s.body).toString(2) } catch (e: Exception) { s.body }, color = C.Text2, fontSize = 12.sp, style = Ltr)
@@ -198,8 +201,8 @@ private fun Joined(onLeft: () -> Unit) {
     if (askDelete) AlertDialog(
         onDismissRequest = { askDelete = false }, containerColor = C.Surface,
         title = { Text(L.t("حذف كل بياناتك؟", "تمسح كل بياناتك؟", "Delete all your data?"), color = C.Text, fontWeight = FontWeight.Bold) },
-        text = { Text(L.t("يُحذف من عند حورس الآن كل ما أُرسل من هاتفك ورسائل الفريق، ويتوقف الإرسال. يبقى الفحص على هاتفك كما هو.", "هيتمسح من عند حورس دلوقتي كل اللي اتبعت من موبايلك ورسايل الفريق، والإرسال هيقف. الفحص على موبايلك هيفضل زي ما هو.",
-            "Everything sent from your phone and the team's messages are deleted at Horus now, and sending stops. Scanning on your phone stays as it is."), color = C.Text2) },
+        text = { Text(L.t("يُحذف من عند حورس الآن كل ما أُرسل من هاتفك ورسائل الفريق، ويتوقف الإرسال، وتُحذف من النسخ الاحتياطية المشفّرة خلال 30 يومًا. يبقى الفحص على هاتفك كما هو.", "هيتمسح من عند حورس دلوقتي كل اللي اتبعت من موبايلك ورسايل الفريق، والإرسال هيقف، ومن النسخ الاحتياطية المشفّرة خلال 30 يوم. الفحص على موبايلك هيفضل زي ما هو.",
+            "Everything sent from your phone and the team's messages are deleted at Horus now, and from the encrypted backups within 30 days, and sending stops. Scanning on your phone stays as it is."), color = C.Text2) },
         confirmButton = { TextButton(onClick = {
             askDelete = false
             scope.launch {

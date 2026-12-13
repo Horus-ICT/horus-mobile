@@ -92,8 +92,22 @@ class MdrTest {
         assertEquals("ABCD2345", Mdr.joinBody(c, " abcd2345 ", "eg").getString("invite"))
     }
 
+    @Test fun joiningAddsTheChipCertificateOnlyForAValidChallengeAndChain() {
+        val c = Mdr.Consent(summary = true, guard = false, network = false)
+        val ch = "ab".repeat(32)
+        val j = Mdr.joinBody(c, null, "eg", ch, listOf("MIIB", "MIIC")).getJSONObject("attest")
+        assertEquals(ch, j.getString("challenge")); assertEquals(2, j.getJSONArray("chain").length())
+        assertFalse("no chain", Mdr.joinBody(c, null, "eg", ch, null).has("attest"))
+        assertFalse("one certificate is not a chain", Mdr.joinBody(c, null, "eg", ch, listOf("MIIB")).has("attest"))
+        assertFalse("not a challenge from the server", Mdr.joinBody(c, null, "eg", "x\"}", listOf("MIIB", "MIIC")).has("attest"))
+        assertFalse("upper case or short", Mdr.joinBody(c, null, "eg", "AB".repeat(32), listOf("MIIB", "MIIC")).has("attest"))
+        assertEquals(listOf(0xab.toByte(), 0x01.toByte()), Mdr.hexBytes("ab01").toList())
+        // nothing else rides along with the certificate
+        assertEquals(setOf("consent", "text", "app", "lang", "attest"), Mdr.joinBody(c, null, "eg", ch, listOf("MIIB", "MIIC")).keys().asSequence().toSet())
+    }
+
     @Test fun onlyEverTalksToHorusOverHttps() {
         assertEquals("https://horusict.com/api/mdr/", Mdr.BASE)
-        assertEquals("v1", Mdr.TEXT)
+        assertEquals("v2", Mdr.TEXT)
     }
 }
