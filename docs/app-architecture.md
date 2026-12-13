@@ -1,0 +1,205 @@
+# Horus Shield app: architecture and developer guide
+
+> **بالعربي:** ده دليل كود التطبيق لأي مطوّر جديد: الأجزاء، وإزاي الفحص بيمشي، والشغل اللي بيحصل في الخلفية، والبيانات اللي بتتخزن على الموبايل، وكل اتصال بالإنترنت بيعمله التطبيق وبيبعت فيه إيه، والصلاحيات وسببها، والشاشات، والاختبارات، وخطوات إضافة ميزة. التصميم العام للنظام كله (السيرفر والاستوديو والحماية) في توثيق خاص في مستودع الموقع، وبيتدّي للمطوّر لما ينضم.
+
+Scope: the Android app in this repository. The system-wide design (servers, Horus Studio, security, operations)
+is in the private documentation in `Horus-ICT/horusict-site/docs`, given to developers who join the project.
+Working rules for every change are in [CLAUDE.md](../CLAUDE.md); read them first.
+
+## 1. At a glance
+
+| | |
+| --- | --- |
+| Language and UI | Kotlin, Jetpack Compose (Material 3), single activity |
+| Android | minSdk 26 (Android 8), target and compile SDK 35 |
+| Libraries | AndroidX (Compose, Activity, Core), Kotlin coroutines, WorkManager. **No third-party SDKs**: no analytics, no ads, no crash reporter |
+| Design rules | Scans run on the phone; read-only (fix buttons open system settings); every string in English, Arabic (MSA) and Egyptian Arabic; never "you are protected", say "no signs found" |
+| Builds | Flavour dimension `dist`: `direct` (GitHub APK, self-update, optional root tools) and `play` (Google Play, neither) |
+| Versioning | `versionCode` = CI run number, `versionName` = `1.0.<run>` |
+
+## 2. Runtime architecture
+
+```mermaid
+flowchart TB
+  subgraph UI["UI (Compose, package ui)"]
+    main["MainActivity: one screen at a time from App.screen"]
+    screens["Screens, ResultScreens, LinkScreen, Guard, Radar, AskHorus, Settings, Review, Legal"]
+  end
+  subgraph State["State"]
+    app["App (AppState.kt): screen, last scan, flags"]
+    prefs[("Prefs: private SharedPreferences")]
+  end
+  subgraph Engine["Scan engine"]
+    col["Collector: reads the phone"] --> deep["DeepScan: hashes, autostart, hidden apps"]
+    deep --> an["Analyzer: findings and score"]
+    attest["Attest + DeviceTruth: security chip, patch level"] --> an
+    an --> ver["Verdict: compromised, suspicious, exposed, clear"]
+  end
+  subgraph Checks["On-demand checks"]
+    url["UrlCheck: links"]
+    msg["MsgCheck: shared messages"]
+    trk["Trackers: Bluetooth radar"]
+    rep["RepairCheck, ScamReports, Canary"]
+  end
+  subgraph Background["Background"]
+    work["WorkManager: ScanWorker, IntelWorker, UpdateWorker"]
+    svc["Services: GuardService, NetWatchService, GuardBoot"]
+  end
+  intel[("Intel: signed pack + Control file")]
+  main --> screens --> app
+  app --> Engine
+  Engine --> intel
+  Checks --> intel
+  work --> Engine
+  work --> intel
+  svc --> app
+  app --> prefs
+```
+
+## 3. Source map
+
+All under `app/src/main/java/com/horusict/shield/` unless noted.
+
+| Area | Files | Responsibility |
+| --- | --- | --- |
+| Entry and state | `MainActivity.kt`, `AppState.kt` (`App`, `Screen`), `Model.kt` (`L` strings, data classes), `History.kt` | Navigation, last scan, language, the last 10 scans |
+| Scan engine | `Collector.kt`, `DeepScan.kt`, `Analyzer.kt`, `Verdict.kt`, `Timeline.kt` | Read the phone (no root), deep checks, findings and score, the one-line verdict, the story of what happened |
+| Device truth | `Attest.kt`, `DeviceTruth.kt`, `RootScan.kt` | Key attestation from the security chip, exploited flaws not patched, root detection |
+| Threat intel | `Intel.kt`, `IntelWork.kt`, `Control.kt`, `assets/intel-snapshot.json` | Download and verify the signed pack, Bloom filter lookups, the signed control file |
+| Egyptian specifics | `EgApps.kt`, `RepairCheck.kt` | Fake bank and wallet apps; before and after a repair shop |
+| Link and message checks | `UrlCheck.kt`, `LinkEval.kt` (debug), `MsgCheck.kt` | Link check without opening the page; scam signs in a shared SMS or WhatsApp message |
+| Horus Guard | `Guard.kt` (service), `GuardRules.kt` (pure rules), `ui/Guard.kt` | Camera, microphone and risky-access alerts while the phone is not in use |
+| Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains |
+| Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
+| Trackers | `Trackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only) |
+| Reports | `ScamReports.kt` | Kept on the phone; sent only when the person taps Send |
+| Horus review | `Mdr.kt`, `ui/Review.kt` | Opt-in managed monitoring: consent, sending, "what was sent", advice |
+| Studio content | `Studio.kt`, `assets/studio/*.json`, `assets/askhorus.json` | Texts, features, helplines, Ask Horus edited from Horus Studio |
+| Updates | `UpdateCheck.kt`, `app/src/direct/.../Updater.kt` | Version check and Studio alerts (both builds); install (direct only) |
+| Root tools | `app/src/direct/.../Su.kt` | Optional, direct build only; the Play build has stubs that never run `su` |
+| UI | `ui/Components.kt`, `ui/Wording.kt`, `ui/Screens.kt`, `ui/ResultScreens.kt`, `ui/LinkScreen.kt`, `ui/Settings.kt`, `ui/AskHorus.kt`, `ui/Cleanup.kt`, `ui/Legal.kt` | Screens and shared building blocks |
+
+## 4. The scan
+
+1. `App.startScan()` (button) or `ScanWorker` (automatic) calls `Collector` on `Dispatchers.IO`.
+2. `Collector` reads settings, installed apps with their install source, permissions, accessibility services,
+   device admins, notification listeners, and the security patch level. Nothing is changed.
+3. `DeepScan` hashes the APK of every app from outside a store (and hidden apps) and compares with known-malware
+   hashes in the signed intel; finds apps that start themselves.
+4. `Attest` asks the security chip for a key attestation; `DeviceTruth` turns it, plus the exploited-flaw list in
+   the pack, into findings.
+5. `Analyzer.analyze(data, intel)` produces findings (each with a severity, a reason and a fix) and a score;
+   `Verdict` decides the headline from evidence only.
+6. The result is shown, stored in `History`, and, only if the person joined Horus review and allowed the scan
+   summary, `Mdr.afterScan` sends the summary.
+
+## 5. Background work
+
+| What | Kind | When | Notes |
+| --- | --- | --- | --- |
+| `ScanWorker` (`AutoScan.kt`) | WorkManager periodic | Every N hours if the person switched it on | Notifies only when something new and important appears |
+| `IntelWorker` (`IntelWork.kt`) | WorkManager periodic | Every 24 hours (Wi-Fi), every 3 days on mobile data | Downloads only the signed pack |
+| `UpdateWorker` (`UpdateCheck.kt`) | WorkManager periodic | About every 12 hours | Version check, urgent alert, control file, bait-link check, Horus review sync |
+| `GuardService` | Foreground service (`specialUse`) | While Horus Guard is on | Quiet persistent notification; restarted after boot by `GuardBoot` |
+| `NetWatchService` | `VpnService` | While network watch is on | Only a fake DNS server's address is routed into it |
+
+## 6. Data on the phone
+
+Everything is in the app's private storage (`Prefs`, SharedPreferences). Main keys:
+
+| Group | Keys |
+| --- | --- |
+| Settings | `lang`, `theme`, `autoHours`, `guardOn`, `netWatch`, `rootMode`, `rootUndo` |
+| Scans | `snapshot`, `lastScanAt`, `lastScore`, `lastVerdict`, `lastAutoScan`, `history` |
+| Intel and control | `intelChecked`, `controlChecked`, `controlJson`, `controlSig`, `rolloutBucket`, `egPins` |
+| Guard | `guardLog`, `guardDetail` |
+| Bait file | `canaryToken`, `canaryUri`, `canaryChecked`, `canaryOpened`, `canaryCountry` |
+| Updates and alerts | `updateChecked`, `notifiedUpdate`, `alertCache`, `alertChecked`, `alertDismissed`, `alertNotified`, `openToken` |
+| Horus review | `mdrId`, `mdrToken`, `mdrConsent`, `mdrLog` (last 50 sends), `mdrQueue`, `mdrInbox`, `mdrAudit`, `mdrSeenMsg`, `mdrTester` |
+| Other | `waDone` |
+
+## 7. Every network call
+
+The privacy rule: nothing about the person leaves the phone without their recorded consent. A new call needs a
+line in its pull request: what is sent, to whom, why.
+
+| Call | When | Sends | Code |
+| --- | --- | --- | --- |
+| `github.com/Horus-ICT/horus-intel/releases/download/intel/...` | `IntelWorker`, `Control` | Nothing about the person | `Intel.kt`, `Control.kt` |
+| `github.com/Horus-ICT/horus-mobile-releases/.../version.json`, `HorusShield.apk` | `UpdateWorker` (APK: direct build, person's choice) | Nothing about the person | `UpdateCheck.kt`, `Updater.kt` |
+| `horusict.com/alert.json` | `UpdateWorker` | Nothing | `UpdateCheck.kt` |
+| `horusict.com/api/canary/<token>` | If the bait file is on | The random token | `Canary.kt` |
+| `horusict.com/api/report` | Only when the person taps Send | The reported link or number, channel, app version, language | `ScamReports.kt` |
+| The checked link's own server, `rdap.org/domain/...` | When the person checks a link | Header-only requests to the link; the domain name to RDAP | `UrlCheck.kt` |
+| `horusict.com/api/mdr/*` | Only after joining Horus review, only the types switched on | See `Mdr.kt` and the consent screen | `Mdr.kt` |
+
+## 8. Permissions and why
+
+| Permission | Why | Play policy note |
+| --- | --- | --- |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Intel, updates, link check, Wi-Fi vs mobile data | Normal |
+| `QUERY_ALL_PACKAGES` | A security scanner must see every installed app | Allowed for antivirus / device security apps; declared in Play Console |
+| `PACKAGE_USAGE_STATS` | Which apps started background services (Guard), data used at night | Special access the person grants in Settings |
+| `REQUEST_DELETE_PACKAGES` | "Uninstall" fix opens the system uninstall dialog | Person confirms each time |
+| `POST_NOTIFICATIONS` | Alerts | Runtime permission |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Horus Guard service | `specialUse` needs a Play declaration (open item) |
+| `RECEIVE_BOOT_COMPLETED` | Restart Guard after a reboot | Normal |
+| `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never stored or sent |
+| `REQUEST_INSTALL_PACKAGES` + FileProvider | Self-update | **Direct build only** (`app/src/direct/AndroidManifest.xml`); `tools/check-flavours.sh` fails CI if the Play build gains them |
+| VPN (`BIND_VPN_SERVICE` on the service) | Network watch | VpnService declaration needed for Play (open item) |
+
+## 9. Screens and navigation
+
+`App.screen` (enum `Screen`) decides what `MainActivity` shows; back goes to a fixed parent. Bottom tabs
+(`Tab`): Security, Tools, Settings.
+
+`HOME`, `SCANNING`, `RESULT`, `TIMELINE`, `LINK` (link and message check), `TOOLS`, `REPORTS`, `SCAMREPORT`,
+`BANKAPPS`, `REPAIR`, `WHATSAPP`, `TRACKERS`, `HELP` (someone is watching me: safety plan), `ASK` (Ask Horus),
+`SETTINGS`, `REVIEW` (Horus review), `ABOUT`, `LEGAL`.
+
+## 10. Texts and languages
+
+`L.t(msa, eg, en)` returns the text for the chosen language (`L.lang`: `en`, `ar` for MSA, `eg` for Egyptian).
+Horus Studio can override any text by its English key through `assets/studio/texts.json`. Every new string needs
+all three languages.
+
+## 11. Remote content and control
+
+- `assets/studio/features.json`: services on or off, home tile order. `Studio.on(x)` is on unless switched off;
+  `Studio.optedIn(x)` (Horus review) is off unless switched on by name.
+- `assets/studio/texts.json`, `helplines.json`, `askhorus.json`: edited in Studio, shipped with the next update.
+- Signed `control.json` (read every 30 minutes at most): switch a feature off, set a minimum version, staged
+  rollout. Ignored unless the signature is good.
+
+## 12. Tests
+
+| Kind | Where | Run |
+| --- | --- | --- |
+| Unit tests | `app/src/test` (and `app/src/testDirect` for `UpdaterTest`) | `gradle testDirectDebugUnitTest` |
+| Emulator journey | `tools/smoke.sh` (API 34, direct debug APK) | CI on every pull request and push |
+| Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
+| Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set | Unit tests |
+| Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
+
+Unit test files: `AttestTest`, `CanaryTest`, `CleartextGuardTest`, `ControlTest`, `DeviceTruthTest`, `DnsTest`,
+`GuardRulesTest`, `IntelSignatureTest`, `MdrTest`, `MsgCheckTest`, `PhonePackTest`, `PopularFileTest`,
+`TimelineTest`, `UpdatePolicyTest`, `UrlCheckTest`, `VerdictTest`, `UpdaterTest`, plus `ui/` tests.
+A change to a security check must add or update a test that fails if the check is weakened.
+
+## 13. Build and release
+
+- Pull request: build both flavours, unit tests, emulator smoke test, screenshots in release `preview-pr-N`.
+- Merge to `main` (owner only): sign with the official key, check the signer SHA-256, publish the APK and
+  `version.json` to `horus-mobile-releases`; the Play bundle is kept as the `play-aab` artifact.
+- Never push to `main`. Never touch the release keystore, the intel key or Actions secrets.
+
+## 14. Adding a feature: checklist
+
+1. Answer the four questions in `CLAUDE.md` ("deeper, not bigger") before writing code.
+2. Pure logic in a function with no Android calls, so a unit test can cover every branch (like `GuardRules`,
+   `Verdict`, `DeviceTruth`, `Mdr.summary`).
+3. Every string in three languages; no "you are protected".
+4. A new permission: state the Play policy that allows it. A new network call: what, to whom, why.
+5. Anything that self-updates, installs or runs `su` goes in `app/src/direct` only.
+6. Hide it behind `features.json` if it should be switched on from Studio.
+7. Update this guide and add a line to the ledger in the private documentation, in the same pull request.
