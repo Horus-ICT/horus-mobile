@@ -201,8 +201,8 @@ private fun Joined(onLeft: () -> Unit) {
     if (askDelete) AlertDialog(
         onDismissRequest = { askDelete = false }, containerColor = C.Surface,
         title = { Text(L.t("حذف كل بياناتك؟", "تمسح كل بياناتك؟", "Delete all your data?"), color = C.Text, fontWeight = FontWeight.Bold) },
-        text = { Text(L.t("يُحذف من عند حورس الآن كل ما أُرسل من هاتفك ورسائل الفريق، ويتوقف الإرسال. يبقى الفحص على هاتفك كما هو.", "هيتمسح من عند حورس دلوقتي كل اللي اتبعت من موبايلك ورسايل الفريق، والإرسال هيقف. الفحص على موبايلك هيفضل زي ما هو.",
-            "Everything sent from your phone and the team's messages are deleted at Horus now, and sending stops. Scanning on your phone stays as it is."), color = C.Text2) },
+        text = { Text(L.t("يُحذف من عند حورس الآن كل ما أُرسل من هاتفك ورسائل الفريق، ويتوقف الإرسال، وتُحذف من النسخ الاحتياطية المشفّرة خلال 30 يومًا. يبقى الفحص على هاتفك كما هو.", "هيتمسح من عند حورس دلوقتي كل اللي اتبعت من موبايلك ورسايل الفريق، والإرسال هيقف، ومن النسخ الاحتياطية المشفّرة خلال 30 يوم. الفحص على موبايلك هيفضل زي ما هو.",
+            "Everything sent from your phone and the team's messages are deleted at Horus now, and from the encrypted backups within 30 days, and sending stops. Scanning on your phone stays as it is."), color = C.Text2) },
         confirmButton = { TextButton(onClick = {
             askDelete = false
             scope.launch {
