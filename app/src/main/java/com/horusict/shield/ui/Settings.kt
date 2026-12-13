@@ -49,6 +49,8 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
     // root tools: only in the direct build, and only when Horus Studio has them switched on
     val rootTools = com.horusict.shield.BuildConfig.ROOT_TOOLS && Studio.on("root")
     var rootOpen by rememberSaveable { mutableStateOf(App.rootOn || App.rootDetected) }
+    // test mode for Horus review (seven taps on the version line); state here so the section shows at once
+    var tester by remember { mutableStateOf(com.horusict.shield.Mdr.tester) }
     fun openNotifSettings() {
         try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
     }
@@ -108,7 +110,7 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
             }
 
             // Horus review: hidden until Horus Studio switches it on by name
-            if (com.horusict.shield.Mdr.offered) {
+            if (com.horusict.shield.Mdr.offered || tester) {
                 SectionTitle(L.t("مراجعة حورس", "مراجعة حورس", "Horus review"))
                 HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                     ListRow(L.t("خبير من حورس يراجع تنبيهاتك", "خبير من حورس يراجع تنبيهاتك", "A Horus expert reviews your alerts"),
@@ -141,7 +143,6 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
 
             // tapping the version line seven times shows Horus review on this phone, for testing before it opens
             var taps by remember { mutableStateOf(0) }
-            var tester by remember { mutableStateOf(com.horusict.shield.Mdr.tester) }
             Text("Horus Shield " + BuildConfig.VERSION_NAME + ", Horus ICT", color = C.Dim, fontSize = 12.sp, style = Ltr,
                 modifier = Modifier.fillMaxWidth().clickable {
                     taps++
