@@ -191,7 +191,12 @@ A change to a security check must add or update a test that fails if the check i
 - Pull request: build both flavours, unit tests, emulator smoke test, screenshots in release `preview-pr-N`.
 - Merge to `main` (owner only): sign with the official key, check the signer SHA-256, publish the APK and
   `version.json` to `horus-mobile-releases`; the Play bundle is kept as the `play-aab` artifact.
-- A change to documentation only (`docs/**`, any `*.md`) does not build or publish: `build.yml` ignores those paths.
+- A change to documentation only (`docs/**`, any `*.md`) or to the dev environment (`.devcontainer/**`) does not build
+  or publish: `build.yml` ignores those paths.
+- Ready-made environment: open the repository in GitHub Codespaces (Code > Codespaces > Create) or in VS Code Dev
+  Containers. `.devcontainer/` installs JDK 17, Gradle 8.11.1 and Android SDK 35 (pinned download, SHA-256 checked),
+  then `gradle testDirectDebugUnitTest` and `gradle assembleDirectDebug` work as in CI. It holds no keys: release
+  builds happen only in CI. The emulator test still runs in CI (Codespaces has no hardware acceleration).
 - Never push to `main`. Never touch the release keystore, the intel key or Actions secrets.
 
 ## 14. Adding a feature: checklist
