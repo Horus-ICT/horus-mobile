@@ -45,6 +45,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/health.py
+      - name: Send the waiting Horus review alerts to the team
+        # The site emails critical alerts at once; high alerts wait for an hourly digest, and this call makes sure
+        # it goes out even when no phone talks to the site. Nothing is sent from here and nothing comes back but a count.
+        if: github.event_name != 'workflow_run'
+        run: curl -fsS --max-time 30 -X POST -H 'content-type: application/json' -d '{}' https://horusict.com/api/mdr/flush || echo "::warning::flush failed"
       - name: Publish the result for Horus Studio
         env:
           GH_TOKEN: ${{ github.token }}
