@@ -92,6 +92,21 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # a workflow file GitHub cannot read silently stops running (the hourly health check did, 2026-12-13)
+      - name: Every workflow file is valid YAML
+        run: |
+          python3 - <<'PY'
+          import glob, sys, yaml
+          bad = []
+          for f in sorted(glob.glob(".github/workflows/*.yml")):
+              try:
+                  w = yaml.safe_load(open(f))
+                  if not isinstance(w, dict) or "jobs" not in w: bad.append(f + ": no jobs")
+              except yaml.YAMLError as e:
+                  bad.append(f"{f}: {e}")
+          print("\n".join(bad) or "all workflow files are valid")
+          sys.exit(1 if bad else 0)
+          PY
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
