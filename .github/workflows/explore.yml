@@ -22,9 +22,11 @@ jobs:
           gradle-version: '8.11.1'
       - name: Build the debug APK
         # a high version number, so the walk does not show the "new version" card a stale build would
-        env:
-          GITHUB_RUN_NUMBER: "9999"
-        run: gradle assembleDirectDebug && cp app/build/outputs/apk/direct/debug/*.apk app-debug.apk
+        run: |
+          sed -i 's/System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1/9999/; s/"1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")/"1.0.9999-review"/' app/build.gradle.kts
+          grep -n "versionCode\|versionName" app/build.gradle.kts
+          gradle assembleDirectDebug && cp app/build/outputs/apk/direct/debug/*.apk app-debug.apk
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

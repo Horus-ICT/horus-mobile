@@ -33,6 +33,21 @@ for n in E.parse(sys.argv[1]).iter('node'):
     seen.add(key); print((a+c)//2,(b+d)//2,lab)
 PY
 }
+# close a system dialog the app opened (VPN consent, permission prompt): tap its cancel button, else go back
+dismiss() {
+  dump /tmp/d.xml
+  xy=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as E
+try:
+    for n in E.parse('/tmp/d.xml').iter('node'):
+        t=(n.get('text') or '').strip().lower()
+        if t in ('cancel','deny',"don't allow","don\u2019t allow",'not now','إلغاء','رفض','عدم السماح'):
+            a,b,c,d=map(int,re.findall(r'-?\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+except Exception: pass
+PY
+)
+  if [ -n "$xy" ]; then adb shell input tap $xy </dev/null; else adb shell input keyevent 4 </dev/null; fi; sleep 1
+}
 open() { adb shell </dev/null am start -n $A --es horus_lang "$LANGX" --es horus_screen "$1" >/dev/null; sleep 3; }
 scrolls() { for i in 1 2 3; do adb shell input swipe 540 1700 540 500 350 </dev/null; sleep 1; snap "$1-scroll$i"; done; adb shell input swipe 540 500 540 1700 200 </dev/null; adb shell input swipe 540 500 540 1700 200 </dev/null; sleep 1; }
 walk() { # $1 screen extra
@@ -55,8 +70,7 @@ walk() { # $1 screen extra
     case "$f" in $P/*) ;; *) what="left-app:$f";; esac
     echo -e "$id\tTAP\t$scr\t$lab\t$what" >> $LOG
     # leave dialogs, system screens and pickers
-    adb shell input keyevent 4 </dev/null; sleep 1
-    case "$(fg)" in $P/*) ;; *) adb shell input keyevent 4 </dev/null; sleep 1; case "$(fg)" in $P/*) ;; *) adb shell am start -n $A </dev/null >/dev/null; sleep 2;; esac;; esac
+    case "$(fg)" in $P/*) adb shell input keyevent 4 </dev/null; sleep 1;; *) dismiss; case "$(fg)" in $P/*) ;; *) dismiss; case "$(fg)" in $P/*) ;; *) adb shell am start -n $A </dev/null >/dev/null; sleep 2;; esac;; esac;; esac
   done
   exec 3<&-
 }
@@ -75,8 +89,8 @@ for s in home tools settings reports about legal link ask bankapps repair whatsa
 adb shell am start -n $A --ez horus_autoscan true >/dev/null; sleep 3; snap scanning; sleep 60; snap result
 for i in 1 2 3 4 5 6; do adb shell input swipe 540 1700 540 500 350; sleep 1; snap result-scroll$i; done
 # shared message and tapped link
-adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "مبروك كسبت 50000 جنيه من فودافون كاش ادخل على http://vodafone-cash-gift.top/claim واكتب الرقم السري" -n $A >/dev/null; sleep 4; snap shared-scam
-adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "تم خصم 150.00 جم من حسابك. الرصيد المتاح 2,340.55 جم. البنك الأهلي المصري" -n $A >/dev/null; sleep 4; snap shared-bank-sms
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'مبروك كسبت 50000 جنيه من فودافون كاش ادخل على http://vodafone-cash-gift.top/claim واكتب الرقم السري'" -n $A >/dev/null; sleep 4; snap shared-scam
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 150.00 جم من حسابك. الرصيد المتاح 2,340.55 جم. البنك الأهلي المصري'" -n $A >/dev/null; sleep 4; snap shared-bank-sms
 adb shell am start -a android.intent.action.VIEW -d "http://nbe-eg.verify-account.top/login" -n $A >/dev/null; sleep 15; snap tapped-lookalike
 adb shell am start -a android.intent.action.VIEW -d "https://www.nbe.com.eg" -n $A >/dev/null; sleep 15; snap tapped-real-bank
 # English pass of the main screens
