@@ -536,7 +536,14 @@ object Analyzer {
             if (!deep.usageAccess) verified.add(L.t("لم يُجرَ فحص استهلاك البيانات: يلزم إذن Usage access", "فحص استهلاك البيانات متعملش: محتاج إذن Usage access", "Data-usage check skipped: needs Usage access"))
             if (deep.apkHashes.isNotEmpty()) verified.add(
                 if (intel.malwareHashes.isEmpty()) L.t("حُسبت بصمات ${deep.apkHashes.size} تطبيق، لكن قائمة البصمات الخبيثة ما زالت فارغة في قاعدة التهديدات", "اتحسبت بصمة ${deep.apkHashes.size} تطبيق، بس قايمة البصمات الخبيثة لسه فاضية في قاعدة التهديدات", "${deep.apkHashes.size} app fingerprints taken, but the malware-hash list is still empty in the threat intel")
-                else L.t("بصمات ${deep.apkHashes.size} تطبيق من خارج المتجر غير موجودة في قائمة البرمجيات الخبيثة (${intel.malwareHashes.size})", "بصمات ${deep.apkHashes.size} تطبيق من برّه المتجر مش في قايمة البرمجيات الخبيثة (${intel.malwareHashes.size})", "${deep.apkHashes.size} sideloaded app fingerprints are not in the malware list (${intel.malwareHashes.size})"))
+                else {
+                    // system apps are fingerprinted too (malware that comes preinstalled), so say how many of each
+                    val sys = d.apps.filter { it.system }.map { it.pkg }.toSet()
+                    val nSys = deep.apkHashes.keys.count { it in sys }; val nOut = deep.apkHashes.size - nSys
+                    L.t("بصمات $nOut تطبيق من خارج المتجر و$nSys من تطبيقات النظام غير موجودة في قائمة البرمجيات الخبيثة (${intel.malwareHashes.size})",
+                        "بصمات $nOut تطبيق من برّه المتجر و$nSys من تطبيقات النظام مش في قايمة البرمجيات الخبيثة (${intel.malwareHashes.size})",
+                        "Fingerprints of $nOut apps from outside a store and $nSys system apps are not in the malware list (${intel.malwareHashes.size})")
+                })
             if (deep.dnsChecked && deep.dnsBad.isEmpty()) verified.add(L.t("خادم DNS على هذه الشبكة يرد بشكل صحيح", "الـ DNS على الشبكة دي بيرد صح", "DNS on this network answers honestly"))
         }
 
