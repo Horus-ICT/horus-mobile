@@ -1,10 +1,10 @@
 name: Review walk (emulator)
 # Independent review: build the debug APK and walk every screen and button on an emulator (tools/explore.sh).
-# Runs only for pull requests that change the walk itself. Publishes the screenshots to the "review-walk"
+# Runs only on pushes to the review-explore branch (never main, never a release). Publishes the screenshots to the "review-walk"
 # pre-release (not for users). No secrets are used.
 on:
-  pull_request:
-    paths: [tools/explore.sh, .github/workflows/explore.yml]
+  push:
+    branches: [review-explore]
 permissions:
   contents: write
 jobs:
