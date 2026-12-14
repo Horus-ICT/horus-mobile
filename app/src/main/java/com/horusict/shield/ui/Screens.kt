@@ -423,13 +423,35 @@ fun AboutScreen() {
     }
 }
 
+/**
+ * The release notes are written English first, then Arabic. Show only the part in the person's language,
+ * and only the first lines until they ask for more, so the card never pushes the scan button off the screen.
+ */
+internal fun notesFor(notes: String, arabic: Boolean): List<String> {
+    val lines = notes.lines().map { it.trim() }.filter { it.isNotEmpty() }
+    val firstAr = lines.indexOfFirst { l -> l.any { it in '\u0600'..'\u06FF' } }
+    val part = when {
+        firstAr < 0 -> lines
+        arabic -> lines.drop(firstAr)
+        firstAr == 0 -> lines
+        else -> lines.take(firstAr)
+    }
+    // the heading line ("What's new in Horus Shield:") repeats the card's title
+    return part.filterIndexed { i, l -> !(i == 0 && l.endsWith(":")) }
+}
+
 @Composable
 fun UpdateBanner() {
     val u = App.update ?: return
     val ctx = LocalContext.current
+    var all by remember(u.name) { mutableStateOf(false) }
     HCard(Modifier.fillMaxWidth(), accent = true) {
         Text(L.t("توجد نسخة جديدة: ", "فيه نسخة جديدة: ", "New version available: ") + u.name, color = C.GoldLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        if (u.notes.isNotBlank()) Text(u.notes, color = C.Text2, fontSize = 13.sp)
+        val notes = notesFor(u.notes, L.ar)
+        if (notes.isNotEmpty()) {
+            Text((if (all) notes else notes.take(3)).joinToString("\n"), color = C.Text2, fontSize = 13.sp)
+            if (notes.size > 3) ActionText(if (all) L.t("أقل", "أقل", "Less") else L.t("كل الجديد (${notes.size})", "كل الجديد (${notes.size})", "Everything new (${notes.size})")) { all = !all }
+        }
         if (App.needInstallPermission) {
             Text(L.t("يحتاج أندرويد إلى أن تسمح لـ Horus Shield بتثبيت تحديثاته. فعّل «Allow from this source» ثم عُد واضغط تحديث مرة أخرى.", "أندرويد محتاج تسمح لـ Horus Shield يسطّب التحديثات بتاعته. فعّل «Allow from this source» وارجع دوس تحديث تاني.",
                 "Android needs you to let Horus Shield install its own updates. Turn on «Allow from this source», come back and tap Update again."), color = C.Text, fontSize = 13.sp)
