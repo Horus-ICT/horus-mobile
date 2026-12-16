@@ -168,7 +168,7 @@ object MsgCheck {
         // 9. a lure with a link to a site that is not the official one: the commonest scam SMS in Egypt
         //    ("you won, go here", "your parcel is held, pay here", "your account will be stopped, update here")
         val link = UrlCheck.extract(raw)
-        val host = link?.let { runCatching { java.net.URI(if (it.contains("://")) it else "http://$it").host }.getOrNull() }
+        val host = link?.let { runCatching { java.net.URI(if (it.contains("://")) it else "https://$it").host }.getOrNull() }
         val lure = baits.any { it in setOf("prize", "parcel", "fees") } || pressure ||
             any(text, listOf("حدث بياناتك", "تحديث بياناتك", "تحديث البيانات", "تفعيل حسابك", "استلام الجائزه", "استلام جائزتك", "update your details", "verify your account", "claim your"))
         if (host != null && lure && !UrlCheck.isOfficial(host)) {
