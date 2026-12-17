@@ -67,7 +67,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | Device truth | `Attest.kt`, `DeviceTruth.kt`, `RootScan.kt` | Key attestation from the security chip, exploited flaws not patched, root detection |
 | Threat intel | `Intel.kt`, `IntelWork.kt`, `Control.kt`, `assets/intel-snapshot.json` | Download and verify the signed pack, Bloom filter lookups, the signed control file |
 | Egyptian specifics | `EgApps.kt`, `RepairCheck.kt` | Fake bank and wallet apps; before and after a repair shop |
-| Link and message checks | `UrlCheck.kt`, `LinkEval.kt` (debug), `MsgCheck.kt` | Link check without opening the page; scam signs in a shared SMS or WhatsApp message |
+| Link and message checks | `UrlCheck.kt`, `LinkEval.kt` (debug), `MsgCheck.kt` | Link check without opening the page; scam signs in a shared SMS or WhatsApp message, including a lure (prize, parcel, account stop) that sends you to a site that is not official or well known. The message card is always shown for a shared message |
 | Horus Guard | `Guard.kt` (service), `GuardRules.kt` (pure rules), `ui/Guard.kt` | Camera, microphone and risky-access alerts while the phone is not in use |
 | Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains |
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
@@ -178,7 +178,7 @@ all three languages.
 | Unit tests | `app/src/test` (and `app/src/testDirect` for `UpdaterTest`) | `gradle testDirectDebugUnitTest` |
 | Emulator journey | `tools/smoke.sh` (API 34, direct debug APK) | CI on every pull request and push |
 | Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
-| Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set | Unit tests |
+| Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set, plus real-format SMS (`sms_formats.tsv`: real bank, wallet, telecom and shop messages must never be flagged) | Unit tests |
 | Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
 
 Unit test files: `AttestTest`, `CanaryTest`, `CleartextGuardTest`, `ControlTest`, `DeviceTruthTest`, `DnsTest`,

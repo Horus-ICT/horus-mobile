@@ -176,7 +176,8 @@ fun LinkScreen() {
             )
             Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص الرابط", "افحص اللينك", "Check link"), { App.checkLink(text) }, enabled = !App.linkBusy && text.isNotBlank())
             // the words of a shared message, under the button so the link check stays where it was
-            if (m != null && m.verdict != "none") MessageCard(m)
+            // always shown for a shared message, so the person knows its words were read too
+            if (m != null) MessageCard(m)
             if (App.linkBusy) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = C.Teal, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
