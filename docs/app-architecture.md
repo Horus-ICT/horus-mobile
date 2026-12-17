@@ -77,7 +77,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | Studio content | `Studio.kt`, `assets/studio/*.json`, `assets/askhorus.json` | Texts, features, helplines, Ask Horus edited from Horus Studio |
 | Updates | `UpdateCheck.kt`, `app/src/direct/.../Updater.kt` | Version check and Studio alerts (both builds); install (direct only) |
 | Root tools | `app/src/direct/.../Su.kt` | Optional, direct build only; the Play build has stubs that never run `su` |
-| UI | `ui/Components.kt`, `ui/Wording.kt`, `ui/Screens.kt`, `ui/ResultScreens.kt`, `ui/LinkScreen.kt`, `ui/Settings.kt`, `ui/AskHorus.kt`, `ui/Cleanup.kt`, `ui/Legal.kt` | Screens and shared building blocks |
+| UI | `ui/Components.kt`, `ui/Wording.kt`, `ui/Screens.kt`, `ui/ResultScreens.kt`, `ui/LinkScreen.kt`, `ui/Settings.kt`, `ui/AskHorus.kt`, `ui/Cleanup.kt`, `ui/Legal.kt`, `ui/Welcome.kt` | Screens and shared building blocks |
 
 ## 4. The scan
 
@@ -109,7 +109,7 @@ Everything is in the app's private storage (`Prefs`, SharedPreferences). Main ke
 
 | Group | Keys |
 | --- | --- |
-| Settings | `lang`, `theme`, `autoHours`, `guardOn`, `netWatch`, `rootMode`, `rootUndo` |
+| Settings | `welcomed` (the first-start screen was passed), `lang`, `theme`, `autoHours`, `guardOn`, `netWatch`, `rootMode`, `rootUndo` |
 | Scans | `snapshot`, `lastScanAt`, `lastScore`, `lastVerdict`, `lastAutoScan`, `history` |
 | Intel and control | `intelChecked`, `controlChecked`, `controlJson`, `controlSig`, `rolloutBucket`, `egPins` |
 | Guard | `guardLog`, `guardDetail` |
@@ -156,6 +156,13 @@ line in its pull request: what is sent, to whom, why.
 `HOME`, `SCANNING`, `RESULT`, `TIMELINE`, `LINK` (link and message check), `TOOLS`, `REPORTS`, `SCAMREPORT`,
 `BANKAPPS`, `REPAIR`, `WHATSAPP`, `TRACKERS`, `HELP` (someone is watching me: safety plan), `ASK` (Ask Horus),
 `SETTINGS`, `REVIEW` (Horus review), `ABOUT`, `LEGAL`.
+
+First start (`ui/Welcome.kt`): until `welcomed` is saved, `HOME` shows the welcome screen instead. It offers the
+three languages (Egyptian Arabic is chosen first when the phone's language is Arabic), says in three lines what the
+app does, that nothing leaves the phone without consent and that it changes nothing on its own, then Start saves
+the language and `welcomed`. It asks for no permission: each service asks for its own when opened. People who used
+the app before (a saved language or a past scan) skip it. The smoke test takes `1-welcome`, taps Start and checks
+`welcome shown` / `welcome done` in the log.
 
 ## 10. Texts and languages
 

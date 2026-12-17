@@ -30,6 +30,8 @@ object App {
     fun go(s: Screen) { if (screen in tabs) back = screen; screen = s }
     /** the launch screen with the logo, shown once per process start */
     var splash by mutableStateOf(true)
+    /** true until the first-start screen (language, what the app does) has been passed once */
+    var welcome by mutableStateOf(false)
     var scanStep by mutableIntStateOf(0)
     var device: DeviceData? by mutableStateOf(null)
     var result: ScanResult? by mutableStateOf(null)
@@ -111,6 +113,15 @@ object App {
             withContext(Dispatchers.IO) { Control.fetch(); Canary.check(ctx) }
         }
         theme = Prefs.str("theme") ?: "dark"
+        if (Prefs.str("welcomed") == null) {
+            // people who used the app before this screen existed skip it
+            if (Prefs.str("lang") != null || Prefs.long("lastScanAt") > 0L || Prefs.str("lastScore") != null) Prefs.put("welcomed", "1")
+            else {
+                welcome = true
+                // first guess only; nothing is saved until the person presses Start
+                if (java.util.Locale.getDefault().language == "ar") L.lang = "eg"
+            }
+        }
         lastScore = Prefs.str("lastScore")?.toIntOrNull()
         lastScanAt = Prefs.long("lastScanAt")
         lastVerdict = Prefs.str("lastVerdict")
@@ -134,6 +145,14 @@ object App {
             val old = System.currentTimeMillis() - 24 * 3600_000L
             listOf("evidence", "updates").forEach { d -> java.io.File(ctx.cacheDir, d).listFiles()?.forEach { if (it.lastModified() < old) it.delete() } }
         }
+    }
+
+    /** Leaves the first-start screen for good, keeping the language shown on it. */
+    fun finishWelcome() {
+        Prefs.put("lang", L.lang)
+        Prefs.put("welcomed", "1")
+        welcome = false
+        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "welcome done lang=" + L.lang)
     }
 
     fun setLang(code: String) {

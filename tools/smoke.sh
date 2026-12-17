@@ -24,7 +24,12 @@ adb install -r app-debug.apk
 adb logcat -c
 adb shell am start -n $A
 shot 0-splash 1
-shot 1-home 7
+# first start: the welcome screen (language, what the app does), then Start
+shot 1-welcome 7
+tapt "Start" || tapt "نبدأ" || tapt "ابدأ"
+shot 1-home 2
+# kept now: the log is cleared again later, before the feature checks
+adb logcat -d -s HorusTest > shots/welcome.txt || true
 adb shell am start -n $A --ez horus_autoscan true
 shot 2-scanning 2
 shot 3-result 25
@@ -269,6 +274,7 @@ sleep 4
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
 sleep 2
 adb logcat -d -s HorusTest > shots/features.txt || true
+cat shots/welcome.txt >> shots/features.txt 2>/dev/null || true
 cat shots/features.txt
 adb shell am start -n $A --es horus_lang eg --es horus_screen bankapps
 shot 31-bankapps-eg 6
@@ -319,6 +325,9 @@ need "repair .* com.gbwhatsapp"
 need "phone=01012345678"
 need "bad=null"
 need "dump-done"
+# the first-start screen showed once and Start left it, keeping the language
+need "welcome shown lang="
+need "welcome done lang="
 # Horus Guard was running and caught the outside-store install the moment it happened
 need "guard SIDELOAD alert=true com.example.fakepay"
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
