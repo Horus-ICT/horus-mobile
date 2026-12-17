@@ -187,7 +187,7 @@ all three languages.
 | Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
 
 Unit test files: `AttestTest`, `CanaryTest`, `CleartextGuardTest`, `ControlTest`, `DeviceTruthTest`, `DnsTest`,
-`GuardRulesTest`, `IntelSignatureTest`, `MdrTest`, `MsgCheckTest`, `PhonePackTest`, `QrCheckTest`, `PopularFileTest`,
+`GuardRulesTest`, `IntelSignatureTest`, `MdrTest`, `MsgCheckTest`, `PhonePackTest`, `QrCheckTest`, `ApkCheckTest`, `PopularFileTest`,
 `TimelineTest`, `UpdatePolicyTest`, `UrlCheckTest`, `VerdictTest`, `UpdaterTest`, plus `ui/` tests.
 A change to a security check must add or update a test that fails if the check is weakened.
 
