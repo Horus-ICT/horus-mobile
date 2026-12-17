@@ -202,6 +202,20 @@ class MainActivity : ComponentActivity() {
                 val p4 = UrlCheck.readPage("<html><form><p>ادخل رمز التحقق المرسل</p><input autocomplete=one-time-code></form></html>")
                 val pr = listOf(p1.password && p1.brand?.contains("NBE") == true, p2.card && !p2.password, !p3.password && !p3.card && !p3.code, p4.code && !p4.card)
                 android.util.Log.i("HorusTest", "link page=${pr.count { it }}/${pr.size}" + pr.withIndex().filter { !it.value }.joinToString("") { " fail${it.index}" })
+                // QR check: a code drawn here is read back and sorted; only a web address may count as a link
+                val qrOk = mutableListOf<Boolean>()
+                fun qrRound(t: String): String? {
+                    val mtx = com.google.zxing.qrcode.QRCodeWriter().encode(t, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, mapOf(com.google.zxing.EncodeHintType.CHARACTER_SET to "UTF-8"))
+                    val px = IntArray(mtx.width * mtx.height * 16)
+                    val w = mtx.width * 4
+                    for (y in 0 until mtx.height * 4) for (x in 0 until w) px[y * w + x] = if (mtx.get(x / 4, y / 4)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt()
+                    return QrCheck.decode(px, w, mtx.height * 4)
+                }
+                qrOk += qrRound("https://nbe-eg.verify-account.top/login") == "https://nbe-eg.verify-account.top/login"
+                qrOk += QrCheck.classify("https://instapay.eg").kind == QrCheck.Kind.LINK
+                qrOk += QrCheck.classify("javascript:alert(1)").link == null
+                qrOk += QrCheck.classify("WIFI:S:Free;T:nopass;;").wifiOpen
+                android.util.Log.i("HorusTest", "qr checks=${qrOk.count { it }}/${qrOk.size}")
                 android.util.Log.i("HorusTest", "studio alert-parse=" + (Studio.parseAlert("{\"active\":true,\"id\":\"t1\",\"text\":{\"en\":\"Test\"}}")?.id) + " inactive=" + Studio.parseAlert("{\"active\":false,\"id\":\"t2\",\"text\":{\"en\":\"x\"}}"))
             }
             if (i.getBooleanExtra("horus_dump", false)) Thread {
@@ -218,6 +232,16 @@ class MainActivity : ComponentActivity() {
                 android.util.Log.i("HorusTest", "normalize link=" + ScamReports.normalize("link", "nbe-eg.verify.top/x") + " phone=" + ScamReports.normalize("phone", "010 1234 5678") + " bad=" + ScamReports.normalize("link", "hello"))
                 android.util.Log.i("HorusTest", "dump-done")
             }.start()
+            // QR check end to end: a code is drawn into a PNG, then read back through the same path as a shared picture
+            if (i.getBooleanExtra("horus_qrfile", false)) {
+                val mtx = com.google.zxing.qrcode.QRCodeWriter().encode("http://nbe-eg.verify-account.top/login", com.google.zxing.BarcodeFormat.QR_CODE, 600, 600)
+                val bmp = android.graphics.Bitmap.createBitmap(mtx.width, mtx.height, android.graphics.Bitmap.Config.ARGB_8888)
+                for (y in 0 until mtx.height) for (x in 0 until mtx.width) bmp.setPixel(x, y, if (mtx.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+                val f = java.io.File(cacheDir, "qr-test.png")
+                f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                App.checkQr(android.net.Uri.fromFile(f), run = false)
+                App.screen = Screen.LINK
+            }
             if (i.getBooleanExtra("horus_testupdnotify", false)) UpdateCheck.post(this, UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "", "", ""))
             if (i.getBooleanExtra("horus_fakeupdate", false)) App.update = UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/HorusShield.apk", "0".repeat(64), "تجربة: شاشة التحديث")
         }
@@ -248,6 +272,7 @@ class MainActivity : ComponentActivity() {
             val link = i.data.toString().take(2048)
             App.linkResult = null
             App.msgResult = null
+            App.qr = null; App.qrMsg = ""
             App.linkText = link
             App.linkLookAlike = UrlCheck.offline(link)
             App.linkTapped = true
@@ -259,12 +284,22 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (i?.action != Intent.ACTION_SEND) return
+        if (i.type?.startsWith("image/") == true) {
+            // a picture shared to Horus Shield: its QR code is read on the phone; a link in it only fills the field
+            @Suppress("DEPRECATION")
+            val img = (if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) else i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)) ?: return
+            App.checkQr(img, run = false)
+            App.screen = Screen.LINK
+            i.action = Intent.ACTION_MAIN
+            return
+        }
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         // the words of a shared message are read on the phone at once (nothing is sent). A link in it only fills
         // in the field: its check starts when the user taps Check link, so another app cannot make Horus Shield
         // send requests on its behalf
         val t = text.take(4000)
         App.linkResult = null
+        App.qr = null; App.qrMsg = ""
         App.linkTapped = false; App.linkLookAlike = null
         App.checkMessage(t)
         App.linkText = (App.msgResult?.link ?: "").take(2048)

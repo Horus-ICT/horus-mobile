@@ -59,6 +59,53 @@ object App {
     var msgText by mutableStateOf("")
     var msgResult: MsgCheck.Result? by mutableStateOf(null)
 
+    /** what the last QR picture held ([qrMsg] says when no code was found); read on the phone only */
+    var qr: QrCheck.Payload? by mutableStateOf(null)
+    var qrBusy by mutableStateOf(false)
+    var qrMsg by mutableStateOf("")
+
+    /**
+     * Reads a QR code from a picture. [run] = the person picked the picture in Horus Shield, so a link in it is
+     * checked at once; a picture shared from another app only fills the field (another app must not be able to
+     * make Horus Shield send requests). Words in the code go to the message check, which stays on the phone.
+     */
+    fun checkQr(uri: android.net.Uri, run: Boolean) {
+        if (qrBusy) return
+        qrBusy = true; qr = null; qrMsg = ""; linkResult = null; msgResult = null; linkTapped = false; linkLookAlike = null
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { readQr(uri) }
+            qrBusy = false
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "qr " + (text?.let { QrCheck.classify(it).kind } ?: "none"))
+            if (text == null) {
+                qrMsg = L.t("لم نجد كود QR واضحًا في الصورة. صوّره من قريب وفي إضاءة جيدة، أو اقصص الصورة حول الكود.", "ملقيناش كود QR واضح في الصورة. صوّره من قريب وفي نور كويس، أو قص الصورة حوالين الكود.",
+                    "No clear QR code was found in the picture. Take it closer and in good light, or crop the picture around the code.")
+                return@launch
+            }
+            val p = QrCheck.classify(text)
+            qr = p
+            when (p.kind) {
+                QrCheck.Kind.LINK -> { linkText = p.link!!.take(2048); if (p.text.trim() != p.link) checkMessage(p.text); if (run) checkLink(linkText) }
+                QrCheck.Kind.TEXT, QrCheck.Kind.SMS -> { linkText = ""; checkMessage(p.text) }
+                else -> linkText = ""
+            }
+        }
+    }
+
+    /** Loads the picture small enough to read quickly (longest side about 1600 px) and decodes the code in it. */
+    private fun readQr(uri: android.net.Uri): String? = try {
+        val cr = ctx.contentResolver
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
+        val bmp = cr.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) }
+        if (bmp == null) null else {
+            val px = IntArray(bmp.width * bmp.height)
+            bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            QrCheck.decode(px, bmp.width, bmp.height).also { bmp.recycle() }
+        }
+    } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+
     fun checkMessage(text: String) {
         msgText = text
         val reported = (intel?.communityPhones ?: emptySet()) + ScamReports.list().filter { it.kind == "phone" }.map { it.value }

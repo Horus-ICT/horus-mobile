@@ -96,6 +96,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
+    // QR check: reads QR codes from a picture on the phone (Apache-2.0, pure Java, no camera permission)
+    implementation("com.google.zxing:core:3.5.3")
     // unit tests for the security checks (app/src/test): signature, local-target guard, link signals
     testImplementation("junit:junit:4.13.2")
     // org.json for unit tests (Android's own copy is a stub off-device): ControlTest parses real control files
