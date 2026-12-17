@@ -234,7 +234,7 @@ class MainActivity : ComponentActivity() {
             }.start()
             // QR check end to end: a code is drawn into a PNG, then read back through the same path as a shared picture
             if (i.getBooleanExtra("horus_qrfile", false)) {
-                val mtx = com.google.zxing.qrcode.QRCodeWriter().encode("http://nbe-eg.verify-account.top/login", com.google.zxing.BarcodeFormat.QR_CODE, 600, 600)
+                val mtx = com.google.zxing.qrcode.QRCodeWriter().encode("https://nbe-eg.verify-account.top/login", com.google.zxing.BarcodeFormat.QR_CODE, 600, 600)
                 val bmp = android.graphics.Bitmap.createBitmap(mtx.width, mtx.height, android.graphics.Bitmap.Config.ARGB_8888)
                 for (y in 0 until mtx.height) for (x in 0 until mtx.width) bmp.setPixel(x, y, if (mtx.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
                 val f = java.io.File(cacheDir, "qr-test.png")
