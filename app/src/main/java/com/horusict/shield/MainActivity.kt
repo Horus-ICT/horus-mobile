@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                             BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1400); App.splash = false }
-                            if (App.splash) com.horusict.shield.ui.SplashScreen() else when (App.screen) {
+                            if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
                                 Screen.SCANNING -> ScanningScreen()
                                 Screen.RESULT -> ResultScreen()
