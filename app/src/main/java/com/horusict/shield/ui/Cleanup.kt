@@ -54,7 +54,7 @@ fun BeyondPhoneCard(r: ScanResult) {
         Step(L.t("واتساب: الأجهزة المرتبطة", "واتساب: الأجهزة المرتبطة", "WhatsApp: linked devices"),
             L.t("افتح واتساب › الإعدادات › الأجهزة المرتبطة، وسجّل الخروج من أي جهاز لا تعرفه. ثم فعّل التحقق بخطوتين.", "افتح واتساب › الإعدادات › الأجهزة المرتبطة، واخرج من أي جهاز متعرفوش. وبعدين شغّل التحقق بخطوتين.",
                 "Open WhatsApp › Settings › Linked devices and log out any device you do not know. Then turn on two-step verification."),
-            L.t("افتح واتساب", "افتح واتساب", "Open WhatsApp")) { if (!openApp(ctx, "com.whatsapp")) openApp(ctx, "com.whatsapp.w4b") }
+            L.t("افتح واتساب", "افتح واتساب", "Open WhatsApp")) { openWhatsApp(ctx) }
         Step(L.t("حساب Google: الأجهزة والنشاط", "حساب Google: الأجهزة والنشاط", "Google account: devices and activity"),
             L.t("راجع الأجهزة المسجّلة في حسابك وأخرج أي جهاز لا تعرفه، ثم غيّر كلمة المرور.", "راجع الأجهزة المتسجلة في حسابك وطلّع أي جهاز متعرفوش، وبعدين غيّر الباسورد.",
                 "Review the devices signed in to your account, remove any you do not know, then change the password."),
