@@ -220,18 +220,17 @@ private fun GuardSection(askNotify: () -> Unit) {
             subColor = if (on) C.Safe else C.Muted, icon = R.drawable.ic_shield_pulse) {
             GoldSwitch(on) { v -> if (v) { Guard.start(ctx); askNotify() } else Guard.stop(ctx); on = v }
         }
-        Text(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
+        Explain(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
             "بينبهك لو الكاميرا أو المايك اشتغلوا والموبايل مقفول، أو تطبيق خد Accessibility أو قراية الإشعارات أو صلاحية مسؤول الجهاز، أو اتسطّب تطبيق من برّه المتجر. بيسمع بس ومش بيسجّل صوت ولا صورة، وبيفضل إشعار صغير ظاهر طول ما هو شغال.",
-            "Alerts you if the camera or microphone turns on while the phone is locked, an app gets Accessibility, notification access or device admin, or an app is installed from outside a store. It only listens, never records sound or pictures, and shows a small notification while it is on."),
-            color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+            "Alerts you if the camera or microphone turns on while the phone is locked, an app gets Accessibility, notification access or device admin, or an app is installed from outside a store. It only listens, never records sound or pictures, and shows a small notification while it is on."))
         if (on) {
             Hairline(C.Line.copy(alpha = 0.6f))
             ListRow(L.t("تفاصيل في التنبيه", "تفاصيل في التنبيه", "Details in alerts"),
                 if (detailed) L.t("يذكر ما حدث", "بيقول اللي حصل", "Says what happened") else L.t("نص عام فقط", "نص عام بس", "Neutral text only"), icon = R.drawable.ic_padlock) {
                 GoldSwitch(detailed) { v -> Guard.detailed = v; detailed = v }
             }
-            Text(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
-                "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."), color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+            Explain(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
+                "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."))
         }
         if (NetWatch.supported) {
             var net by remember { mutableStateOf(NetWatch.on) }
@@ -247,10 +246,9 @@ private fun GuardSection(askNotify: () -> Unit) {
                     else { val i = NetWatch.consent(ctx); if (i == null) { NetWatch.start(ctx); net = true } else vpnOk.launch(i) }
                 }
             }
-            Text(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحجب شيئًا ولا يحفظ إلا ما يطابق القائمة. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",
+            Explain(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحجب شيئًا ولا يحفظ إلا ما يطابق القائمة. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",
                 "بيشتغل كـ VPN جوه الموبايل ومش بيطلع برّه: مش بيعدّي فيه غير سؤال \"عنوان الموقع ده إيه؟\"، وبيقارن الاسم بقايمة سيرفرات التجسس، ومش بيمنع حاجة ولا بيحفظ غير اللي يطابق القايمة. مش بيشتغل مع VPN تاني، ومش بيشوف حاجة لو Private DNS شغال.",
-                "Works as a VPN that stays inside the phone: only \"what is this site's address?\" questions pass through it, each name is checked against the list of spyware servers, nothing is blocked and only matches are kept. It cannot run with another VPN, and sees nothing while Private DNS is on."),
-                color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                "Works as a VPN that stays inside the phone: only \"what is this site's address?\" questions pass through it, each name is checked against the list of spyware servers, nothing is blocked and only matches are kept. It cannot run with another VPN, and sees nothing while Private DNS is on."))
         }
         if (Canary.supported) {
             var bait by remember { mutableStateOf(Canary.on) }
@@ -272,24 +270,36 @@ private fun GuardSection(askNotify: () -> Unit) {
                 // it writes a file to Downloads, so say what it will do before doing it
                 GoldSwitch(bait) { v -> if (v) askBait = true else { Canary.disable(ctx); bait = false } }
             }
-            Text(L.t("يضع ملفًا باسم ${Canary.FILE} في التنزيلات فيه رابط لا يعرفه أحد. لا تفتحه أنت. إن فتحه أحد، فهذا دليل على أن ملفات هاتفك أُخذت. يسأل التطبيق مرة في اليوم موقع horusict.com إن فُتح الرابط، ولا يرسل إلا رمز الرابط العشوائي.",
+            Explain(L.t("يضع ملفًا باسم ${Canary.FILE} في التنزيلات فيه رابط لا يعرفه أحد. لا تفتحه أنت. إن فتحه أحد، فهذا دليل على أن ملفات هاتفك أُخذت. يسأل التطبيق مرة في اليوم موقع horusict.com إن فُتح الرابط، ولا يرسل إلا رمز الرابط العشوائي.",
                 "بيحط ملف اسمه ${Canary.FILE} في التنزيلات فيه لينك محدش يعرفه. متفتحوش إنت. لو حد فتحه، ده دليل إن ملفات موبايلك اتاخدت. البرنامج بيسأل موقع horusict.com مرة في اليوم لو اللينك اتفتح، ومش بيبعت غير رمز اللينك العشوائي.",
-                "Puts a file named ${Canary.FILE} in Downloads with a link nobody knows. Do not open it yourself. If someone opens it, that is evidence your phone's files were taken. Once a day the app asks horusict.com whether the link was opened, sending only the link's random code."),
-                color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+                "Puts a file named ${Canary.FILE} in Downloads with a link nobody knows. Do not open it yourself. If someone opens it, that is evidence your phone's files were taken. Once a day the app asks horusict.com whether the link was opened, sending only the link's random code."))
         }
         Hairline(C.Line.copy(alpha = 0.6f))
         val alerts = events.filter { it.alert }
         Text(if (events.isEmpty()) L.t("لم يسجّل الحارس أي حدث بعد.", "الحارس لسه مسجّلش أي حدث.", "Horus Guard has not recorded anything yet.")
             else L.t("سجّل الحارس ${events.size} حدثًا، منها ${alerts.size} تنبيهًا.", "الحارس سجّل ${events.size} حدث، منهم ${alerts.size} تنبيه.", "Horus Guard recorded ${events.size} events, ${alerts.size} of them alerts."),
             color = C.Text2, fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
-        (if (showAll) events else events.take(5)).forEach { e ->
+        // the list itself opens on request: the count says whether there is anything to look at
+        (if (showAll) events else emptyList()).forEach { e ->
             Column(Modifier.padding(bottom = 8.dp)) {
                 Text((if (e.alert) "⚠ " else "") + Guard.title(e), color = if (e.alert) C.Warn else C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(fmt.format(Date(e.at)) + (if (e.pkgs.isNotEmpty()) "  ·  " + e.pkgs.take(3).joinToString(", ") { Guard.labelOf(ctx, it) } else "") + (if (e.detail.isNotEmpty()) "  ·  " + e.detail else ""),
                     color = C.Muted, fontSize = 12.sp, style = Ltr)
             }
         }
-        if (events.size > 5 && !showAll) ActionText(L.t("اعرض الكل", "اعرض الكل", "Show all"), C.Gold) { showAll = true }
+        if (events.isNotEmpty() && !showAll) ActionText(L.t("اعرض السجل", "اعرض السجل", "Show the log"), C.Gold) { showAll = true }
         if (events.isNotEmpty()) ActionText(L.t("امسح السجل", "امسح السجل", "Clear the log"), C.Muted) { Guard.clear(); events = emptyList() }
     }
+}
+
+/**
+ * How a switch works, folded behind one short link so the settings stay a list of switches.
+ * The full text is the same as before; it only opens when asked.
+ */
+@Composable
+private fun Explain(text: String) {
+    var open by rememberSaveable(text) { mutableStateOf(false) }
+    Text(if (open) L.t("إخفاء", "اخفي", "Hide") else L.t("كيف يعمل؟", "بيشتغل إزاي؟", "How it works"), color = C.GoldLight, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.heightIn(min = 40.dp).clickable { open = !open }.padding(vertical = 8.dp))
+    if (open) Text(text, color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
 }
