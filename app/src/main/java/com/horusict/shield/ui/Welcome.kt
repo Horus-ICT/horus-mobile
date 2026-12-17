@@ -27,8 +27,10 @@ import com.horusict.shield.R
 @Composable
 fun WelcomeScreen() {
     androidx.compose.runtime.LaunchedEffect(Unit) { if (com.horusict.shield.BuildConfig.DEBUG) android.util.Log.i("HorusTest", "welcome shown lang=" + L.lang) }
+    // Start stays pinned at the bottom, so it is reachable on small screens and with large text
+    Column(Modifier.fillMaxSize()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,8 +59,8 @@ fun WelcomeScreen() {
                 "مش هنطلب أي إذن دلوقتي. كل خدمة بتشرح محتاجة إذنها ليه لما تفتحها.",
                 "No permission is asked now. Each service explains why it needs its permission when you open it."),
             color = C.Muted, fontSize = 13.sp)
-        Spacer(Modifier.height(4.dp))
-        Primary(L.t("ابدأ", "يلا نبدأ", "Start"), { App.finishWelcome() }, Modifier.fillMaxWidth())
+    }
+    Primary(L.t("ابدأ", "يلا نبدأ", "Start"), { App.finishWelcome() }, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
     }
 }
 
