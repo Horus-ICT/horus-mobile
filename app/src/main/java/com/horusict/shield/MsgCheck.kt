@@ -44,6 +44,10 @@ object MsgCheck {
     private val askVerbs = listOf("ابعت", "تبعت", "ارسل", "ترسل", "اعط", "تعط", "ادين", "اديني", "ديني", "تديني", "قولي", "قوللي", "قولنا",
         "اخبرن", "تخبرن", "اقرا", "تقرا", "محتاج", "نحتاج", "احتاج", "تحتاج", "عايزين", "عاوزين", "مطلوب", "تزودن", "زودن",
         "give", "send", "share", "tell", "forward", "read", "provide", "need", "require", "reply", "confirm")
+    /** typing it into a page ("write the PIN", "enter your card number"): whole words only, so "دخلت" (I entered) is not one */
+    private val typeVerbs = setOf("اكتب", "اكتبي", "اكتبه", "تكتب", "تكتبي", "ادخل", "ادخلي", "تدخل", "سجل", "enter", "type", "verify")
+    /** a code that is a shop's discount, not a secret ("use promo code EID25") */
+    private val promo = listOf("خصم", "الخصم", "كوبون", "بروموكود", "برومو", "discount", "promo", "coupon", "voucher")
     /** things nobody should ask you for */
     private val secrets = listOf("كود", "رمز", "otp", "الرقم السري", "رقم سري", "باسورد", "باسوورد", "كلمه المرور", "كلمه السر",
         "رقم البطاقه", "رقم بطاقت", "رقم الكارت", "رقم الفيزا", "سته عشر رقم", "16 رقم", "اسم المستخدم", "apple id",
@@ -161,7 +165,18 @@ object MsgCheck {
                 "الرسالة بتتكلم باسم جهة (بنك أو شركة أو جهة رسمية) وبتهدد بإيقاف أو خسارة في وقت قصير. الاستعجال ده أهم سلاح للنصاب: متعملش حاجة من اللي في الرسالة، وكلّم الجهة من رقمها أو تطبيقها الرسمي.",
                 "The message speaks in the name of a company or authority and threatens a block or a loss within a short time. Haste is the scammer's main tool: do nothing the message says, and contact the organisation through its official number or app."))
         }
+        // 9. a lure with a link to a site that is not the official one: the commonest scam SMS in Egypt
+        //    ("you won, go here", "your parcel is held, pay here", "your account will be stopped, update here")
         val link = UrlCheck.extract(raw)
+        val host = link?.let { runCatching { java.net.URI(if (it.contains("://")) it else "https://$it").host }.getOrNull() }
+        val lure = baits.any { it in setOf("prize", "parcel", "fees") } || pressure ||
+            any(text, listOf("حدث بياناتك", "تحديث بياناتك", "تحديث البيانات", "تفعيل حسابك", "استلام الجائزه", "استلام جائزتك", "update your details", "verify your account", "claim your"))
+        if (host != null && lure && !UrlCheck.isOfficial(host)) {
+            kinds += "lurelink"
+            sigs += Signal("warn", L.t("الرسالة تعدك بجائزة أو شحنة أو تهددك بإيقاف خدمة، ثم ترسلك إلى موقع ليس الموقع الرسمي ($host). هذا شكل أشهر رسائل النصب: لا تفتح الرابط ولا تكتب فيه شيئًا. إن كان الأمر حقيقيًا ستجده في التطبيق الرسمي.",
+                "الرسالة بتوعدك بجايزة أو شحنة أو بتهددك بإيقاف خدمة، وبعدين بتوديك على موقع مش الموقع الرسمي ($host). ده شكل أشهر رسايل النصب: متفتحش اللينك ومتكتبش فيه حاجة. لو الموضوع حقيقي هتلاقيه في التطبيق الرسمي.",
+                "The message promises a prize or a parcel, or threatens to stop a service, then sends you to a site that is not the official one ($host). This is the shape of the most common scam messages: do not open the link or type anything into it. If it is real, you will find it in the official app."))
+        }
         val verdict = when {
             kinds.any { it in setOf("secret", "remote", "money", "mistake", "reported") } -> "danger"
             kinds.isNotEmpty() -> "suspicious"
@@ -174,7 +189,7 @@ object MsgCheck {
     private fun asksSecret(s: String): Boolean {
         val t = tokens(s)
         val bt = t.map(::bare)
-        val verbAt = bt.indices.filter { i -> askVerbs.any { bt[i].startsWith(n(it)) } && !negated(t, i) }
+        val verbAt = bt.indices.filter { i -> (askVerbs.any { bt[i].startsWith(n(it)) } || bt[i] in typeVerbs) && !negated(t, i) }
         if (verbAt.isEmpty()) return false
         for (sec in secrets.map(::n)) {
             var from = 0
@@ -185,6 +200,8 @@ object MsgCheck {
                 val ti = tokenIndex(s, at)
                 // "your code is 482913": a code being given to you, not asked for
                 if (t.drop(ti).take(5).any { Regex("^\\d{4,8}$").matches(it) }) continue
+                // "promo code EID25": a discount code, not a secret
+                if ((maxOf(0, ti - 2)..minOf(t.size - 1, ti + 2)).any { k -> promo.any { t[k].contains(n(it)) } }) continue
                 if (verbAt.any { kotlin.math.abs(it - ti) <= 10 }) return true
             }
         }

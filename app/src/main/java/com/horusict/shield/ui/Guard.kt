@@ -56,6 +56,12 @@ internal fun openUrl(ctx: Context, url: String) {
     try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
 }
 
+/** Opens WhatsApp (or WhatsApp Business); if neither is on the phone, says so instead of doing nothing. */
+internal fun openWhatsApp(ctx: Context) {
+    if (openApp(ctx, "com.whatsapp") || openApp(ctx, "com.whatsapp.w4b")) return
+    android.widget.Toast.makeText(ctx, L.t("واتساب غير مثبّت على هذا الهاتف.", "واتساب مش متسطّب على الموبايل ده.", "WhatsApp is not installed on this phone."), android.widget.Toast.LENGTH_LONG).show()
+}
+
 internal fun openApp(ctx: Context, pkg: String): Boolean {
     val i = ctx.packageManager.getLaunchIntentForPackage(pkg) ?: return false
     return try { ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (e: Exception) { false }
@@ -238,7 +244,7 @@ fun WhatsAppScreen() {
         Step(3, L.t("الأجهزة المرتبطة", "الأجهزة المربوطة", "Linked devices"),
             L.t("واتساب › الإعدادات › الأجهزة المرتبطة. إن رأيت جهازًا أو متصفحًا لا تعرفه، فاضغط عليه ثم سجّل الخروج. هذه أسهل طريقة لقراءة رسائلك من كمبيوتر آخر.", "واتساب › الإعدادات › الأجهزة المربوطة. لو شفت جهاز أو متصفح مش عارفه، دوس عليه واعمل تسجيل خروج. دي أسهل طريقة حد يقرا رسايلك من كمبيوتر تاني.",
                 "WhatsApp › Settings › Linked devices. If you see a device or browser you do not know, tap it and log out. It is the easiest way for someone to read your messages from another computer.")) {
-            Row { ActionText(L.t("افتح واتساب", "افتح واتساب", "Open WhatsApp")) { if (!openApp(ctx, "com.whatsapp")) openApp(ctx, "com.whatsapp.w4b") }; Spacer(Modifier.width(12.dp)); Tick("linked" in done) { tick("linked") } }
+            Row { ActionText(L.t("افتح واتساب", "افتح واتساب", "Open WhatsApp")) { openWhatsApp(ctx) }; Spacer(Modifier.width(12.dp)); Tick("linked" in done) { tick("linked") } }
         }
         Step(4, L.t("التحقق بخطوتين", "التحقق بخطوتين", "Two-step verification"),
             L.t("واتساب › الإعدادات › الحساب › التحقق بخطوتين. ضع رقمًا سريًا من 6 أرقام وبريدًا إلكترونيًا. فحتى لو حصل أحد على الرمز، لن يستطيع الدخول دون هذا الرقم.", "واتساب › الإعدادات › الحساب › التحقق بخطوتين. حط رقم سري من 6 أرقام وإيميل. حتى لو حد خد الكود، مش هيعرف يدخل من غير الرقم ده.",

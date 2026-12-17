@@ -94,6 +94,8 @@ object UrlCheck {
 
     /** Official bank and wallet domains: never reported as phishing, whatever a list says. */
     private val officialDomains: List<String> by lazy { brands.flatMap { it.ok } }
+    /** True for an official bank, wallet or telecom domain, or a site people in Egypt use every day (or a subdomain of one). */
+    fun isOfficial(host: String): Boolean = host.lowercase().removePrefix("www.").let { under(it, officialDomains) || under(it, wellKnown) }
     /** Pages on these hosts are written by users, not by the company that owns the domain. */
     private val userContent = listOf("docs.google.com", "forms.google.com", "sites.google.com", "script.google.com", "storage.googleapis.com",
         "forms.office.com", "forms.microsoft.com", "1drv.ms", "notion.site", "linktr.ee", "bit.ly", "tinyurl.com", "wa.me", "t.me")
