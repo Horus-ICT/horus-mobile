@@ -254,11 +254,23 @@ private fun GuardSection(askNotify: () -> Unit) {
         }
         if (Canary.supported) {
             var bait by remember { mutableStateOf(Canary.on) }
+            var askBait by remember { mutableStateOf(false) }
+            if (askBait) androidx.compose.material3.AlertDialog(
+                onDismissRequest = { askBait = false },
+                containerColor = C.Surface,
+                title = { Text(L.t("تشغيل ملف الطُعم؟", "نشغّل ملف الطُعم؟", "Turn on the bait file?"), color = C.Text, fontWeight = FontWeight.Bold) },
+                text = { Text(L.t("سيضع Horus Shield ملفًا اسمه ${Canary.FILE} في مجلد التنزيلات. لا تفتح الرابط الذي فيه بنفسك. إن أوقفت الميزة يُحذف الملف.",
+                    "Horus Shield هيحط ملف اسمه ${Canary.FILE} في فولدر التنزيلات. متفتحش اللينك اللي فيه بنفسك. لو قفلت الميزة الملف بيتمسح.",
+                    "Horus Shield will put a file named ${Canary.FILE} in your Downloads folder. Do not open the link inside it yourself. Turning the feature off deletes the file."), color = C.Text2) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { askBait = false; if (Canary.enable(ctx)) bait = true }) { Text(L.t("شغّل", "شغّل", "Turn on"), color = C.GoldLight) } },
+                dismissButton = { androidx.compose.material3.TextButton(onClick = { askBait = false }) { Text(L.t("إلغاء", "إلغاء", "Cancel"), color = C.Muted) } },
+            )
             Hairline(C.Line.copy(alpha = 0.6f))
             ListRow(L.t("ملف الطُعم", "ملف الطُعم", "Bait file"),
                 if (!bait) L.t("معطّل", "مقفول", "Off") else if (Canary.openedAt > 0) L.t("فُتح رابطه!", "لينكه اتفتح!", "Its link was opened!") else L.t("موضوع في التنزيلات ولم يُفتح رابطه", "موجود في التنزيلات ولينكه متفتحش", "In Downloads; its link has not been opened"),
                 subColor = if (Canary.openedAt > 0) C.Danger else if (bait) C.Safe else C.Muted, icon = R.drawable.ic_flag) {
-                GoldSwitch(bait) { v -> if (v) { if (Canary.enable(ctx)) bait = true } else { Canary.disable(ctx); bait = false } }
+                // it writes a file to Downloads, so say what it will do before doing it
+                GoldSwitch(bait) { v -> if (v) askBait = true else { Canary.disable(ctx); bait = false } }
             }
             Text(L.t("يضع ملفًا باسم ${Canary.FILE} في التنزيلات فيه رابط لا يعرفه أحد. لا تفتحه أنت. إن فتحه أحد، فهذا دليل على أن ملفات هاتفك أُخذت. يسأل التطبيق مرة في اليوم موقع horusict.com إن فُتح الرابط، ولا يرسل إلا رمز الرابط العشوائي.",
                 "بيحط ملف اسمه ${Canary.FILE} في التنزيلات فيه لينك محدش يعرفه. متفتحوش إنت. لو حد فتحه، ده دليل إن ملفات موبايلك اتاخدت. البرنامج بيسأل موقع horusict.com مرة في اليوم لو اللينك اتفتح، ومش بيبعت غير رمز اللينك العشوائي.",
