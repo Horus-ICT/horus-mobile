@@ -127,6 +127,7 @@ class MainActivity : ComponentActivity() {
             // network watch: the test allows the VPN with appops, then asks for this name from the shell
             if (i.getBooleanExtra("horus_netwatch", false)) { NetWatch.testDomain = "c2-test.horusict.com"; NetWatch.start(this) }
             if (i.getBooleanExtra("horus_netwatch_off", false)) NetWatch.stop(this)
+            if (i.hasExtra("horus_netblock")) NetWatch.block = i.getBooleanExtra("horus_netblock", false)
             i.getStringExtra("horus_ask")?.let { com.horusict.shield.ui.Ask.open(Screen.TOOLS); com.horusict.shield.ui.Ask.ask(it) }
             i.getStringExtra("horus_asktopic")?.let { com.horusict.shield.ui.Ask.open(Screen.RESULT, it) }
             // link-check benchmark: labelled links from outside sources (tools/link_eval.py), results to files/eval-out.tsv

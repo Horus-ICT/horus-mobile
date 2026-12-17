@@ -71,7 +71,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | QR check | `QrCheck.kt`, `App.checkQr`, `QrCard` in `ui/LinkScreen.kt` | Reads a QR code from a picture on the phone (ZXing core, Apache-2.0). The person picks the picture with the system photo picker (no permission) or shares it to Horus Shield (`SEND` `image/*`). Only http(s) or a plain web address counts as a link; `javascript:`, `intent:`, `market:`, `upi:` and other schemes are shown, never opened. A picked picture runs the link check at once; a shared one only fills the field. Words go to the message check; Wi-Fi codes warn when the network is open |
 | App check before installing | `ApkCheck.kt` (rules), `App.checkApk` (reading), `ui/ApkScreen.kt` | An APK file picked (system file picker), opened with or shared to Horus Shield (`VIEW`/`SEND` `application/vnd.android.package-archive`) is copied to the cache (at most 300 MB), read with `getPackageArchiveInfo` without installing, judged, and the copy deleted. Danger: file SHA-256 in the malware list, stalkerware package or certificate, an official Egyptian bank or wallet package with the wrong signer, a name imitating one, a known WhatsApp mod. Suspicious: Accessibility with SMS or overlay or installing apps, notification access with SMS, device admin, a non-official app named WhatsApp. Nothing is sent |
 | Horus Guard | `Guard.kt` (service), `GuardRules.kt` (pure rules), `ui/Guard.kt` | Camera, microphone and risky-access alerts while the phone is not in use |
-| Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains |
+| Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains. Optional blocking (`netBlock`, off by default): a matched name is answered NXDOMAIN on the phone (`Dns.blocked`) and the question is not forwarded; the alert still fires |
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
 | Trackers | `Trackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only) |
 | Reports | `ScamReports.kt` | Kept on the phone; sent only when the person taps Send |
@@ -111,7 +111,7 @@ Everything is in the app's private storage (`Prefs`, SharedPreferences). Main ke
 
 | Group | Keys |
 | --- | --- |
-| Settings | `welcomed` (the first-start screen was passed), `lang`, `theme`, `autoHours`, `guardOn`, `netWatch`, `rootMode`, `rootUndo` |
+| Settings | `welcomed` (the first-start screen was passed), `lang`, `theme`, `autoHours`, `guardOn`, `netWatch`, `netBlock`, `rootMode`, `rootUndo` |
 | Scans | `snapshot`, `lastScanAt`, `lastScore`, `lastVerdict`, `lastAutoScan`, `history` |
 | Intel and control | `intelChecked`, `controlChecked`, `controlJson`, `controlSig`, `rolloutBucket`, `egPins` |
 | Guard | `guardLog`, `guardDetail` |
@@ -149,7 +149,7 @@ line in its pull request: what is sent, to whom, why.
 | `RECEIVE_BOOT_COMPLETED` | Restart Guard after a reboot | Normal |
 | `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never stored or sent |
 | `REQUEST_INSTALL_PACKAGES` + FileProvider | Self-update | **Direct build only** (`app/src/direct/AndroidManifest.xml`); `tools/check-flavours.sh` fails CI if the Play build gains them |
-| VPN (`BIND_VPN_SERVICE` on the service) | Network watch | VpnService declaration needed for Play (open item) |
+| VPN (`BIND_VPN_SERVICE` on the service) | Network watch, and its optional blocking of known control servers | VpnService declaration needed for Play (open item); blocking malicious domains on the device is a security use the policy names |
 
 ## 9. Screens and navigation
 

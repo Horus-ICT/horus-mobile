@@ -51,6 +51,27 @@ class DnsTest {
         assertNull(Dns.parse(loop))
     }
 
+    /** Blocking: "no such name", same id and question, and never an address or any other record. */
+    @Test fun blockedAnswerIsNxdomainWithNoRecords() {
+        for (i in 0 until cases.length()) {
+            val c = cases.getJSONObject(i)
+            if (c.isNull("name")) continue
+            val q = Dns.parse(hex(c.getString("packet")))!!
+            val r = Dns.blocked(q)
+            assertEquals(q.payload[0], r[0]); assertEquals(q.payload[1], r[1])                // same id
+            assertEquals(0x80, r[2].toInt() and 0x80)                                         // an answer
+            assertEquals(3, r[3].toInt() and 0x0f)                                            // NXDOMAIN
+            assertEquals(q.payload[2].toInt() and 0x01, r[2].toInt() and 0x01)                // RD kept
+            assertEquals(1, ((r[4].toInt() and 0xff) shl 8) or (r[5].toInt() and 0xff))
+            for (k in 6..11) assertEquals("count byte $k", 0, r[k].toInt())                   // no records at all
+            assertEquals(q.name, Dns.qname(r, 12))
+            assertEquals(12 + q.name.length + 2 + 4, r.size)                                 // header + question only
+            val p = Dns.reply(q, r)
+            assertEquals(0, Dns.checksum(p, 0, 20))
+            assertNull(Dns.parse(p))
+        }
+    }
+
     @Test fun matchesTheDomainOrAParent() {
         val bad = mapOf("example-spy.com" to "stalkerware", "evil.org" to "c2")
         assertEquals("example-spy.com" to "stalkerware", Dns.match("c2.example-spy.com", bad))

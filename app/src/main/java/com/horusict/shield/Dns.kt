@@ -70,6 +70,23 @@ object Dns {
         return p
     }
 
+    /**
+     * The answer "no such name" (NXDOMAIN) to [q], made on the phone: same id and question, no records, nothing extra.
+     * Used only when the person switched blocking on, and only for names in the threat pack's control-server list.
+     */
+    fun blocked(q: Query): ByteArray {
+        val d = q.payload
+        var i = 12
+        while (i < d.size && d[i].toInt() != 0) i += 1 + (d[i].toInt() and 0xff)
+        val end = minOf(i + 5, d.size) // the closing zero, then type and class
+        val r = d.copyOfRange(0, end)
+        r[2] = ((d[2].toInt() and 0x79) or 0x80).toByte()  // QR on, opcode and RD kept, AA and TC off
+        r[3] = (0x80 or 3).toByte()                           // RA on, RCODE 3 = no such name
+        r[4] = 0; r[5] = 1                                    // one question
+        for (k in 6..11) r[k] = 0                             // no answers, authority or additional records
+        return r
+    }
+
     internal fun checksum(b: ByteArray, off: Int, len: Int): Int {
         var s = 0L; var i = off
         while (i + 1 < off + len) { s += u16(b, i); i += 2 }

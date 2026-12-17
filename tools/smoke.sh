@@ -279,6 +279,12 @@ adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
 sleep 5
 adb shell ping -c 1 -W 2 c2-test.horusict.com || true
 sleep 4
+# blocking on: the same name is answered "no such name" on the phone, so the ping cannot even resolve it
+adb shell am start -n $A --ez horus_netblock true
+sleep 2
+adb shell ping -c 1 -W 2 c2-block.c2-test.horusict.com || true
+sleep 3
+adb shell am start -n $A --ez horus_netblock false
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
 sleep 2
 adb logcat -d -s HorusTest > shots/features.txt || true
@@ -341,6 +347,7 @@ need "guard SIDELOAD alert=true com.example.fakepay"
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
 need "netwatch on c2="
 need "netwatch hit c2-test.horusict.com"
+need "netwatch blocked c2-block.c2-test.horusict.com"
 # the security chip check ran; an emulator has no Google hardware root, so it must not be reported as confirmed
 need "attest status=\(SOFTWARE\|UNTRUSTED\|UNSUPPORTED\) verdict="
 need "studio override=Edited services keep=Reports"
