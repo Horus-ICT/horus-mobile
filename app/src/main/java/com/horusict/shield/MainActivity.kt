@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1400); App.splash = false }
                             if (App.splash) com.horusict.shield.ui.SplashScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
@@ -87,6 +87,7 @@ class MainActivity : ComponentActivity() {
                                 Screen.HELP -> com.horusict.shield.ui.HelpScreen()
                                 Screen.SCAMREPORT -> com.horusict.shield.ui.ScamReportScreen()
                                 Screen.TIMELINE -> com.horusict.shield.ui.TimelineScreen()
+                                Screen.APK -> com.horusict.shield.ui.ApkScreen()
                             }
                         }
                     }
@@ -116,7 +117,7 @@ class MainActivity : ComponentActivity() {
             // test hooks used by the automated smoke test (debug builds only)
             i.getStringExtra("horus_lang")?.let { App.setLang(it) }
             i.getStringExtra("horus_theme")?.let { App.chooseTheme(it) }
-            when (i.getStringExtra("horus_screen")) { "about" -> App.screen = Screen.ABOUT; "home" -> App.screen = Screen.HOME; "legal" -> App.screen = Screen.LEGAL; "settings" -> App.screen = Screen.SETTINGS; "link" -> App.screen = Screen.LINK; "tools" -> App.screen = Screen.TOOLS; "reports" -> App.screen = Screen.REPORTS; "ask" -> com.horusict.shield.ui.Ask.open(Screen.TOOLS); "bankapps" -> App.screen = Screen.BANKAPPS; "repair" -> App.screen = Screen.REPAIR; "whatsapp" -> App.screen = Screen.WHATSAPP; "trackers" -> App.screen = Screen.TRACKERS; "radar" -> { Trackers.demo(); App.screen = Screen.TRACKERS }; "help" -> App.screen = Screen.HELP; "scamreport" -> App.screen = Screen.SCAMREPORT }
+            when (i.getStringExtra("horus_screen")) { "about" -> App.screen = Screen.ABOUT; "home" -> App.screen = Screen.HOME; "legal" -> App.screen = Screen.LEGAL; "settings" -> App.screen = Screen.SETTINGS; "link" -> App.screen = Screen.LINK; "tools" -> App.screen = Screen.TOOLS; "reports" -> App.screen = Screen.REPORTS; "ask" -> com.horusict.shield.ui.Ask.open(Screen.TOOLS); "bankapps" -> App.screen = Screen.BANKAPPS; "repair" -> App.screen = Screen.REPAIR; "whatsapp" -> App.screen = Screen.WHATSAPP; "trackers" -> App.screen = Screen.TRACKERS; "radar" -> { Trackers.demo(); App.screen = Screen.TRACKERS }; "help" -> App.screen = Screen.HELP; "scamreport" -> App.screen = Screen.SCAMREPORT; "apk" -> App.screen = Screen.APK }
             if (i.getBooleanExtra("horus_autoscan", false)) App.startScan(deep = i.getBooleanExtra("horus_deep", true))
             if (i.getBooleanExtra("horus_rootmode", false)) { App.rootDetected = true; App.enableRoot() }
             if (i.hasExtra("horus_auto")) App.setAuto(i.getIntExtra("horus_auto", 0))
@@ -242,6 +243,10 @@ class MainActivity : ComponentActivity() {
                 App.checkQr(android.net.Uri.fromFile(f), run = false)
                 App.screen = Screen.LINK
             }
+            // app check end to end: an installed test app's own APK file is read like a shared file
+            i.getStringExtra("horus_apkof")?.let { p ->
+                try { App.checkApk(android.net.Uri.fromFile(java.io.File(packageManager.getApplicationInfo(p, 0).sourceDir))); App.screen = Screen.APK } catch (e: Exception) { }
+            }
             if (i.getBooleanExtra("horus_testupdnotify", false)) UpdateCheck.post(this, UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "", "", ""))
             if (i.getBooleanExtra("horus_fakeupdate", false)) App.update = UpdateInfo(BuildConfig.VERSION_CODE + 1, "1.0.${BuildConfig.VERSION_CODE + 1}", "https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk/HorusShield.apk", "0".repeat(64), "تجربة: شاشة التحديث")
         }
@@ -280,6 +285,15 @@ class MainActivity : ComponentActivity() {
             // no bank look-alike: run the full check at once, so the user never sees a "fine" that only covered banks
             if (App.linkLookAlike == null) App.checkLink(link)
             App.screen = Screen.LINK
+            i.action = Intent.ACTION_MAIN
+            return
+        }
+        if (i != null && (i.action == Intent.ACTION_VIEW || i.action == Intent.ACTION_SEND) && i.type == "application/vnd.android.package-archive") {
+            // an app file opened with or shared to Horus Shield: read on the phone, never installed
+            @Suppress("DEPRECATION")
+            val apk = (if (i.action == Intent.ACTION_VIEW) i.data else if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) else i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)) ?: return
+            App.checkApk(apk)
+            App.screen = Screen.APK
             i.action = Intent.ACTION_MAIN
             return
         }

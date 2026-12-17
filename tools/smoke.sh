@@ -245,6 +245,11 @@ sleep 3
 # QR check: a PNG with a scam link is read like a shared picture (the link fills the field, nothing is opened)
 adb shell am start -n $A --es horus_lang eg --ez horus_qrfile true
 shot 44-qr-eg 4
+# app check before installing: the test apps' own APK files are read like shared files
+adb shell am start -n $A --es horus_lang eg --es horus_apkof com.example.fakepay
+shot 45-apk-eg 5
+adb shell am start -n $A --es horus_apkof com.gbwhatsapp
+sleep 4
 # links tapped in other apps (Horus Shield chosen as the browser): instant check for fake bank and wallet sites
 adb shell am start -n $A --es horus_lang en --ez horus_lookalike true
 sleep 3

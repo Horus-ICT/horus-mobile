@@ -65,6 +65,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
+            <!-- An app file (APK) opened with or shared to Horus Shield: read on the phone before installing, never installed. -->
+            <intent-filter android:label="افحص التطبيق بـ Horus Shield">
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
         </activity>
         <service
             android:name=".GuardService"

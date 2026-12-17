@@ -69,6 +69,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | Egyptian specifics | `EgApps.kt`, `RepairCheck.kt` | Fake bank and wallet apps; before and after a repair shop |
 | Link and message checks | `UrlCheck.kt`, `LinkEval.kt` (debug), `MsgCheck.kt`, `QrCheck.kt` | Link check without opening the page; scam signs in a shared SMS or WhatsApp message, including a lure (prize, parcel, account stop) that sends you to a site that is not official or well known. The message card is always shown for a shared message |
 | QR check | `QrCheck.kt`, `App.checkQr`, `QrCard` in `ui/LinkScreen.kt` | Reads a QR code from a picture on the phone (ZXing core, Apache-2.0). The person picks the picture with the system photo picker (no permission) or shares it to Horus Shield (`SEND` `image/*`). Only http(s) or a plain web address counts as a link; `javascript:`, `intent:`, `market:`, `upi:` and other schemes are shown, never opened. A picked picture runs the link check at once; a shared one only fills the field. Words go to the message check; Wi-Fi codes warn when the network is open |
+| App check before installing | `ApkCheck.kt` (rules), `App.checkApk` (reading), `ui/ApkScreen.kt` | An APK file picked (system file picker), opened with or shared to Horus Shield (`VIEW`/`SEND` `application/vnd.android.package-archive`) is copied to the cache (at most 300 MB), read with `getPackageArchiveInfo` without installing, judged, and the copy deleted. Danger: file SHA-256 in the malware list, stalkerware package or certificate, an official Egyptian bank or wallet package with the wrong signer, a name imitating one, a known WhatsApp mod. Suspicious: Accessibility with SMS or overlay or installing apps, notification access with SMS, device admin, a non-official app named WhatsApp. Nothing is sent |
 | Horus Guard | `Guard.kt` (service), `GuardRules.kt` (pure rules), `ui/Guard.kt` | Camera, microphone and risky-access alerts while the phone is not in use |
 | Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains |
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
@@ -141,7 +142,7 @@ line in its pull request: what is sent, to whom, why.
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Intel, updates, link check, Wi-Fi vs mobile data | Normal |
 | `QUERY_ALL_PACKAGES` | A security scanner must see every installed app | Allowed for antivirus / device security apps; declared in Play Console |
 | `PACKAGE_USAGE_STATS` | Which apps started background services (Guard), data used at night | Special access the person grants in Settings |
-| (none for the QR check) | Pictures come from the system photo picker or a share, which grant access to that one picture | No camera or storage permission |
+| (none for the QR and app checks) | Pictures come from the system photo picker or a share, which grant access to that one picture | No camera or storage permission |
 | `REQUEST_DELETE_PACKAGES` | "Uninstall" fix opens the system uninstall dialog | Person confirms each time |
 | `POST_NOTIFICATIONS` | Alerts | Runtime permission |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Horus Guard service | `specialUse` needs a Play declaration (open item) |
@@ -157,7 +158,7 @@ line in its pull request: what is sent, to whom, why.
 
 `HOME`, `SCANNING`, `RESULT`, `TIMELINE`, `LINK` (link and message check), `TOOLS`, `REPORTS`, `SCAMREPORT`,
 `BANKAPPS`, `REPAIR`, `WHATSAPP`, `TRACKERS`, `HELP` (someone is watching me: safety plan), `ASK` (Ask Horus),
-`SETTINGS`, `REVIEW` (Horus review), `ABOUT`, `LEGAL`.
+`SETTINGS`, `REVIEW` (Horus review), `ABOUT`, `LEGAL`, `APK` (check an app before installing).
 
 ## 10. Texts and languages
 
@@ -181,6 +182,7 @@ all three languages.
 | Emulator journey | `tools/smoke.sh` (API 34, direct debug APK) | CI on every pull request and push |
 | Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
 | QR check | `QrCheckTest`: codes drawn and read back (also inverted), real payload formats; other schemes must never count as links. Smoke: `qr checks=4/4`, a PNG read end to end (`qr LINK`, shot `44-qr-eg`) | Unit tests, CI |
+| App check | `ApkCheckTest` (danger and suspicious cases must stay so; an ordinary app has no signs). Smoke: the test apps' own APKs are read end to end (`apk danger com.example.fakepay brand=InstaPay`, `apk danger com.gbwhatsapp`, shot `45-apk-eg`) | Unit tests, CI |
 | Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set, plus real-format SMS (`sms_formats.tsv`: real bank, wallet, telecom and shop messages must never be flagged) | Unit tests |
 | Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
 

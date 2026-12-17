@@ -321,6 +321,8 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
             }
             SectionTitle(L.t("موبايلك", "موبايلك", "Your phone"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                if (Studio.on("apk")) ListRow(L.t("افحص تطبيقًا قبل تثبيته", "افحص تطبيق قبل ما تسطّبه", "Check an app before installing"), L.t("ملف APK وصلك على واتساب أو تليجرام", "ملف APK جالك على واتساب أو تليجرام", "An APK file you got on WhatsApp or Telegram"),
+                    icon = R.drawable.ic_shield_key, onClick = { App.apkFacts = null; App.apkResult = null; App.apkMsg = ""; App.go(Screen.APK) })
                 ListRow(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), L.t("برامج التجسس والتطبيقات المزيفة والإعدادات الخطرة", "برامج التجسس والتطبيقات المزيفة والإعدادات الخطر", "Spyware, fake apps and risky settings"), icon = R.drawable.ic_shield_pulse, onClick = { App.startScan(deep = true) })
                 ListRow(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), L.t("كل التقارير السابقة", "كل التقارير اللي فاتت", "All earlier reports"), icon = R.drawable.ic_clock, onClick = { App.go(Screen.REPORTS) })
                 if (Studio.on("repair")) ListRow(L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Before and after repair"), if (App.repairSavedAt > 0) L.t("الحالة محفوظة · قارن الآن", "الحالة متحفظة · قارن دلوقتي", "State saved · compare now") else L.t("احفظ حالة الهاتف قبل تسليمه لمحل صيانة", "احفظ حالة الموبايل قبل ما تسلّمه لمحل تصليح", "Save the phone's state before handing it in"),
