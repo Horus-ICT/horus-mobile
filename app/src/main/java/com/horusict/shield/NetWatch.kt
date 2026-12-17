@@ -27,8 +27,8 @@ import java.util.concurrent.Executors
  * Only the address of a made-up DNS server is routed into it, so all other traffic goes straight out as before.
  * Each question is passed to the network's own DNS server unchanged and the answer handed back; the name is checked
  * against the threat pack's control-server list, and Android says which app asked (getConnectionOwnerUid).
- * On a match, the person is alerted ("<app> contacted a known <spyware> server"). Nothing is blocked, nothing is
- * stored except those matches, and nothing is sent anywhere unless the person joined Horus review and switched network
+ * On a match, the person is alerted ("<app> contacted a known <spyware> server"). Nothing is blocked unless the person
+ * switched blocking on (then a matched name gets "no such name" from the phone itself), nothing is stored except those matches, and nothing is sent anywhere unless the person joined Horus review and switched network
  * alerts on (Mdr.kt): then the matched name and the app's package name.
  * Limits, said plainly: with Private DNS on, Android asks over TLS and network watch sees nothing; another VPN app
  * cannot run at the same time; an app that uses its own DNS-over-HTTPS is not seen.
@@ -38,6 +38,10 @@ object NetWatch {
     internal const val DNS = "10.111.222.2"
     val supported: Boolean get() = Build.VERSION.SDK_INT >= 29
     val on: Boolean get() = Prefs.str("netWatch") == "1"
+    /** Off by default. On: a name in the control-server list is answered "no such name", so the app cannot reach it. */
+    var block: Boolean
+        get() = Prefs.str("netBlock") == "1"
+        set(v) = Prefs.put("netBlock", if (v) "1" else null)
     /** Debug builds only: a name the emulator test asks for, treated as a known control server. */
     @Volatile internal var testDomain: String? = null
 
@@ -128,7 +132,12 @@ class NetWatchService : VpnService() {
     }
 
     private fun answer(q: Dns.Query, out: FileOutputStream) {
-        check(q)
+        if (check(q) && NetWatch.block) {
+            // a known control server: answered here, the question never leaves the phone
+            try { synchronized(out) { out.write(Dns.reply(q, Dns.blocked(q))) } } catch (e: Exception) { }
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch blocked ${q.name}")
+            return
+        }
         var s: DatagramSocket? = null
         try {
             s = DatagramSocket()
@@ -143,10 +152,10 @@ class NetWatchService : VpnService() {
         } catch (e: Exception) { } finally { s?.close() }
     }
 
-    /** Which app asked, and is the name a known control server? */
-    private fun check(q: Dns.Query) {
+    /** Which app asked, and is the name a known control server? True for a known one (alerted at most once an hour). */
+    private fun check(q: Dns.Query): Boolean {
         val test = NetWatch.testDomain
-        val hit = (if (test != null && q.name == test) test to "test" else null) ?: Dns.match(q.name, bad) ?: return
+        val hit = (if (test != null && (q.name == test || q.name.endsWith(".$test"))) test to "test" else null) ?: Dns.match(q.name, bad) ?: return false
         val uid = try {
             val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
             cm.getConnectionOwnerUid(OsConstants.IPPROTO_UDP, InetSocketAddress(InetAddress.getByAddress(q.src), q.srcPort), InetSocketAddress(InetAddress.getByAddress(q.dst), q.dstPort))
@@ -155,11 +164,12 @@ class NetWatchService : VpnService() {
         val key = pkgs.joinToString() + "|" + hit.first
         synchronized(seen) {
             val last = seen[key] ?: 0L
-            if (System.currentTimeMillis() - last < 3600_000L) return
+            if (System.currentTimeMillis() - last < 3600_000L) return true
             seen[key] = System.currentTimeMillis()
         }
         val e = GuardRules.Event(GuardRules.Kind.NET, System.currentTimeMillis(), alert = true, pkgs = pkgs, detail = "${q.name} (${hit.second})")
         Guard.log(e); Guard.alert(this, e)
         if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch hit ${q.name} uid=$uid")
+        return true
     }
 }

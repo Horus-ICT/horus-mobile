@@ -246,9 +246,21 @@ private fun GuardSection(askNotify: () -> Unit) {
                     else { val i = NetWatch.consent(ctx); if (i == null) { NetWatch.start(ctx); net = true } else vpnOk.launch(i) }
                 }
             }
-            Explain(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحجب شيئًا ولا يحفظ إلا ما يطابق القائمة. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",
-                "بيشتغل كـ VPN جوه الموبايل ومش بيطلع برّه: مش بيعدّي فيه غير سؤال \"عنوان الموقع ده إيه؟\"، وبيقارن الاسم بقايمة سيرفرات التجسس، ومش بيمنع حاجة ولا بيحفظ غير اللي يطابق القايمة. مش بيشتغل مع VPN تاني، ومش بيشوف حاجة لو Private DNS شغال.",
-                "Works as a VPN that stays inside the phone: only \"what is this site's address?\" questions pass through it, each name is checked against the list of spyware servers, nothing is blocked and only matches are kept. It cannot run with another VPN, and sees nothing while Private DNS is on."))
+            Explain(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحفظ إلا ما يطابق القائمة. لا يحجب شيئًا إلا إن شغّلت الحجب. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",
+                "بيشتغل كـ VPN جوه الموبايل ومش بيطلع برّه: مش بيعدّي فيه غير سؤال \"عنوان الموقع ده إيه؟\"، وبيقارن الاسم بقايمة سيرفرات التجسس، ومش بيحفظ غير اللي يطابق القايمة. ومش بيمنع حاجة غير لو شغّلت الحجب. مش بيشتغل مع VPN تاني، ومش بيشوف حاجة لو Private DNS شغال.",
+                "Works as a VPN that stays inside the phone: only \"what is this site's address?\" questions pass through it, each name is checked against the list of spyware servers and only matches are kept. Nothing is blocked unless you turn blocking on. It cannot run with another VPN, and sees nothing while Private DNS is on."))
+            if (net) {
+                var block by remember { mutableStateOf(NetWatch.block) }
+                Hairline(C.Line.copy(alpha = 0.6f))
+                ListRow(L.t("احجب خوادم التجسس المعروفة", "احجب سيرفرات التجسس المعروفة", "Block known spyware servers"),
+                    if (block) L.t("يعمل: لا يستطيع أي تطبيق الوصول إليها", "شغال: محدش يقدر يوصل لها", "On: no app can reach them") else L.t("معطّل: ينبهك فقط", "مقفول: بينبهك بس", "Off: alerts only"),
+                    subColor = if (block) C.Safe else C.Muted, icon = R.drawable.ic_shield_check) {
+                    GoldSwitch(block) { v -> NetWatch.block = v; block = v }
+                }
+                Explain(L.t("عند تشغيله، يرد الهاتف نفسه على اسم أي خادم في القائمة بأنه غير موجود، فلا يصل إليه برنامج التجسس، وتظل تصلك التنبيهات. القائمة تضم خوادم تحكم معروفة فقط، لا مواقع عادية.",
+                    "لما تشغّله، الموبايل نفسه بيرد على اسم أي سيرفر في القايمة إنه مش موجود، فبرنامج التجسس ميوصلّوش، والتنبيهات بتفضل توصلك. القايمة فيها سيرفرات تحكم معروفة بس، مش مواقع عادية.",
+                    "When on, the phone itself answers that any server on the list does not exist, so spyware cannot reach it, and you still get the alerts. The list holds known control servers only, not ordinary sites."))
+            }
         }
         if (Canary.supported) {
             var bait by remember { mutableStateOf(Canary.on) }
