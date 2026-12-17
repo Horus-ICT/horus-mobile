@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE }
+enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -60,6 +60,127 @@ object App {
     /** a message shared to Horus Shield (SMS, WhatsApp) and what its words ask for; read on the phone only */
     var msgText by mutableStateOf("")
     var msgResult: MsgCheck.Result? by mutableStateOf(null)
+
+    /** what the last QR picture held ([qrMsg] says when no code was found); read on the phone only */
+    var qr: QrCheck.Payload? by mutableStateOf(null)
+    var qrBusy by mutableStateOf(false)
+    var qrMsg by mutableStateOf("")
+
+    /**
+     * Reads a QR code from a picture. [run] = the person picked the picture in Horus Shield, so a link in it is
+     * checked at once; a picture shared from another app only fills the field (another app must not be able to
+     * make Horus Shield send requests). Words in the code go to the message check, which stays on the phone.
+     */
+    fun checkQr(uri: android.net.Uri, run: Boolean) {
+        if (qrBusy) return
+        qrBusy = true; qr = null; qrMsg = ""; linkResult = null; msgResult = null; linkTapped = false; linkLookAlike = null
+        scope.launch {
+            val text = withContext(Dispatchers.IO) { readQr(uri) }
+            qrBusy = false
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "qr " + (text?.let { QrCheck.classify(it).kind } ?: "none"))
+            if (text == null) {
+                qrMsg = L.t("لم نجد كود QR واضحًا في الصورة. صوّره من قريب وفي إضاءة جيدة، أو اقصص الصورة حول الكود.", "ملقيناش كود QR واضح في الصورة. صوّره من قريب وفي نور كويس، أو قص الصورة حوالين الكود.",
+                    "No clear QR code was found in the picture. Take it closer and in good light, or crop the picture around the code.")
+                return@launch
+            }
+            val p = QrCheck.classify(text)
+            qr = p
+            when (p.kind) {
+                QrCheck.Kind.LINK -> { linkText = p.link!!.take(2048); if (p.text.trim() != p.link) checkMessage(p.text); if (run) checkLink(linkText) }
+                QrCheck.Kind.TEXT, QrCheck.Kind.SMS -> { linkText = ""; checkMessage(p.text) }
+                else -> linkText = ""
+            }
+        }
+    }
+
+    /** Loads the picture small enough to read quickly (longest side about 1600 px) and decodes the code in it. */
+    private fun readQr(uri: android.net.Uri): String? = try {
+        val cr = ctx.contentResolver
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        cr.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 1600) sample *= 2
+        val bmp = cr.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) }
+        if (bmp == null) null else {
+            val px = IntArray(bmp.width * bmp.height)
+            bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            QrCheck.decode(px, bmp.width, bmp.height).also { bmp.recycle() }
+        }
+    } catch (e: Exception) { null } catch (e: OutOfMemoryError) { null }
+    /** "Check an app before you install it": what the last APK file holds and the verdict; read on the phone only */
+    var apkFacts: ApkCheck.Facts? by mutableStateOf(null)
+    var apkResult: ApkCheck.Result? by mutableStateOf(null)
+    var apkBusy by mutableStateOf(false)
+    var apkMsg by mutableStateOf("")
+
+    /**
+     * Copies the chosen or shared APK into the app's cache (at most 300 MB), reads it with the package manager
+     * without installing it, judges it, then deletes the copy. Nothing is sent anywhere.
+     */
+    fun checkApk(uri: android.net.Uri) {
+        if (apkBusy) return
+        apkBusy = true; apkFacts = null; apkResult = null; apkMsg = ""
+        scope.launch {
+            val f = withContext(Dispatchers.IO) { readApk(uri) }
+            if (f == null) {
+                apkMsg = L.t("تعذّرت قراءة الملف كتطبيق أندرويد. تأكد أنه ملف APK كامل وليس رابطًا أو ملفًا مضغوطًا.", "مقدرناش نقرا الملف كتطبيق أندرويد. اتأكد إنه ملف APK كامل مش لينك ولا ملف مضغوط.",
+                    "The file could not be read as an Android app. Make sure it is a complete APK file, not a link or an archive.")
+            } else {
+                val i = intel ?: withContext(Dispatchers.IO) { Intel.get(ctx) }.also { intel = it }
+                apkFacts = f
+                apkResult = ApkCheck.judge(f, i, EgApps.pins())
+            }
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "apk " + (apkResult?.verdict ?: "unreadable") + " " + (f?.pkg ?: "-") + " brand=" + apkResult?.brand)
+            apkBusy = false
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readApk(uri: android.net.Uri): ApkCheck.Facts? {
+        val dir = java.io.File(ctx.cacheDir, "apkcheck").apply { mkdirs() }
+        val file = java.io.File(dir, "check.apk")
+        try {
+            val md = java.security.MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            ctx.contentResolver.openInputStream(uri)?.use { inp ->
+                file.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = inp.read(buf); if (n < 0) break
+                        total += n; if (total > 300L * 1024 * 1024) return null
+                        md.update(buf, 0, n); out.write(buf, 0, n)
+                    }
+                }
+            } ?: return null
+            val pm = ctx.packageManager
+            var flags = android.content.pm.PackageManager.GET_PERMISSIONS or android.content.pm.PackageManager.GET_SERVICES or android.content.pm.PackageManager.GET_RECEIVERS
+            flags = flags or (if (android.os.Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES)
+            val pi = pm.getPackageArchiveInfo(file.path, flags) ?: return null
+            val ai = pi.applicationInfo
+            val label = if (ai != null) { ai.sourceDir = file.path; ai.publicSourceDir = file.path; ai.loadLabel(pm).toString() } else pi.packageName
+            val sigs: Array<android.content.pm.Signature>? = if (android.os.Build.VERSION.SDK_INT >= 28) pi.signingInfo?.let { si -> if (si.hasMultipleSigners()) si.apkContentsSigners else si.signingCertificateHistory } else pi.signatures
+            val cf = java.security.cert.CertificateFactory.getInstance("X.509")
+            val certs = sigs.orEmpty().map { sg ->
+                val b = sg.toByteArray()
+                val sha1 = java.security.MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02X".format(it) }
+                val subj = try { (cf.generateCertificate(java.io.ByteArrayInputStream(b)) as java.security.cert.X509Certificate).subjectX500Principal.name } catch (e: Exception) { "" }
+                sha1 to subj
+            }
+            fun bound(perm: String, list: Array<out android.content.pm.ComponentInfo>?) = list.orEmpty().any { c ->
+                when (c) { is android.content.pm.ServiceInfo -> c.permission == perm; is android.content.pm.ActivityInfo -> c.permission == perm; else -> false }
+            }
+            return ApkCheck.Facts(
+                pkg = pi.packageName, label = label.take(100), version = pi.versionName ?: "",
+                perms = pi.requestedPermissions.orEmpty().toSet(),
+                accessibility = bound("android.permission.BIND_ACCESSIBILITY_SERVICE", pi.services),
+                notifListener = bound("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", pi.services),
+                deviceAdmin = bound("android.permission.BIND_DEVICE_ADMIN", pi.receivers),
+                certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second },
+                sha256 = md.digest().joinToString("") { "%02x".format(it) },
+            )
+        } catch (e: Exception) { return null } catch (e: OutOfMemoryError) { return null }
+        finally { file.delete() }
+    }
 
     fun checkMessage(text: String) {
         msgText = text

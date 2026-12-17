@@ -247,6 +247,14 @@ adb shell am start -n $A --es horus_lang en --ez horus_dump true
 sleep 15
 adb shell am start -n $A --es horus_lang en --ez horus_studio true
 sleep 3
+# QR check: a PNG with a scam link is read like a shared picture (the link fills the field, nothing is opened)
+adb shell am start -n $A --es horus_lang eg --ez horus_qrfile true
+shot 44-qr-eg 4
+# app check before installing: the test apps' own APK files are read like shared files
+adb shell am start -n $A --es horus_lang eg --es horus_apkof com.example.fakepay
+shot 45-apk-eg 5
+adb shell am start -n $A --es horus_apkof com.gbwhatsapp
+sleep 4
 # links tapped in other apps (Horus Shield chosen as the browser): instant check for fake bank and wallet sites
 adb shell am start -n $A --es horus_lang en --ez horus_lookalike true
 sleep 3
@@ -358,6 +366,10 @@ need "radar checks=15/15"
 need "bank checks=15/15"
 need "intel bloom=5/5"
 need "link page=4/4"
+need "qr checks=4/4"
+need "qr LINK"
+need "apk danger com.example.fakepay brand=InstaPay"
+need "apk danger com.gbwhatsapp"
 need "lookalike c1beg-online.com=cibeg.com banquemlsr.com=banquemisr.com instapay-eg.net=instapay.eg nbe-eg.verify-account.top=nbe.com.eg xn--nb-olc.com=nbe.com.eg xn--fwry-53d.com=fawry.com cibeg.com=none www.nbe.com.eg=none google.com=none orange-range.com=none www.facebook.com=none"
 need "tapped lookalike c1beg-online.com as cibeg.com"
 need "tapped clean"
