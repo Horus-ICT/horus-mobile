@@ -272,17 +272,37 @@ object UrlCheck {
         }) "local" else "public"
     }
 
+    /** The answer to a HEAD request: status, where it redirects, and the page-protection headers it sent. */
+    private class Head(val code: Int, val location: String?, val hsts: String?, val frame: String?, val csp: String?)
+
+    /**
+     * The basic protections a page that takes a password, card or code is expected to send: HSTS (always HTTPS),
+     * framing control (X-Frame-Options or CSP frame-ancestors, against a page drawn inside another) and a
+     * Content-Security-Policy. Returns the missing ones. A weak hint only: many honest small sites lack them, so it
+     * never counts toward the verdict.
+     */
+    internal fun missingProtections(hsts: String?, frame: String?, csp: String?): List<String> {
+        val c = csp.orEmpty().lowercase()
+        val maxAge = Regex("max-age\\s*=\\s*\"?(\\d+)").find(hsts.orEmpty().lowercase())?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+        return listOfNotNull(
+            if (maxAge <= 0L) "HSTS" else null,
+            if (frame.isNullOrBlank() && !c.contains("frame-ancestors")) "X-Frame-Options" else null,
+            if (c.isBlank()) "Content-Security-Policy" else null,
+        )
+    }
+
     /** Header-only request (HEAD). Never GET: the page is not opened and nothing is submitted. */
-    private fun headLocation(u: URL): Pair<Int, String?>? = try {
+    private fun headLocation(u: URL): Head? = try {
         val c = u.openConnection() as HttpURLConnection
         c.instanceFollowRedirects = false
         c.requestMethod = "HEAD"
         c.connectTimeout = 7000; c.readTimeout = 7000
         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36")
         val code = c.responseCode
-        val loc = c.getHeaderField("Location")
+        val h = Head(code, c.getHeaderField("Location"), c.getHeaderField("Strict-Transport-Security"),
+            c.getHeaderField("X-Frame-Options"), c.getHeaderField("Content-Security-Policy"))
         c.disconnect()
-        code to loc
+        h
     } catch (e: Exception) { null }
 
     /**
@@ -368,6 +388,7 @@ object UrlCheck {
         val chain = arrayListOf(first.toString())
         var final = first
         var reach = "skipped"
+        var lastHead: Head? = null
         if (online) {
             reach = "ok"
             var cur = first
@@ -378,8 +399,9 @@ object UrlCheck {
                 }
                 val r = headLocation(cur)
                 if (r == null) { reach = "unreachable"; break }
-                val loc = r.second ?: break
-                if (r.first !in 300..399) break
+                lastHead = r
+                val loc = r.location ?: break
+                if (r.code !in 300..399) break
                 val next = try { URL(cur, loc) } catch (e: Exception) { break }
                 if (next.protocol !in listOf("http", "https") || chain.contains(next.toString())) break
                 chain.add(next.toString()); cur = next; final = next
@@ -523,6 +545,15 @@ object UrlCheck {
                 if (p.password && hosted) sig("warn", "تطلب الصفحة كلمة مرور، وهي على خدمة يستطيع أي شخص النشر عليها. الشركات لا تضع صفحات الدخول هناك.", "الصفحة بتطلب باسورد، وهي على خدمة أي حد يقدر ينشر عليها. الشركات مش بتحط صفحات الدخول هناك.", "The page asks for a password on a service where anyone can publish. Companies do not put their sign-in pages there.")
                 else if (p.password && !popular && (age == null || age < 365)) sig("note", "تطلب الصفحة كلمة مرور على موقع غير معروف.", "الصفحة بتطلب باسورد على موقع مش معروف.", "The page asks for a password on a site that is not well known.")
             }
+            // a weak hint, never counted in the verdict: a page that takes secrets but sends none of the basic
+            // protections real bank and payment sites send (from the HEAD answer already received; no new request)
+            val head = lastHead
+            if (asks.isNotEmpty() && !popular && head != null && head.code in 200..299 && final.protocol == "https") {
+                val miss = missingProtections(head.hsts, head.frame, head.csp)
+                if (miss.size == 3) sig("hint", "تطلب الصفحة $asks لكنها لا ترسل أيًّا من وسائل الحماية الأساسية التي ترسلها مواقع البنوك والدفع (${miss.joinToString("، ")}). هذا وحده ليس دليلًا.",
+                    "الصفحة بتطلب $asks بس مش باعتة ولا حماية من الحمايات الأساسية اللي مواقع البنوك والدفع بتبعتها (${miss.joinToString("، ")}). ده لوحده مش دليل.",
+                    "The page asks for $asks but sends none of the basic protections bank and payment sites send (${miss.joinToString(", ")}). Not proof on its own.")
+            }
         }
 
         val bad = signals.count { it.level == "bad" }
@@ -535,7 +566,8 @@ object UrlCheck {
             official || (popular && (age == null || age >= 365)) -> "trusted"
             else -> "unknown"
         }
-        val order = mapOf("bad" to 0, "warn" to 1, "note" to 2)
+        // "hint" is shown last and never counts above
+        val order = mapOf("bad" to 0, "warn" to 1, "note" to 2, "hint" to 3)
         return UrlResult(
             ok = true, url = first.toString(), finalUrl = final.toString(), domain = freg, chain = chain, ageDays = age,
             reach = reach, verdict = verdict, signals = signals.sortedBy { order[it.level] ?: 3 }, pageRead = pageRead,
