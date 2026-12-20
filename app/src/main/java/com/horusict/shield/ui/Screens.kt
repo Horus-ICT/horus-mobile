@@ -74,6 +74,7 @@ import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
 import com.horusict.shield.Studio
+import com.horusict.shield.Usage
 import com.horusict.shield.Updater
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -158,9 +159,10 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
             else -> Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) })
         }
         Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-        // at most 4 tiles, the first ones in the order set in Horus Studio; every service is in the Services tab.
-        // "Someone is watching me" has its own row below, so it is never a tile too.
-        val tiles = Studio.homeOrder.filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
+        // at most 4 tiles: the services this person opens most (counted on the phone only), then Studio's order;
+        // every service is in the Services tab. "Someone is watching me" has its own row below, so it is never a tile too.
+        val tiles = Usage.order(Studio.homeOrder, Usage.counts(), listOf("ask", "apk"))
+            .filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
         tiles.chunked(2).forEach { pair ->
             Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 pair.forEach { t -> HomeTile(t.icon, t.label, t.hint, Modifier.weight(1f), t.go) }
@@ -242,6 +244,7 @@ private fun homeTileSpec(id: String): TileSpec? = when (id) {
     "repair" -> TileSpec(R.drawable.ic_wrench, L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Repair check"), if (App.repairSavedAt > 0) L.t("قارن الآن", "قارن دلوقتي", "Compare now") else L.t("احفظ حالة الهاتف", "احفظ حالة الموبايل", "Save the phone's state")) { App.go(Screen.REPAIR) }
     "trackers" -> TileSpec(R.drawable.ic_radar, L.t("أجهزة التتبع", "أجهزة التتبع", "Trackers"), L.t("مثل AirTag", "زي AirTag", "AirTag and others")) { App.go(Screen.TRACKERS) }
     "help" -> TileSpec(R.drawable.ic_lifebuoy, L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة", "خطة آمنة", "A safe plan")) { App.go(Screen.HELP) }
+    "apk" -> TileSpec(R.drawable.ic_shield_key, L.t("افحص تطبيقًا", "افحص تطبيق", "Check an app"), L.t("قبل أن تثبّته", "قبل ما تسطّبه", "Before installing")) { App.apkFacts = null; App.apkResult = null; App.apkMsg = ""; App.go(Screen.APK) }
     "ask" -> TileSpec(R.drawable.ic_chat, L.t("اسأل حورس", "اسأل حورس", "Ask Horus"), L.t("أسئلة ونصائح", "أسئلة ونصايح", "Questions and tips")) { Ask.open(Screen.HOME) }
     else -> null
 }

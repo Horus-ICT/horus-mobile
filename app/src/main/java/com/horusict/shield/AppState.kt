@@ -27,7 +27,7 @@ object App {
     /** where the back arrow of a service screen returns to: the tab it was opened from */
     var back by mutableStateOf(Screen.TOOLS)
     private val tabs = setOf(Screen.HOME, Screen.TOOLS, Screen.SETTINGS)
-    fun go(s: Screen) { if (screen in tabs) back = screen; screen = s }
+    fun go(s: Screen) { if (screen in tabs) back = screen; screen = s; Usage.note(s) }
     /** the launch screen with the logo, shown once per process start */
     var splash by mutableStateOf(true)
     /** true until the first-start screen (language, what the app does) has been passed once */
