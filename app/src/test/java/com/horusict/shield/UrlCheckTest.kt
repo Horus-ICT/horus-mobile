@@ -63,4 +63,16 @@ class UrlCheckTest {
         listOf("www", "mail", "shop", "docs.api", "amazonas-tours", "applesauce")
             .forEach { assertNull("$it has no whole-word brand", UrlCheck.brandInSubdomain(it)) }
     }
+
+    @Test fun pageProtectionHintListsWhatIsMissing() {
+        assertEquals(listOf("HSTS", "X-Frame-Options", "Content-Security-Policy"), UrlCheck.missingProtections(null, null, null))
+        // a bank-like page: HSTS for a year, framing denied, a CSP
+        assertEquals(emptyList<String>(), UrlCheck.missingProtections("max-age=31536000; includeSubDomains", "DENY", "default-src 'self'"))
+        // CSP frame-ancestors covers framing on its own
+        assertEquals(listOf("HSTS"), UrlCheck.missingProtections(null, null, "frame-ancestors 'none'"))
+        // max-age=0 turns HSTS off, so it counts as missing; a quoted value still counts
+        assertTrue("HSTS" in UrlCheck.missingProtections("max-age=0", "DENY", "default-src 'self'"))
+        assertFalse("HSTS" in UrlCheck.missingProtections("max-age=\"600\"", "DENY", "default-src 'self'"))
+        assertTrue("HSTS" in UrlCheck.missingProtections("includeSubDomains", "DENY", "x"))
+    }
 }

@@ -230,9 +230,9 @@ fun LinkScreen() {
                         HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                             r.signals.forEach { s ->
                                 Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
-                                    Box(Modifier.padding(top = 2.dp)) { Ico(if (s.level == "note") R.drawable.ic_circle else R.drawable.ic_warning, levelColor(s.level), 18.dp) }
+                                    Box(Modifier.padding(top = 2.dp)) { Ico(if (s.level == "note" || s.level == "hint") R.drawable.ic_circle else R.drawable.ic_warning, levelColor(s.level), 18.dp) }
                                     Spacer(Modifier.width(10.dp))
-                                    Text(s.text, color = if (s.level == "note") C.Text2 else C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                                    Text(s.text, color = if (s.level == "note" || s.level == "hint") C.Text2 else C.Text, fontSize = 15.sp, modifier = Modifier.weight(1f))
                                 }
                             }
                         }
