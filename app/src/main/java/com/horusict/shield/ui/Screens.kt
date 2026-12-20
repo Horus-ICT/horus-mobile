@@ -74,6 +74,7 @@ import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
 import com.horusict.shield.Studio
+import com.horusict.shield.Usage
 import com.horusict.shield.Updater
 import java.text.SimpleDateFormat
 import java.util.Date

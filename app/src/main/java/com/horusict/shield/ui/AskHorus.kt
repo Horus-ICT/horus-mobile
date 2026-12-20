@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.horusict.shield.App
+import com.horusict.shield.Usage
 import com.horusict.shield.L
 import com.horusict.shield.R
 import com.horusict.shield.Screen
