@@ -28,6 +28,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.horusict.shield.App
+import com.horusict.shield.Usage
 import com.horusict.shield.L
 import com.horusict.shield.R
 import com.horusict.shield.Screen
@@ -160,6 +161,7 @@ object Ask {
         if (log.isEmpty()) greet()
         if (topic != null) AskKB.get(topic)?.let { pick(it.id) }
         App.screen = Screen.ASK
+        Usage.note(Screen.ASK)
     }
     fun greet() { log.clear(); log.add(AskMsg.Bot(null)); log.add(AskMsg.Chips(AskKB.starters, false)) }
     fun pick(id: String) {

@@ -118,6 +118,7 @@ Everything is in the app's private storage (`Prefs`, SharedPreferences). Main ke
 | Bait file | `canaryToken`, `canaryUri`, `canaryChecked`, `canaryOpened`, `canaryCountry` |
 | Updates and alerts | `updateChecked`, `notifiedUpdate`, `alertCache`, `alertChecked`, `alertDismissed`, `alertNotified`, `openToken` |
 | Horus review | `mdrId`, `mdrToken`, `mdrConsent`, `mdrLog` (last 50 sends, joining included), `mdrQueue`, `mdrInbox`, `mdrAudit`, `mdrSeenMsg`, `mdrTester` |
+| Home order | `useCounts` (how many times each service was opened, e.g. `link=4,bank=1`; capped at 999; never sent, never in a report). A service opened at least 3 times moves up on Home, most used first; ties and the rest keep the order set in Studio (`Usage.kt`) |
 | Other | `waDone` |
 
 ## 7. Every network call
