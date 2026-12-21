@@ -63,7 +63,9 @@ else:
 code, _, loc = http(SITE + "/download", follow=False)
 apk_code, _, _ = http(REL + "/HorusShield.apk", head=True)
 get_ok = False
-if code in (301, 302) and loc.rstrip("/").endswith("/get"):
+# Only the site's own /get/ counts (relative, or absolute on horusict.com), never another host.
+to_get = loc.rstrip("/") in ("/get", SITE + "/get", "https://www.horusict.com/get")
+if code in (301, 302) and to_get:
     get_code, get_body, _ = http(SITE + "/get/")
     get_ok = get_code == 200 and "get.js" in get_body
 if code in (301, 302) and ("HorusShield.apk" in loc or get_ok) and apk_code == 200:
@@ -71,7 +73,7 @@ if code in (301, 302) and ("HorusShield.apk" in loc or get_ok) and apk_code == 2
 elif apk_code != 200:
     add("download", "bad", "App file is missing", f"HorusShield.apk answered {apk_code}.", "The check republishes it by itself. If it stays red for an hour, ask Claude.")
 else:
-    add("download", "bad", "Download link on the website is broken", f"horusict.com/download answered {code}" + (f" to {loc}" if loc else "") + (", and the /get/ page did not open." if loc.rstrip("/").endswith("/get") else "."), "Check that the website is up, that the _redirects file exists and that site/get/ was deployed.")
+    add("download", "bad", "Download link on the website is broken", f"horusict.com/download answered {code}" + (f" to {loc}" if loc else "") + (", and the /get/ page did not open." if to_get else "."), "Check that the website is up, that the _redirects file exists and that site/get/ was deployed.")
 
 # 3. what users have vs what was approved
 live = None
