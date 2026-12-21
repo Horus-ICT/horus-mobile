@@ -66,9 +66,10 @@ get_ok = False
 # Only the site's own /get/ counts (relative, or absolute on horusict.com), never another host.
 to_get = loc.rstrip("/") in ("/get", SITE + "/get", "https://www.horusict.com/get")
 if code in (301, 302) and to_get:
-    get_code, get_body, _ = http(SITE + "/get/")
+    get_code, get_body, _ = http(SITE + "/get/", follow=False)  # the page itself, no hop elsewhere
     get_ok = get_code == 200 and "get.js" in get_body
-if code in (301, 302) and ("HorusShield.apk" in loc or get_ok) and apk_code == 200:
+to_apk = loc.split("?")[0] in (REL + "/HorusShield.apk",)  # the old direct link, only to our own release
+if code in (301, 302) and (to_apk or get_ok) and apk_code == 200:
     add("download", "ok", "Download link works", "horusict.com/download opens the download page, and the latest version is published.")
 elif apk_code != 200:
     add("download", "bad", "App file is missing", f"HorusShield.apk answered {apk_code}.", "The check republishes it by itself. If it stays red for an hour, ask Claude.")
