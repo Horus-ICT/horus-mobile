@@ -58,14 +58,20 @@ else:
     add("site", "bad", "Website is down", f"horusict.com answered {code or 'nothing'}.", "Open Cloudflare and check the latest site deployment in Workers & Pages.")
 
 # 2. the download link and the file behind it
+# Since site #16 (2026-12-10) /download goes to the download-by-code page /get/, which hands out the APK
+# after a code approved in Studio; the old direct redirect to the APK is still accepted.
 code, _, loc = http(SITE + "/download", follow=False)
 apk_code, _, _ = http(REL + "/HorusShield.apk", head=True)
-if code in (301, 302) and "HorusShield.apk" in loc and apk_code == 200:
-    add("download", "ok", "Download link works", "horusict.com/download leads to the latest version.")
+get_ok = False
+if code in (301, 302) and loc.rstrip("/").endswith("/get"):
+    get_code, get_body, _ = http(SITE + "/get/")
+    get_ok = get_code == 200 and "get.js" in get_body
+if code in (301, 302) and ("HorusShield.apk" in loc or get_ok) and apk_code == 200:
+    add("download", "ok", "Download link works", "horusict.com/download opens the download page, and the latest version is published.")
 elif apk_code != 200:
     add("download", "bad", "App file is missing", f"HorusShield.apk answered {apk_code}.", "The check republishes it by itself. If it stays red for an hour, ask Claude.")
 else:
-    add("download", "bad", "Download link on the website is broken", f"horusict.com/download answered {code}.", "Check that the website is up and that the _redirects file exists.")
+    add("download", "bad", "Download link on the website is broken", f"horusict.com/download answered {code}" + (f" to {loc}" if loc else "") + (", and the /get/ page did not open." if loc.rstrip("/").endswith("/get") else "."), "Check that the website is up, that the _redirects file exists and that site/get/ was deployed.")
 
 # 3. what users have vs what was approved
 live = None
