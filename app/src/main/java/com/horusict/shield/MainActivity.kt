@@ -138,6 +138,10 @@ class MainActivity : ComponentActivity() {
             // new features: write what they found to the log so the smoke test can assert on it
             if (i.getBooleanExtra("horus_repairsave", false)) Thread { RepairCheck.save(this, Collector.collect(this, false) { }); android.util.Log.i("HorusTest", "repair-saved") }.start()
             if (i.getBooleanExtra("horus_repaircompare", false)) { App.repairSavedAt = RepairCheck.savedAt(this); App.screen = Screen.REPAIR; App.repairCompare() }
+            if (i.getBooleanExtra("horus_repairwatch", false)) Thread {
+                val now = System.currentTimeMillis(); val r = RepairWatch.read(this, now - 30 * 60_000L, now)
+                android.util.Log.i("HorusTest", "repairwatch private=" + r?.private?.joinToString(",") { it.pkg + ":" + it.what })
+            }.start()
             if (i.getBooleanExtra("horus_lookalike", false)) {
                 val cases = listOf("c1beg-online.com", "banquemlsr.com", "instapay-eg.net", "nbe-eg.verify-account.top", "xn--nb-olc.com", "xn--fwry-53d.com", "cibeg.com", "www.nbe.com.eg", "google.com", "orange-range.com", "www.facebook.com")
                 android.util.Log.i("HorusTest", "lookalike " + cases.joinToString(" ") { c -> c + "=" + (UrlCheck.offline("https://$c/")?.official ?: "none") })

@@ -300,6 +300,9 @@ adb shell am start -n io.telda.app/android.app.Activity
 shot 47-pause-call 7
 adb emu gsm cancel 01000000000
 sleep 3
+# the repair witness reads the same log: the wallet app opened a moment ago must be in it
+adb shell am start -n $A --es horus_lang eg --ez horus_repairwatch true --es horus_screen repair
+shot 48-repair-witness-eg 4
 adb shell appops set $P GET_USAGE_STATS default
 adb uninstall io.telda.app || true
 # network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
@@ -379,6 +382,7 @@ need "alert opened SIDELOAD"
 # Horus Pause: the wallet app opened during a call warned, and opened before the call it did not
 need "guard-event CALL_BANK alert=true io.telda.app"
 if sed '/pause-call-starts/,$d' shots/features.txt | grep -q "guard-event CALL_BANK"; then echo "FAIL pause warned without a call" >> shots/assert.txt; FAIL=1; fi
+need "repairwatch private=.*io.telda.app:MONEY"
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
 need "netwatch on c2="
 need "netwatch hit c2-test.horusict.com"
