@@ -45,7 +45,7 @@ object Timeline {
         }
         for (e in guard) {
             if (e.at < from) continue
-            out += Entry(e.at, if (e.alert) Level.DANGER else Level.INFO, GuardRules.words(e.kind, e.alert),
+            out += Entry(e.at, if (!e.alert) Level.INFO else if (e.kind == GuardRules.Kind.CALL_BANK) Level.WARN else Level.DANGER, GuardRules.words(e.kind, e.alert),
                 (e.pkgs.take(3).joinToString(", ") { label(it) } + if (e.detail.isNotEmpty()) " · " + e.detail else "").trim(' ', '·'), e.pkgs.firstOrNull())
         }
         // scans: only when the verdict changed, so the list shows turning points, not every scan

@@ -72,6 +72,8 @@ class MdrTest {
     @Test fun onlyAlertsAreSentAndOnlyTheirNames() {
         assertNull("written down, not an alert", Mdr.event(GuardRules.Event(GuardRules.Kind.CAMERA, 1L, alert = false, pkgs = listOf("com.a.b"))))
         assertNull("not a type the consent screen names", Mdr.event(GuardRules.Event(GuardRules.Kind.UPLOAD, 1L, alert = true, pkgs = listOf("com.a.b"), detail = "40 MB")))
+        for (kind in listOf(GuardRules.Kind.CALL_BANK, GuardRules.Kind.REMOTE, GuardRules.Kind.CHAIN))
+            assertNull("Horus Pause says which bank app was open during a call: never sent", Mdr.event(GuardRules.Event(kind, 1L, alert = true, pkgs = listOf("com.egyptianbanks.instapay"))))
         val (k, cam) = Mdr.event(GuardRules.Event(GuardRules.Kind.CAMERA, 1L, alert = true, pkgs = listOf("uid 10123", "com.spy.cam")))!!
         assertEquals(Mdr.Kind.GUARD, k)
         assertEquals(setOf("kind", "what", "pkg", "screenOff"), cam.keys().asSequence().toSet())

@@ -88,9 +88,9 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                     if (detailed) L.t("يذكر ما حدث", "بيقول اللي حصل", "Says what happened") else L.t("نص عام فقط", "نص عام بس", "Neutral text only"), icon = R.drawable.ic_padlock) {
                     GoldSwitch(detailed) { v -> Guard.detailed = v; detailed = v }
                 }
-                Explain(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول كل تنبيه فقط إن هناك ما يحتاج انتباهك. وإن وجد الفحص علامات مراقبة، يبقى التنبيه عامًا دائمًا حتى لا ينتبه من يراقبك.",
-                    "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: كل تنبيه هيقول بس إن فيه حاجة محتاجة انتباهك. ولو الفحص لقى علامات مراقبة، التنبيه بيفضل عام دايمًا علشان اللي بيراقبك ما ياخدش باله.",
-                    "If you fear someone reads your notifications, turn details off: every alert will only say something needs your attention. When a scan finds signs of someone watching you, the alert always stays neutral, so it does not warn them."))
+                Explain(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول كل تنبيه فقط إن هناك ما يحتاج انتباهك. وإن وجد الفحص علامات مراقبة، يبقى التنبيه عامًا دائمًا حتى لا ينتبه من يراقبك. أما تحذير وقفة حورس فيظهر كاملًا دائمًا.",
+                    "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: كل تنبيه هيقول بس إن فيه حاجة محتاجة انتباهك. ولو الفحص لقى علامات مراقبة، التنبيه بيفضل عام دايمًا علشان اللي بيراقبك ما ياخدش باله. أما تحذير وقفة حورس فبيظهر كامل دايمًا.",
+                    "If you fear someone reads your notifications, turn details off: every alert will only say something needs your attention. When a scan finds signs of someone watching you, the alert always stays neutral, so it does not warn them. Horus Pause warnings are always shown in full."))
                 ListRow(L.t("مراقبة استهلاك البيانات", "مراقبة استهلاك البيانات", "Data-usage monitoring"), if (App.usageAccess) L.t("مسموح", "مسموح", "Allowed") else L.t("يلزم إذن Usage access", "محتاج إذن Usage access", "Needs Usage access"),
                     subColor = if (App.usageAccess) C.Safe else C.Warn, icon = R.drawable.ic_bars, onClick = { DeepScan.openUsageAccess(ctx) })
                 ListRow(L.t("قاعدة التهديدات", "قاعدة التهديدات", "Threat intel"), if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else App.intelMsg.ifEmpty { L.t("آخر تحديث ", "آخر تحديث ", "Updated ") + (App.intel?.date ?: "—") + L.t("، اضغط للتحديث", "، دوس للتحديث", ", tap to update") },
@@ -230,6 +230,18 @@ private fun GuardSection(askNotify: () -> Unit) {
         Explain(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
             "بينبهك لو الكاميرا أو المايك اشتغلوا والموبايل مقفول، أو تطبيق خد Accessibility أو قراية الإشعارات أو صلاحية مسؤول الجهاز، أو اتسطّب تطبيق من برّه المتجر. بيسمع بس ومش بيسجّل صوت ولا صورة، وبيفضل إشعار صغير ظاهر طول ما هو شغال.",
             "Alerts you if the camera or microphone turns on while the phone is locked, an app gets Accessibility, notification access or device admin, or an app is installed from outside a store. It only listens, never records sound or pictures, and shows a small notification while it is on."))
+        if (on) {
+            var pause by remember { mutableStateOf(Guard.pause) }
+            Hairline(C.Line.copy(alpha = 0.6f))
+            ListRow(L.t("وقفة حورس", "وقفة حورس", "Horus Pause"),
+                if (!pause) L.t("معطّلة", "مقفولة", "Off") else if (App.usageAccess) L.t("تعمل: تحذرك قبل أن تضيع أموالك", "شغالة: بتحذرك قبل ما فلوسك تروح", "On: warns you before money is lost") else L.t("يلزم إذن Usage access: اضغط هنا", "محتاجة إذن Usage access: دوس هنا", "Needs Usage access: tap here"),
+                subColor = if (!pause) C.Muted else if (App.usageAccess) C.Safe else C.Warn, icon = R.drawable.ic_warning, onClick = { if (!App.usageAccess) DeepScan.openUsageAccess(ctx) }) {
+                GoldSwitch(pause) { v -> Guard.pause = v; pause = v; if (v && !App.usageAccess) DeepScan.openUsageAccess(ctx) }
+            }
+            Explain(L.t("تحذرك إن فُتح تطبيق البنك أو المحفظة وأنت في مكالمة، أو فُتح برنامج تحكم عن بعد أثناء المكالمة، أو فتحت البنك بعد أن حصل تطبيق من خارج المتجر على صلاحية خطيرة. لا تعرف من يكلمك ولا تسمع المكالمة ولا ترى ما في تطبيق البنك، ولا توقف التحويل: تحذرك وأنت تقرر.",
+                "بتحذرك لو تطبيق البنك أو المحفظة اتفتح وإنت في مكالمة، أو برنامج تحكم عن بعد اتفتح في المكالمة، أو فتحت البنك بعد ما تطبيق من برّه المتجر خد صلاحية خطيرة. مش بتعرف مين بيكلمك ولا بتسمع المكالمة ولا بتشوف اللي في تطبيق البنك، ومش بتوقف التحويل: بتحذرك وإنت اللي بتقرر.",
+                "Warns you if a bank or wallet app is opened during a call, a remote-control app is opened during the call, or you open the bank after an app from outside a store was given risky access. It does not know who is calling, hear the call or see inside the bank app, and it does not stop a transfer: it warns you and you decide."))
+        }
         if (NetWatch.supported) {
             var net by remember { mutableStateOf(NetWatch.on) }
             val vpnOk = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->

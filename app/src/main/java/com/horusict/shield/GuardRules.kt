@@ -18,7 +18,7 @@ object GuardRules {
     /** MediaRecorder.AudioSource.HOTWORD (a hidden constant): the assistant's own wake-word listening. */
     const val HOTWORD = 1999
 
-    enum class Kind { CAMERA, MIC, ACCESSIBILITY, ADMIN, NOTIF_ACCESS, SIDELOAD, UPLOAD, BAIT, NET }
+    enum class Kind { CAMERA, MIC, ACCESSIBILITY, ADMIN, NOTIF_ACCESS, SIDELOAD, UPLOAD, BAIT, NET, CALL_BANK, REMOTE, CHAIN }
     data class Event(val kind: Kind, val at: Long, val alert: Boolean, val pkgs: List<String> = emptyList(), val detail: String = "")
 
     data class Moment(val screenOn: Boolean, val locked: Boolean, val inCall: Boolean, val at: Long)
@@ -68,6 +68,9 @@ object GuardRules {
         Kind.SIDELOAD -> L.t("تطبيق ثُبّت الآن من خارج المتجر", "تطبيق اتسطّب دلوقتي من برّه المتجر", "An app was just installed from outside a store")
         Kind.UPLOAD -> L.t("تطبيق أرسل بيانات كثيرة والشاشة مطفأة", "تطبيق بعت بيانات كتير والشاشة مطفية", "An app sent a lot of data while the screen was off")
         Kind.NET -> L.t("تطبيق اتصل بخادم تجسس معروف", "تطبيق كلّم سيرفر تجسس معروف", "An app contacted a known spyware server")
+        Kind.CALL_BANK -> L.t("أنت في مكالمة وتطبيق أموالك مفتوح", "إنت في مكالمة وتطبيق فلوسك مفتوح", "You are on a call and your money app is open")
+        Kind.REMOTE -> L.t("توقف: برنامج تحكم عن بعد أثناء مكالمة", "استنى: برنامج تحكم عن بعد وإنت في مكالمة", "Stop: a remote-control app during a call")
+        Kind.CHAIN -> L.t("لا تكتب كلمة مرور البنك الآن", "متكتبش باسورد البنك دلوقتي", "Do not type your bank password now")
         Kind.BAIT -> L.t("فُتح رابط ملف الطُعم: ملفاتك أُخذت", "حد فتح لينك ملف الطُعم: ملفاتك اتاخدت", "The bait file's link was opened: your files were taken")
     }
 }
