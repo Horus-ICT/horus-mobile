@@ -21,13 +21,13 @@ object LoanRules {
     /** Reaches photos only up to Android 12; newer versions ignore it. */
     private val storage = setOf(P + "READ_EXTERNAL_STORAGE", P + "WRITE_EXTERNAL_STORAGE")
 
-    // whole words only: "download" and "انقراض" are not loans, and "السلف" alone is a religious word, not a cash advance
-    private val latin = Regex("(^|[^a-z])(loans?|microloans?|lending|cash ?advance)([^a-z]|$)", RegexOption.IGNORE_CASE)
+    // whole words (plus common loan compounds): "download" and "انقراض" are not loans, and "السلف" alone is a religious word
+    private val latin = Regex("(^|[^a-z])((?:easy|fast|quick|instant|smart|cash|micro|my|get|go|vip|pro|happy|best|eg)?loans?(?:app|cash|now|eg|pro|plus|go)?|microloans?|lending|cash ?advance)([^a-z]|$)", RegexOption.IGNORE_CASE)
     private val arabic = setOf("قرض", "قروض", "قرضي", "قرضك", "سلفه", "سلفني", "سلفتي", "سلفتك", "سلفيات", "اقتراض", "تمويل", "تمويلك")
 
     fun isLoan(label: String, pkg: String): Boolean {
         if (latin.containsMatchIn(label) || latin.containsMatchIn(pkg)) return true
-        val words = label.map { when (it) { 'أ', 'إ', 'آ' -> 'ا'; 'ة' -> 'ه'; else -> it } }.joinToString("").filter { it !in '\u064B'..'\u0652' && it != '\u0640' }.split(Regex("[^\\p{L}]+"))
+        val words = label.map { when (it) { 'أ', 'إ', 'آ' -> 'ا'; 'ة' -> 'ه'; 'ى' -> 'ي'; else -> it } }.joinToString("").filter { it !in '\u064B'..'\u0652' && it != '\u0640' }.split(Regex("[^\\p{L}]+"))
         return words.any { w -> w in arabic || w.removePrefix("ال") in arabic || w.removePrefix("لل") in arabic }
     }
 
@@ -53,7 +53,7 @@ object LoanRules {
 
     fun finding(a: AppInfo, sev: Sev, sdk: Int, name: String, installer: String): Finding {
         val has = reach(a.granted, sdk); val asks = reach(a.requested + a.granted, sdk)
-        val now = sev != Sev.LOW
+        val now = sev != Sev.LOW || has.isNotEmpty()
         val what = (if (now) has else asks).joinToString(L.t("، ", "، ", ", "))
         return Finding(
             key = "loan-data:${a.pkg}", sev = sev, ioc = sev == Sev.HIGH, pkg = a.pkg,
@@ -63,7 +63,7 @@ object LoanRules {
                 L.t("تمنع سياسة Google Play تطبيقات القروض من جهات الاتصال والصور والموقع الدقيق، لأن بعضها استخدمها في التشهير بالمقترضين وتهديد معارفهم. هذا لا يعني أن التطبيق غير مرخّص: نحكم على ما يصل إليه فقط.",
                     "سياسة Google Play بتمنع تطبيقات القروض من الأسماء والصور والمكان بالظبط، لأن فيه تطبيقات استخدمتها في فضح الناس وتهديد معارفهم. ده مش معناه إن التطبيق مش مرخّص: إحنا بنحكم على اللي واصل له بس.",
                     "Google Play's policy bans loan apps from contacts, photos and exact location, because some used them to shame borrowers and threaten the people they know. This does not mean the app is unlicensed: we judge only what it can reach."),
-            todo = (if (now) L.t("افتح صلاحيات التطبيق وأوقف جهات الاتصال والصور والرسائل. ما نُسخ من قبل لا يعود بإيقافها. ", "افتح صلاحيات التطبيق واقفل الأسماء والصور والرسايل. اللي اتنسخ قبل كده مش هيرجع لما تقفلها. ", "Open the app's permissions and turn off contacts, photos and messages. That does not take back anything already copied. ")
+            todo = (if (now) L.t("افتح صلاحيات التطبيق وأوقف هذه الصلاحيات. ما نُسخ من قبل لا يعود بإيقافها. ", "افتح صلاحيات التطبيق واقفل الصلاحيات دي. اللي اتنسخ قبل كده مش هيرجع لما تقفلها. ", "Open the app's permissions and turn them off. That does not take back anything already copied. ")
                 else L.t("لا تسمح له بها. ", "متوافقش عليها. ", "Do not allow them. ")) +
                 L.t("إن هددك أحد، فلا تدفع مقابل السكوت: صوّر الرسائل واحتفظ بها، وبلّغ 108.", "لو حد هددك، متدفعش علشان يسكت: صوّر الرسايل واحتفظ بيها، وبلّغ 108.", "If anyone threatens you, do not pay for silence: screenshot the messages, keep them and report to 108."),
             evidence = listOf("${L.t("التطبيق", "التطبيق", "App")}: $name", "${L.t("المصدر", "المصدر", "Installer")}: $installer"),

@@ -230,6 +230,7 @@ private fun WitnessSection() {
     val ctx = LocalContext.current
     val r = App.repairSeen
     var back by remember { mutableStateOf(-1) }
+    var chosenAt by remember { mutableStateOf(0L) }
     SectionTitle(L.t("شاهد الصيانة", "شاهد الصيانة", "Repair witness"))
     Intro(L.t("ماذا فُتح على هاتفك وهو بعيد عنك؟ يقرأ هذا من سجل الاستخدام في أندرويد. يعرف أن التطبيق فُتح ومتى، ولا يعرف ماذا شوهد أو نُسخ.",
         "إيه اللي اتفتح على موبايلك وهو بعيد عنك؟ بيقرا ده من سجل الاستخدام في أندرويد. بيعرف إن التطبيق اتفتح وإمتى، ومش بيعرف إيه اللي اتشاف أو اتنسخ.",
@@ -242,20 +243,36 @@ private fun WitnessSection() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(0 to L.t("الآن", "دلوقتي", "Just now"), 1 to L.t("قبل ساعة", "من ساعة", "1 hour ago"), 3 to L.t("قبل 3 ساعات", "من 3 ساعات", "3 hours ago"),
             8 to L.t("قبل 8 ساعات", "من 8 ساعات", "8 hours ago"), 24 to L.t("أمس", "امبارح", "Yesterday")).forEach { (h, t) ->
-            Choice(t, back == h) { back = h; App.repairLook(System.currentTimeMillis() - h * 3600_000L) }
+            Choice(t, back == h) {
+                back = h
+                chosenAt = System.currentTimeMillis() - h * 3600_000L
+                if (App.repairSavedAt > 0L && chosenAt > App.repairSavedAt) App.repairLook(chosenAt)
+            }
         }
     }
     if (back < 0) return
-    if (r == null) { Text(L.t("هذا الوقت قبل حفظ الحالة. اختر وقتًا بعده.", "الوقت ده قبل ما تحفظ الحالة. اختار وقت بعده.", "That is before the state was saved. Pick a later time."), color = C.Muted, fontSize = 13.sp); return }
+    if (App.repairSavedAt <= 0L || chosenAt <= App.repairSavedAt) {
+        Text(L.t("هذا الوقت قبل حفظ الحالة. اختر وقتًا بعده.", "الوقت ده قبل ما تحفظ الحالة. اختار وقت بعده.", "That is before the state was saved. Pick a later time."), color = C.Muted, fontSize = 13.sp)
+        return
+    }
+    if (r == null || r.to != chosenAt) {
+        Text(L.t("جارٍ قراءة سجل الاستخدام...", "جاري قراءة سجل الاستخدام...", "Reading the usage log..."), color = C.Muted, fontSize = 13.sp)
+        return
+    }
     val time = remember { java.text.SimpleDateFormat("dd/MM  HH:mm", java.util.Locale.US) }
+    val counts = buildString {
+        if (android.os.Build.VERSION.SDK_INT >= 28) append(L.t(" فتح القفل: ${r.unlocks}", " فتح القفل: ${r.unlocks}", " Unlocks: ${r.unlocks}"))
+        if (android.os.Build.VERSION.SDK_INT >= 29) append(L.t("، إعادة التشغيل: ${r.restarts}", "، إعادة التشغيل: ${r.restarts}", ", restarts: ${r.restarts}"))
+        if (isNotEmpty()) append(".")
+    }
     AccentPanel(if (r.private.isNotEmpty()) C.Warn else C.Muted) {
         Text(when {
             r.private.isNotEmpty() -> L.t("فُتحت تطبيقات فيها بياناتك الخاصة: ${r.private.size}", "اتفتحت تطبيقات فيها حاجاتك الخاصة: ${r.private.size}", "Apps holding your private data were opened: ${r.private.size}")
             r.gap -> L.t("السجل ناقص: لا يمكن الحكم", "السجل ناقص: مينفعش نحكم", "The log is incomplete: it cannot tell")
             else -> L.t("لم يظهر في السجل فتح تطبيق فيه بيانات خاصة", "مظهرش في السجل إن تطبيق فيه حاجات خاصة اتفتح", "The log shows no app with private data being opened")
         }, color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Text(L.t("من ${time.format(Date(r.from))} إلى ${time.format(Date(r.to))}. فتح القفل: ${r.unlocks}، إعادة التشغيل: ${r.restarts}.", "من ${time.format(Date(r.from))} لـ ${time.format(Date(r.to))}. فتح القفل: ${r.unlocks}، إعادة التشغيل: ${r.restarts}.",
-            "From ${time.format(Date(r.from))} to ${time.format(Date(r.to))}. Unlocks: ${r.unlocks}, restarts: ${r.restarts}."), color = C.Text2, fontSize = 13.sp)
+        Text(L.t("من ${time.format(Date(r.from))} إلى ${time.format(Date(r.to))}.", "من ${time.format(Date(r.from))} لـ ${time.format(Date(r.to))}.",
+            "From ${time.format(Date(r.from))} to ${time.format(Date(r.to))}.") + counts, color = C.Text2, fontSize = 13.sp)
         if (r.gap) Text(L.t("لا يتذكر الهاتف شيئًا في أول هذه المدة: ربما كان مغلقًا، أو أن أندرويد حذف السجل القديم.", "الموبايل مش فاكر حاجة في أول المدة دي: ممكن كان مقفول، أو أندرويد مسح السجل القديم.",
             "The phone remembers nothing from the start of this period: it may have been off, or Android deleted the older log."), color = C.Text2, fontSize = 13.sp)
         if (r.private.isNotEmpty()) Text(L.t("فتح التطبيق ليس دليلًا على نسخ شيء، وقد تكون أنت من فتحه قبل التسليم: راجع الأوقات. واسأل المحل عن السبب.", "إن التطبيق اتفتح مش دليل إن حاجة اتنسخت، وممكن تكون إنت اللي فتحته قبل التسليم: بص على الأوقات. واسأل المحل عن السبب.",
@@ -268,7 +285,12 @@ private fun WitnessSection() {
                 Column(Modifier.weight(1f)) {
                     Text(com.horusict.shield.Guard.labelOf(ctx, a.pkg) + "  ·  " + com.horusict.shield.RepairWatch.name(a.what), color = C.Text, fontSize = 14.sp, fontWeight = if (a.what.private) FontWeight.SemiBold else FontWeight.Normal)
                     val m = a.ms / 60_000L
-                    Text(time.format(Date(a.first)) + (if (a.last - a.first > 60_000L) " ← " + time.format(Date(a.last)) else "") + "  ·  " + (if (m < 1) L.t("أقل من دقيقة", "أقل من دقيقة", "under a minute") else L.t("$m دقيقة", "$m دقيقة", "$m min")) + "  ·  ×${a.times}", color = C.Muted, fontSize = 12.sp)
+                    val dur = when {
+                        a.unclosed && m < 1 -> L.t("ظل مفتوحًا أو بلا إغلاق مسجّل", "فضل مفتوح أو مفيش قفل متسجل", "still open or no close logged")
+                        m < 1 -> L.t("أقل من دقيقة", "أقل من دقيقة", "under a minute")
+                        else -> L.t("$m دقيقة", "$m دقيقة", "$m min")
+                    }
+                    Text(time.format(Date(a.first)) + (if (a.last - a.first > 60_000L) " ← " + time.format(Date(a.last)) else "") + "  ·  " + dur + "  ·  ×${a.times}", color = C.Muted, fontSize = 12.sp)
                 }
             }
         }

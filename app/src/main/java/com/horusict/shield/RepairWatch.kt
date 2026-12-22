@@ -20,7 +20,7 @@ object RepairWatch {
     enum class What(val private: Boolean) { PHOTOS(true), CHATS(true), MONEY(true), FILES(true), MAIL(true), CONTACTS(true), OTHER(false) }
     enum class Type { OPEN, CLOSE, UNLOCK, START }
     data class Ev(val type: Type, val at: Long, val pkg: String = "")
-    data class Opened(val pkg: String, val what: What, val times: Int, val first: Long, val last: Long, val ms: Long)
+    data class Opened(val pkg: String, val what: What, val times: Int, val first: Long, val last: Long, val ms: Long, val unclosed: Boolean = false)
     /** [logFrom]: the first thing the phone remembers in the period, 0 if it remembers nothing. */
     data class Report(val from: Long, val to: Long, val unlocks: Int, val restarts: Int, val logFrom: Long, val apps: List<Opened>) {
         val private: List<Opened> get() = apps.filter { it.what.private }
@@ -50,23 +50,29 @@ object RepairWatch {
     /** Pure: tests feed it events. [skip]: the home screen, Horus itself and system panels, which say nothing. */
     fun report(events: List<Ev>, from: Long, to: Long, skip: Set<String>, what: (String) -> What): Report {
         val ev = events.filter { it.at in from..to }.sortedBy { it.at }
-        class Acc { var times = 0; var first = 0L; var last = 0L; var ms = 0L; var openedAt = 0L; var closedAt = 0L }
+        class Acc { var times = 0; var first = 0L; var last = 0L; var ms = 0L; var openedAt = 0L; var closedAt = 0L; var depth = 0 }
         val by = LinkedHashMap<String, Acc>()
         for (e in ev) {
             if (e.pkg in skip || e.pkg.isEmpty()) continue
             when (e.type) {
                 Type.OPEN -> by.getOrPut(e.pkg) { Acc() }.let { a ->
                     // moving between an app's own screens is one visit, not several
-                    if (a.openedAt == 0L && (a.closedAt == 0L || e.at - a.closedAt > 2000L)) a.times++
+                    if (a.depth == 0 && (a.closedAt == 0L || e.at - a.closedAt > 2000L)) a.times++
                     if (a.first == 0L) a.first = e.at
-                    if (a.openedAt == 0L) a.openedAt = e.at
+                    if (a.depth == 0) a.openedAt = e.at
+                    a.depth++
                     a.last = e.at
                 }
-                Type.CLOSE -> by[e.pkg]?.let { a -> if (a.openedAt > 0L) { a.ms += e.at - a.openedAt; a.openedAt = 0L; a.closedAt = e.at } }
+                Type.CLOSE -> by[e.pkg]?.let { a ->
+                    if (a.depth > 0) {
+                        a.depth--
+                        if (a.depth == 0 && a.openedAt > 0L) { a.ms += e.at - a.openedAt; a.openedAt = 0L; a.closedAt = e.at }
+                    }
+                }
                 else -> { }
             }
         }
-        val apps = by.map { (p, a) -> Opened(p, what(p), a.times, a.first, a.last, a.ms) }
+        val apps = by.map { (p, a) -> Opened(p, what(p), a.times, a.first, a.last, a.ms, unclosed = a.depth > 0) }
             .sortedWith(compareByDescending<Opened> { it.what.private }.thenBy { it.what.ordinal }.thenByDescending { it.ms })
         return Report(from, to, ev.count { it.type == Type.UNLOCK }, ev.count { it.type == Type.START }, ev.firstOrNull()?.at ?: 0L, apps)
     }

@@ -17,7 +17,7 @@ class LoanRulesTest {
     @After fun back() { L.lang = "en" }
 
     @Test fun knowsALoanAppByItsName() {
-        for (n in listOf("قرض حسن سريع", "القروض الفورية", "سلفة", "سلفني كاش", "تمويلك", "Fast Loan", "EasyCash Loans", "Cash Advance")) assertTrue(n, LoanRules.isLoan(n, "com.x"))
+        for (n in listOf("قرض حسن سريع", "القروض الفورية", "قرضى", "سلفة", "سلفتى", "سلفني كاش", "تمويلك", "Fast Loan", "EasyCash Loans", "Cash Advance", "EasyLoan", "FastLoan", "QuickLoan", "LoanApp")) assertTrue(n, LoanRules.isLoan(n, "com.x"))
         assertTrue(LoanRules.isLoan("Kash", "com.fast.loan.eg"))
         for (n in listOf("Download Manager", "كائنات مهددة بالانقراض", "سير السلف الصالح", "Sloane", "Calculator", "انستاباي", "Balloon Pop")) assertFalse(n, LoanRules.isLoan(n, "com.download.app"))
     }
@@ -53,5 +53,15 @@ class LoanRulesTest {
             for (w in listOf("fraud", "scam", "نصاب", "نصب", "احتيال")) assertFalse("$l $s $w", (f.title + f.why + f.todo).contains(w, ignoreCase = true))
             assertEquals("only an outside-store app that already reaches them is a sign", s == Sev.HIGH, f.ioc)
         }
+    }
+
+    @Test fun lowGrantedLocationSaysTurnOff() {
+        L.lang = "en"
+        val a = app("EasyLoan", setOf(p + "ACCESS_FINE_LOCATION"))
+        assertEquals(Sev.LOW, judge(a))
+        val f = LoanRules.finding(a, Sev.LOW, 34, "EasyLoan", "Play")
+        assertTrue(f.why.contains("It can now reach:"))
+        assertTrue(f.todo.contains("turn them off"))
+        assertFalse(f.todo.contains("Do not allow them"))
     }
 }

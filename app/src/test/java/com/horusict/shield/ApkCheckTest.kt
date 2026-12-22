@@ -42,6 +42,11 @@ class ApkCheckTest {
         assertEquals("suspicious", v(facts(label = "سلفة فورية", perms = setOf("android.permission.READ_CONTACTS"))))
         assertEquals("a loan app that asks for nothing private", "none", v(facts(label = "سلفة فورية")))
     }
+    @Test fun loanAppStorageDependsOnSdk() {
+        val f = facts(label = "سلفة فورية", perms = setOf("android.permission.READ_EXTERNAL_STORAGE"))
+        assertEquals("suspicious", ApkCheck.judge(f, intel, sdk = 31).verdict)
+        assertEquals("none", ApkCheck.judge(f, intel, sdk = 34).verdict)
+    }
     @Test fun trojanPowers() {
         assertEquals("suspicious", v(facts(perms = setOf("android.permission.READ_SMS"), acc = true)))
         assertEquals("suspicious", v(facts(perms = setOf("android.permission.SYSTEM_ALERT_WINDOW"), acc = true)))
