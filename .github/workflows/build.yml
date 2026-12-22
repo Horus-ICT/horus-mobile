@@ -67,18 +67,18 @@ jobs:
           bash tools/check-flavours.sh
           bash tools/check-urls.sh
           mkdir -p aab && cp app/build/outputs/bundle/playRelease/app-play-release.aab aab/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk
           path: apks/
       - name: Keep the Google Play bundle (CI artifact only, never published)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-aab
           path: aab/
       - name: Keep the build log when the build fails
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-log
           path: build.log
@@ -123,18 +123,18 @@ jobs:
           bash tools/check-flavours.sh
           bash tools/check-urls.sh
           mkdir -p aab && cp app/build/outputs/bundle/playDebug/app-play-debug.aab aab/
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apk
           path: apks/
       - name: Keep the Google Play bundle (CI artifact only, never published)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: play-aab
           path: aab/
       - name: Keep the build log when the build fails
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-log
           path: build.log
