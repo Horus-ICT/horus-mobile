@@ -151,7 +151,7 @@ object Collector {
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
                     nfcPay = pi.packageName in nfcPay,
-                    monitor = try { ai.metaData?.let { m -> listOf("isMonitoringTool", "IsMonitoringTool").firstNotNullOfOrNull { k -> m.get(k)?.toString() } } } catch (e: Exception) { null },
+                    monitor = try { ai.metaData?.let { m -> listOf("isMonitoringTool", "IsMonitoringTool").firstNotNullOfOrNull { k -> WatchRules.flag(m.get(k)) } } } catch (e: Exception) { null },
                     allFiles = !system && filesOp != null && requested.contains(Manifest.permission.MANAGE_EXTERNAL_STORAGE) && opAllowed(ops, filesOp, ai.uid, pi.packageName) == true,
                 )
             )

@@ -43,14 +43,24 @@ object WatchRules {
     fun drip(a: AppInfo, d: DeviceData, outside: Boolean, days: List<Long>): Boolean =
         !a.system && (outside || !a.launcher) && days.size == 7 && days.count { it >= 2 } >= 6 && days.sum() < 50 && senses(a, d).size >= 2
 
-    fun declared(a: AppInfo, name: String, installer: String): Finding? {
-        val m = a.monitor ?: return null
+    /** The flag's value as the rules compare it; null when it is missing or blank, which declares nothing. */
+    fun flag(raw: Any?): String? = raw?.toString()?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+
+    /**
+     * [outside]: not from a store. Any app can write "enterprise_management" in its own manifest, so that word lowers the
+     * finding only for a store app, where Google reviews the claim. From outside a store it stays as serious as any other.
+     */
+    fun declared(a: AppInfo, name: String, installer: String, outside: Boolean): Finding? {
+        val m = flag(a.monitor) ?: return null
         if (a.system) return null
-        val work = m == "enterprise_management"
+        val company = m == "enterprise_management"
+        val work = company && !outside
         return Finding(
             key = "monitoring-tool:${a.pkg}", sev = if (work) Sev.MED else Sev.HIGH, ioc = !work, pkg = a.pkg, stalker = !work,
             title = L.t("تطبيق مراقبة يعلن ذلك بنفسه: ${a.label}", "تطبيق مراقبة وبيقول كده بنفسه: ${a.label}", "A monitoring app, by its own declaration: ${a.label}"),
             why = if (work) L.t("يعلن أنه لإدارة أجهزة الشركات ومراقبة الموظفين. هذا طبيعي في هاتف عمل فقط.", "بيقول إنه لإدارة أجهزة الشركات ومراقبة الموظفين. ده طبيعي في موبايل الشغل بس.", "It says it is for companies to manage and monitor staff. That is normal on a work phone only.")
+                else if (company) L.t("يقول إنه لإدارة أجهزة الشركات، لكنه جاء من خارج المتجر، وأي تطبيق يستطيع أن يكتب ذلك عن نفسه. إن لم تكن جهة عملك هي من ثبّتته، فقد يكون أحد يراقبك.", "بيقول إنه لإدارة أجهزة الشركات، بس جه من برّه المتجر، وأي تطبيق يقدر يكتب كده عن نفسه. لو مش شغلك اللي سطّبه، ممكن يكون حد بيراقبك.",
+                    "It says it is for companies, but it came from outside a store, and any app can write that about itself. If your employer did not install it, someone may be watching you.")
                 else L.t("صُنع ليرى شخص آخر ما على هذا الهاتف، غالبًا لمتابعة الأبناء. إن كان هذا هاتفك أنت وأنت بالغ، فمن ثبّته يراقبك.", "معمول علشان حد تاني يشوف اللي على الموبايل ده، غالبًا لمتابعة الأولاد. لو ده موبايلك إنت وإنت كبير، يبقى اللي سطّبه بيراقبك.",
                     "It is made for someone else to see what is on this phone, usually a parent. If this is your own phone and you are an adult, whoever installed it is watching you."),
             todo = L.t("إن كنت تعرفه ووافقت عليه فلا مشكلة. وإن لم تكن، فلا تحذفه فورًا: من ثبّته سيعرف. اقرأ خطة الأمان أولًا.", "لو عارفه وموافق عليه مفيش مشكلة. ولو لأ، متمسحوش على طول: اللي سطّبه هيعرف. اقرا خطة الأمان الأول.",
@@ -77,7 +87,8 @@ object WatchRules {
         title = L.t("${a.label} يرسل بيانات كل يوم", "${a.label} بيبعت بيانات كل يوم", "${a.label} sends data every day"),
         why = L.t("كمية صغيرة كل يوم طوال الأسبوع، ويصل إلى أشياء خاصة على هاتفك. قد يكون ذلك طبيعيًا، وقد يكون تسريبًا بطيئًا حتى لا تلاحظه.", "كمية صغيرة كل يوم طول الأسبوع، وواصل لحاجات خاصة على موبايلك. ممكن يكون طبيعي، وممكن يكون تسريب بالراحة علشان متاخدش بالك.",
             "A small amount every day of the week, and it reaches private things on your phone. It may be normal, or a slow leak meant to go unnoticed."),
-        todo = L.t("إن لم تكن تعرف ماذا يرسل، فاحذفه.", "لو مش عارف بيبعت إيه، امسحه.", "If you do not know what it sends, uninstall it."),
+        todo = L.t("إن لم تكن تعرف ماذا يرسل، فلا تحذفه فورًا إن شعرت بخطر: احفظ ملخص الفحص واقرأ خطة الأمان، ثم احذفه.", "لو مش عارف بيبعت إيه، متمسحوش على طول لو حاسس بخطر: احفظ ملخص الفحص واقرا خطة الأمان، وبعدين امسحه.",
+            "If you do not know what it sends, do not remove it straight away if you feel at risk: save the scan summary and read the safety plan, then uninstall it."),
         evidence = listOf("${L.t("التطبيق", "التطبيق", "App")}: $name", "MB / day: ${days.joinToString(" ")}"), fixes = listOf(Fix.APP_SETTINGS, Fix.UNINSTALL),
     )
 }

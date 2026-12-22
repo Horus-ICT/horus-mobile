@@ -40,10 +40,36 @@ class WatchRulesTest {
     }
 
     @Test fun declaredMonitoring() {
-        assertNull(WatchRules.declared(app(), "x", "y"))
-        val f = WatchRules.declared(app(monitor = "child_monitoring"), "x", "y")!!
+        assertNull(WatchRules.declared(app(), "x", "y", true))
+        val f = WatchRules.declared(app(monitor = "child_monitoring"), "x", "y", false)!!
         assertTrue(f.ioc && f.stalker)
         assertEquals("the alert must not warn whoever is watching", AlertRules.News.WATCHED, AlertRules.news(emptySet(), listOf(f), false, false))
-        assertFalse("a work phone", WatchRules.declared(app(monitor = "enterprise_management"), "x", "y")!!.ioc)
+        assertFalse("a work phone", WatchRules.declared(app(monitor = "enterprise_management"), "x", "y", false)!!.ioc)
+    }
+
+    @Test fun sayingCompanyIsNotADisguise() {
+        for (v in listOf("enterprise_management", " Enterprise_Management ")) {
+            val f = WatchRules.declared(app(monitor = v), "x", "y", true)!!
+            assertTrue("from outside a store: $v", f.sev == Sev.HIGH && f.ioc && f.stalker)
+            assertEquals("from a store: $v", Sev.MED, WatchRules.declared(app(monitor = v), "x", "y", false)!!.sev)
+        }
+    }
+
+    @Test fun aBlankFlagDeclaresNothing() {
+        for (v in listOf(null, "", "  ", "\n")) {
+            assertNull(WatchRules.flag(v))
+            assertNull(WatchRules.declared(app(monitor = v), "x", "y", true))
+        }
+        assertEquals("child_monitoring", WatchRules.flag(" Child_Monitoring "))
+    }
+
+    @Test fun dailyUploadAdviceStartsWithSafety() {
+        val days = listOf(3L, 4L, 2L, 5L, 3L, 2L, 4L)
+        for (icon in listOf(true, false)) {
+            val todo = WatchRules.dripFinding(app(icon = icon), days, "x").todo
+            assertTrue(listOf("safety plan", "خطة الأمان").any { it in todo })
+        }
+        assertNull("an app with an icon is not an alert", AlertRules.news(emptySet(), listOf(WatchRules.dripFinding(app(), days, "x")), false, false))
+        assertEquals("a hidden one is, and stays neutral", AlertRules.News.WATCHED, AlertRules.news(emptySet(), listOf(WatchRules.dripFinding(app(icon = false), days, "x")), false, false))
     }
 }

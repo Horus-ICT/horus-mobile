@@ -288,7 +288,7 @@ object Analyzer {
         // 3h. monitoring apps by their own declaration, then by behaviour
         for (a in user) {
             if (a.pkg in stalkerPkgs) continue
-            val said = WatchRules.declared(a, name(a.pkg), inst(a))
+            val said = WatchRules.declared(a, name(a.pkg), inst(a), isSide(a))
             if (said != null) findings.add(said)
             else if (a.pkg !in finHits && a.pkg !in bankerPkgs && WatchRules.pattern(a, d, isSide(a))) findings.add(WatchRules.patternFinding(a, d, name(a.pkg), inst(a)))
         }
