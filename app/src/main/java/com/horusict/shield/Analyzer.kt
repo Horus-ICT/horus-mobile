@@ -338,6 +338,11 @@ object Analyzer {
                 "${L.t("من بدأ التثبيت", "مين بدأ التسطيب", "Install started by")}: ${a.initiator}", "${L.t("تاريخ التثبيت", "اتسطّب", "Installed")}: ${date(a.pkg)}"),
             fixes = listOf(Fix.APP_SETTINGS, Fix.UNINSTALL), stalker = true,
         ))
+        // 5b. installed by another app on the phone (a dropper)
+        for (a in user) {
+            val by = InstallTree.parent(a, byPkg, stores, d.selfPkg) ?: continue
+            if (a.pkg !in stalkerPkgs) findings.add(InstallTree.finding(a, by, isSide(by), name(a.pkg), name(by.pkg), date(a.pkg)))
+        }
         val side = user.filter { isSide(it) }
         if (side.isNotEmpty()) findings.add(Finding(
             key = "sideloaded-apps", sev = if (side.size >= 3) Sev.MED else Sev.LOW,

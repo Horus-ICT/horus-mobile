@@ -35,6 +35,7 @@ object Timeline {
                 val how = when {
                     spoofed(a) -> L.t("من كمبيوتر عبر USB (يدّعي أنه من متجر)", "من كمبيوتر بكابل USB (بيدّعي إنه من متجر)", "from a computer over USB (claims a store)")
                     a.initiator == "com.android.shell" -> L.t("من كمبيوتر عبر USB", "من كمبيوتر بكابل USB", "from a computer over USB")
+                    side && d.apps.any { it.pkg == a.initiator && !it.system } -> L.t("ثبّته ", "سطّبه ", "by ") + label(a.initiator!!)
                     side -> L.t("من خارج المتجر", "من برّه المتجر", "from outside a store")
                     else -> L.t("من المتجر", "من المتجر", "from a store")
                 }
