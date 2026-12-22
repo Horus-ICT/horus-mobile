@@ -304,7 +304,8 @@ adb shell input keyevent KEYCODE_CALL
 sleep 5
 adb shell dumpsys audio | grep -m1 -i "mode" || true
 adb shell am start -n io.telda.app/android.app.Activity
-shot 47-pause-call 7
+shot 47-pause-call 3
+sleep 4
 adb emu gsm cancel 01000000000
 sleep 3
 # the repair witness reads the same log: the wallet app opened a moment ago must be in it
