@@ -183,6 +183,16 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
                 Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
             }
         }
+        HCard(Modifier.fillMaxWidth(), onClick = { App.go(Screen.SCAMMED) }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_warning, C.Text2, 22.dp); Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(L.t("تعرّضتُ لاحتيال", "اتنصب عليّا", "I was scammed"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(L.t("ماذا تفعل في أول ساعة", "تعمل إيه في أول ساعة", "What to do in the first hour"), color = C.Muted, fontSize = 13.sp)
+                }
+                Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
+            }
+        }
         Spacer(Modifier.height(12.dp))
     }
 }
