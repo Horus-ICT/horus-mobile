@@ -402,7 +402,9 @@ object Analyzer {
             "Security fixes this phone is missing, per Google's bulletins: $missingFixes")) else emptyList()
         val patchAge = patch?.let { ChronoUnit.DAYS.between(it, LocalDate.now()).toInt() }
         if (patch != null && patchAge != null) {
-            if (patchAge > 120) findings.add(Finding(
+            // no update is coming for this Android version: one finding with a plan, instead of "update your phone"
+            if (Support.ended(d.sdk, patchAge)) findings.add(Support.finding(d.release, shown).let { it.copy(evidence = it.evidence + missingLine) })
+            else if (patchAge > 120) findings.add(Finding(
                 key = "android-patch", sev = Sev.HIGH,
                 title = L.t("آخر تحديث أمني على الهاتف بتاريخ $shown (منذ $patchAge يومًا)", "آخر تحديث أمني على الموبايل من $shown ($patchAge يوم)", "Last security update was $shown ($patchAge days ago)"),
                 why = L.t("تُصلح Google ثغرات أندرويد كل شهر، والهاتف المتأخر أكثر من 3 أشهر يبقى مكشوفًا لثغرات معروفة ومستغلة.", "Google بتصلّح ثغرات أندرويد كل شهر. الموبايل المتأخر أكتر من 3 شهور بيبقى مفتوح لثغرات معروفة ومستغلة.",
