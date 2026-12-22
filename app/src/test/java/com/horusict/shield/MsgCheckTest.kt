@@ -40,6 +40,7 @@ class MsgCheckTest {
             "Open WhatsApp, go to Linked devices and enter the code 7KQ2M9XA to view the photo", "Enter this code in WhatsApp to confirm: 1234-5678", "امسح كود QR من الأجهزة المرتبطة علشان تستلم الجايزة"))
             assertTrue("missed: $m", "pairing" in MsgCheck.check(m).kinds && MsgCheck.check(m).verdict == "danger")
         for (m in listOf("كود واتساب الخاص بك: 123-456 لا تطلع أحدًا عليه", "WhatsApp code 123-456. Don't share this code with others", "اكتب الكود اللي وصلك على واتساب في التطبيق",
+            "اكتب الكود اللي جالك في واتساب في التطبيق التاني", "اكتب الرسالة اللي جاتلك في واتساب وفيها الكود",
             "Enter the code you received in WhatsApp to log in", "امسح الكود QR وكلمنا على واتساب", "راجع الأجهزة المرتبطة في واتساب كل شهر", "متكتبش أي كود في واتساب حد بعتهولك", "ابعتلي على الواتس لما توصل"))
             assertFalse("flagged a normal message: $m", "pairing" in MsgCheck.check(m).kinds)
     }

@@ -90,9 +90,17 @@ object Collector {
             val pays = try {
                 si.loadXmlMetaData(pm, "android.nfc.cardemulation.host_apdu_service")?.use { x ->
                     var found = false
-                    while (x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT)
-                        if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "aid-group" &&
-                            (0 until x.attributeCount).any { x.getAttributeNameResource(it) == android.R.attr.category && x.getAttributeValue(it) == "payment" }) found = true
+                    while (x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                        if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "aid-group") {
+                            for (i in 0 until x.attributeCount) {
+                                if (x.getAttributeNameResource(i) != android.R.attr.category) continue
+                                val raw = x.getAttributeValue(i)
+                                val resId = x.getAttributeResourceValue(i, 0)
+                                val cat = if (resId != 0) try { pm.getResourcesForApplication(si.applicationInfo).getString(resId) } catch (e: Exception) { raw } else raw
+                                if (cat == "payment") found = true
+                            }
+                        }
+                    }
                     found
                 } ?: false
             } catch (e: Exception) { false }

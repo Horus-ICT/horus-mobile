@@ -46,4 +46,21 @@ class RepairWatchTest {
         assertEquals("a gallery not on the list, by Android's own category", What.PHOTOS, what("com.some.gallery"))
         assertEquals("testing the camera is part of a repair", What.OTHER, what("com.sec.android.app.camera"))
     }
+
+    @Test fun overlappingOpensAndUnclosedVisit() {
+        val r = rep(
+            Ev(Type.OPEN, t0 + min, "com.whatsapp"),
+            Ev(Type.OPEN, t0 + 2 * min, "com.whatsapp"),
+            Ev(Type.CLOSE, t0 + 3 * min, "com.whatsapp"),
+            Ev(Type.CLOSE, t0 + 6 * min, "com.whatsapp"),
+            Ev(Type.OPEN, t0 + 10 * min, "com.miui.gallery"),
+        )
+        val wa = r.apps.single { it.pkg == "com.whatsapp" }
+        assertEquals(1, wa.times)
+        assertEquals(5 * min, wa.ms)
+        assertFalse(wa.unclosed)
+        val gal = r.apps.single { it.pkg == "com.miui.gallery" }
+        assertEquals(0L, gal.ms)
+        assertTrue(gal.unclosed)
+    }
 }

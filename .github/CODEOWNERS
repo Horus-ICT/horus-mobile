@@ -1,0 +1,14 @@
+# Security-critical files require owner attention.
+* @medhatsaif010
+/.github/workflows/ @medhatsaif010
+/app/build.gradle.kts @medhatsaif010
+/app/src/main/AndroidManifest.xml @medhatsaif010
+/app/src/direct/ @medhatsaif010
+/app/src/play/ @medhatsaif010
+/app/src/main/java/com/horusict/shield/Intel.kt @medhatsaif010
+/app/src/main/java/com/horusict/shield/Control.kt @medhatsaif010
+/app/src/main/java/com/horusict/shield/Mdr.kt @medhatsaif010
+/app/src/main/java/com/horusict/shield/UrlCheck.kt @medhatsaif010
+/app/src/main/java/com/horusict/shield/Attest.kt @medhatsaif010
+/tools/check-flavours.sh @medhatsaif010
+/tools/check-urls.sh @medhatsaif010

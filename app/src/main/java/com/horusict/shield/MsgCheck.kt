@@ -84,7 +84,7 @@ object MsgCheck {
     private val linkWords = listOf("الاجهزه المرتبطه", "الاجهزه المربوطه", "ربط جهاز", "اربط جهاز", "ربط الجهاز", "linked devices", "link a device", "link device", "link with phone number")
     private val inWhatsapp = listOf("في واتساب", "في الواتساب", "في الواتس", "جوه واتساب", "جوه الواتس", "داخل واتساب", "داخل الواتساب", "in whatsapp", "into whatsapp", "in your whatsapp", "into your whatsapp")
     /** "enter the code you received on WhatsApp" goes into another app: an ordinary login, not pairing */
-    private val delivered = listOf("وصل", "استلمت", "بعتنا", "بعتناه", "ارسلنا", "المرسل", "received", "sent", "you got")
+    private val delivered = listOf("وصل", "جالك", "جالي", "جاتلك", "استلمت", "بعتنا", "بعتناه", "ارسلنا", "المرسل", "received", "sent", "you got")
     private val enterVerbs = setOf("اكتب", "اكتبي", "اكتبه", "تكتب", "ادخل", "ادخلي", "دخل", "دخلي", "تدخل", "حط", "حطي", "تحط", "امسح", "امسحي", "صور", "اختار", "اختر", "وافق", "enter", "type", "scan", "put", "confirm", "tap", "select")
     private val photoLure = listOf("لقيت صورتك", "لقيت صوره ليك", "لقيت صورك", "وجدت صورتك", "شوف صورتك", "دي صورتك", "مش دي صورتك", "found your photo", "is this you", "your photo is")
     private val knownHosts = listOf("facebook.com", "fb.watch", "instagram.com", "whatsapp.com", "youtube.com", "youtu.be", "tiktok.com", "photos.google.com", "drive.google.com", "photos.app.goo.gl", "icloud.com", "onedrive.com", "1drv.ms", "dropbox.com", "wetransfer.com", "we.tl", "x.com", "twitter.com")

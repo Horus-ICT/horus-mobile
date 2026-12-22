@@ -20,6 +20,10 @@ object Support {
     /** Some makers keep fixing an old version themselves: a recent patch means this phone is still looked after. */
     fun ended(sdk: Int, patchAgeDays: Int?): Boolean = sdk < OLDEST_SDK && (patchAgeDays == null || patchAgeDays > 120)
 
+    /** What the scan adds, whether or not the patch date could be read ([patchAgeDays] null, [shownPatch] empty). */
+    fun judge(sdk: Int, release: String, patchAgeDays: Int?, shownPatch: String): Finding? =
+        if (ended(sdk, patchAgeDays)) finding(release, shownPatch.ifBlank { L.t("غير معروف", "مش معروف", "unknown") }) else null
+
     fun finding(release: String, shownPatch: String): Finding = Finding(
         key = "android-eol", sev = Sev.HIGH,
         title = L.t("أندرويد $release لم تعد Google تصلح ثغراته", "أندرويد $release جوجل بطّلت تصلّح ثغراته", "Google no longer fixes Android $release"),
