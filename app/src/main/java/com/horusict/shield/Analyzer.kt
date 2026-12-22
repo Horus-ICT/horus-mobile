@@ -282,6 +282,9 @@ object Analyzer {
             LoanRules.judge(a, isSide(a), d.sdk)?.let { findings.add(LoanRules.finding(a, it, d.sdk, name(a.pkg), inst(a))) }
         }
 
+        // 3g. a keyboard from outside a store sees every password typed
+        for (a in user) if (a.pkg !in stalkerPkgs) Eyes.keyboardFinding(d, a, isSide(a), name(a.pkg), inst(a))?.let { findings.add(it) }
+
         // 4. powerful access
         val skip = stalkerPkgs + hidden + finHits + bankerPkgs
         val accUser = user.filter { it.pkg in d.accessibility && it.pkg !in skip }
@@ -683,6 +686,7 @@ object Analyzer {
             exp(L.t("الرسائل SMS", "الرسايل SMS", "SMS messages"), setOf(Manifest.permission.READ_SMS, Manifest.permission.RECEIVE_SMS)),
             exp(L.t("سجل المكالمات", "سجل المكالمات", "Call log"), setOf(Manifest.permission.READ_CALL_LOG)),
             exp(L.t("جهات الاتصال", "جهات الاتصال", "Contacts"), setOf(Manifest.permission.READ_CONTACTS)),
+            Exposure(L.t("الصور", "الصور", "Photos"), user.filter { Eyes.canSeePhotos(it, d.sdk) }.map { it.label }.sorted()),
         )
 
         // root response buttons on the findings that point at an app

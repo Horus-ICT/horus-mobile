@@ -30,7 +30,7 @@ class AlertRulesTest {
     }
 
     @Test fun signsOfBeingWatchedStayNeutralEvenWithDetailsOn() {
-        for (k in listOf("stalkerware:x", "hidden-app:x", "spoofed-installer:x", "device-owner:x", "c2-conn:x", "bait-opened"))
+        for (k in listOf("stalkerware:x", "hidden-app:x", "spoofed-installer:x", "device-owner:x", "c2-conn:x", "bait-opened", "keyboard:x"))
             assertEquals(k, AlertRules.News.WATCHED, news(f(k)))
         assertEquals("a finding marked as stalkerware, whatever its key", AlertRules.News.WATCHED, news(f("known-malware:x", stalker = true)))
         for (l in listOf("ar", "eg", "en")) { L.lang = l; assertEquals(AlertRules.neutral(), AlertRules.scan(AlertRules.News.WATCHED, detailed = true)) }

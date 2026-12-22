@@ -114,6 +114,8 @@ object Collector {
         val overlayOp = try { AppOpsManager.permissionToOp(Manifest.permission.SYSTEM_ALERT_WINDOW) } catch (e: Exception) { null }
         val installOp = try { AppOpsManager.permissionToOp(Manifest.permission.REQUEST_INSTALL_PACKAGES) } catch (e: Exception) { null }
 
+        val filesOp = if (Build.VERSION.SDK_INT >= 30) try { AppOpsManager.permissionToOp(Manifest.permission.MANAGE_EXTERNAL_STORAGE) } catch (e: Exception) { null } else null
+
         progress(1)
         val nfcPay = paymentServices(pm)
         val apps = ArrayList<AppInfo>()
@@ -141,6 +143,7 @@ object Collector {
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
                     nfcPay = pi.packageName in nfcPay,
+                    allFiles = !system && filesOp != null && requested.contains(Manifest.permission.MANAGE_EXTERNAL_STORAGE) && opAllowed(ops, filesOp, ai.uid, pi.packageName) == true,
                 )
             )
         }
@@ -194,6 +197,12 @@ object Collector {
             root = if (deep && RootScan.enabled()) { progress(8); RootScan.collect(ctx) } else null,
             defaultSms = try { android.provider.Telephony.Sms.getDefaultSmsPackage(ctx) } catch (e: Exception) { null },
             defaultPay = try { Settings.Secure.getString(cr, "nfc_payment_default_component")?.substringBefore('/')?.ifEmpty { null } } catch (e: Exception) { null },
+            keyboards = try { (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).enabledInputMethodList.map { it.packageName }.toSet() } catch (e: Exception) { emptySet() },
+            keyboard = try { Settings.Secure.getString(cr, Settings.Secure.DEFAULT_INPUT_METHOD)?.substringBefore('/')?.ifEmpty { null } } catch (e: Exception) { null },
+            accTools = if (Build.VERSION.SDK_INT < 31) emptySet() else try {
+                (ctx.getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).installedAccessibilityServiceList
+                    .filter { it.isAccessibilityTool }.mapNotNull { it.resolveInfo?.serviceInfo?.packageName }.toSet()
+            } catch (e: Exception) { emptySet() },
             // revocation is checked in the report, against the pack's list (Attest.Result.serials)
             attest = Attest.check(emptySet()),
             baitOpenedAt = Canary.openedAt, baitCountry = Canary.openedCountry,
