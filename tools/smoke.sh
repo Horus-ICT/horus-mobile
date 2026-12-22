@@ -280,6 +280,28 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 shot 43-message-scam-eg 4
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
 shot 43b-message-ok-en 4
+# Horus Pause: a real (emulated) call is answered, then a wallet app is opened. No code in the test app: its screen is
+# Android's own empty Activity. Without the call the same app must not warn.
+mkdir -p /tmp/pause
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.telda.app"><application android:hasCode="false" android:label="Telda"><activity android:name="android.app.Activity" android:exported="true"/></application></manifest>' > /tmp/pause/AndroidManifest.xml
+"${BT}aapt2" link -o /tmp/pause/u.apk -I "${PLAT}android.jar" --manifest /tmp/pause/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 && \
+"${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/pause/s.apk /tmp/pause/u.apk && adb install /tmp/pause/s.apk
+adb shell appops set $P GET_USAGE_STATS allow
+adb shell am start -n io.telda.app/android.app.Activity
+sleep 8
+adb shell log -t HorusTest "pause-call-starts"
+adb shell input keyevent KEYCODE_HOME
+adb emu gsm call 01000000000
+sleep 5
+adb shell input keyevent KEYCODE_CALL
+sleep 5
+adb shell dumpsys audio | grep -m1 -i "mode" || true
+adb shell am start -n io.telda.app/android.app.Activity
+shot 47-pause-call 7
+adb emu gsm cancel 01000000000
+sleep 3
+adb shell appops set $P GET_USAGE_STATS default
+adb uninstall io.telda.app || true
 # network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
 adb shell appops set $P ACTIVATE_VPN allow
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
@@ -354,6 +376,9 @@ need "guard SIDELOAD alert=true com.example.fakepay"
 # that alert was a phone notification that says what happened, and tapping it opened its details
 need "notification .*outside"
 need "alert opened SIDELOAD"
+# Horus Pause: the wallet app opened during a call warned, and opened before the call it did not
+need "guard-event CALL_BANK alert=true io.telda.app"
+if sed '/pause-call-starts/,$d' shots/features.txt | grep -q "guard-event CALL_BANK"; then echo "FAIL pause warned without a call" >> shots/assert.txt; FAIL=1; fi
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
 need "netwatch on c2="
 need "netwatch hit c2-test.horusict.com"
