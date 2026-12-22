@@ -60,6 +60,9 @@ object UpdateCheck {
                 .setContentTitle(L.t("تحذير من Horus Shield", "تحذير من Horus Shield", "Warning from Horus Shield"))
                 .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(pi).setColor(0xFFD4AF37.toInt())
+                // the lock screen shows only the name, like the scan's and Guard's alerts
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(NotificationCompat.Builder(ctx, AutoScan.CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Horus Shield").build())
                 .build()
             NotificationManagerCompat.from(ctx).notify(44, n)
             Prefs.put("alertNotified", a.id)
