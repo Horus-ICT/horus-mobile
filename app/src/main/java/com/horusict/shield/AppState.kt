@@ -175,10 +175,15 @@ object App {
                 when (c) { is android.content.pm.ServiceInfo -> c.permission == perm; is android.content.pm.ActivityInfo -> c.permission == perm; else -> false }
             }
             // the classes the manifest names, except those of optional modules, which are not in this file
-            val classes = if (ai == null || ai.flags and android.content.pm.ApplicationInfo.FLAG_HAS_CODE == 0) emptyList() else
-                listOfNotNull(ai.className) + listOf(pi.activities, pi.services, pi.receivers, pi.providers).flatMap { l ->
-                    l.orEmpty().filter { it.splitName == null }.map { (it as? android.content.pm.ActivityInfo)?.targetActivity ?: it.name }
-                }
+            // (one typed loop per kind: mixing the kinds in one list made the shrunk build fail Android's code check at start)
+            val classes = ArrayList<String>()
+            if (ai != null && ai.flags and android.content.pm.ApplicationInfo.FLAG_HAS_CODE != 0) {
+                ai.className?.let { classes.add(it) }
+                pi.activities?.forEach { c: android.content.pm.ActivityInfo -> if (c.splitName == null) classes.add(c.targetActivity ?: c.name) }
+                pi.receivers?.forEach { c: android.content.pm.ActivityInfo -> if (c.splitName == null) classes.add(c.name) }
+                pi.services?.forEach { c: android.content.pm.ServiceInfo -> if (c.splitName == null) classes.add(c.name) }
+                pi.providers?.forEach { c: android.content.pm.ProviderInfo -> if (c.splitName == null) classes.add(c.name) }
+            }
             return ApkCheck.Facts(
                 pkg = pi.packageName, label = label.take(100), version = pi.versionName ?: "",
                 perms = pi.requestedPermissions.orEmpty().toSet(),
