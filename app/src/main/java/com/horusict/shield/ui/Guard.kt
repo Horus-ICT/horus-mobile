@@ -177,6 +177,12 @@ fun RepairScreen() {
             "Before you hand your phone in for repair, save its state. When you get it back, compare to see exactly what changed: new or hidden apps, permissions, settings, or a reinstalled system."))
         if (App.repairBusy) Busy(L.t("جارٍ قراءة الهاتف...", "بيقرا الموبايل...", "Reading the phone..."))
         if (App.repairSavedAt == 0L) {
+            HCard(Modifier.fillMaxWidth()) {
+                Text(L.t("الأفضل أولًا: وضع الصيانة", "الأحسن الأول: وضع الصيانة", "Best first: maintenance mode"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(L.t("بعض الهواتف فيها وضع يخفي صورك وتطبيقاتك عن الفني: ابحث في الإعدادات عن Maintenance mode في سامسونج أو Repair mode في بيكسل. إن وُجد فشغّله قبل التسليم.",
+                    "فيه موبايلات فيها وضع بيخبي صورك وتطبيقاتك عن الفني: دوّر في الإعدادات على Maintenance mode في سامسونج أو Repair mode في بيكسل. لو لقيته شغّله قبل التسليم.",
+                    "Some phones have a mode that hides your photos and apps from the technician: search Settings for Maintenance mode on Samsung or Repair mode on Pixel. If it is there, turn it on before you hand the phone in."), color = C.Text2, fontSize = 13.sp)
+            }
             Step(1, L.t("قبل تسليم الهاتف", "قبل ما تسلّم الموبايل", "Before you hand it in"), L.t("اضغط حفظ. تبقى الحالة على هاتفك فقط.", "دوس حفظ. الحالة بتتحفظ على موبايلك بس.", "Tap Save. The state stays on your phone only."))
             Step(2, L.t("بعد الاستلام", "بعد ما تستلمه", "When you get it back"), L.t("افتح هذه الشاشة واضغط قارن قبل أن تُدخل أي كلمة مرور.", "افتح الشاشة دي ودوس قارن قبل ما تكتب أي باسورد.", "Open this screen and tap Compare before you type any password."))
             Primary(L.t("احفظ حالة الهاتف الآن", "احفظ حالة الموبايل دلوقتي", "Save the phone's state now"), { App.repairSave() }, enabled = !App.repairBusy)
@@ -212,6 +218,59 @@ fun RepairScreen() {
                 }
             }
             if (serious > 0) Primary(L.t("فحص كامل", "فحص كامل", "Full scan"), { App.startScan(deep = true) })
+        }
+        if (App.repairSavedAt > 0L) WitnessSection()
+    }
+}
+
+/** The repair witness: which apps were opened while the phone was away (RepairWatch). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WitnessSection() {
+    val ctx = LocalContext.current
+    val r = App.repairSeen
+    var back by remember { mutableStateOf(-1) }
+    SectionTitle(L.t("شاهد الصيانة", "شاهد الصيانة", "Repair witness"))
+    Intro(L.t("ماذا فُتح على هاتفك وهو بعيد عنك؟ يقرأ هذا من سجل الاستخدام في أندرويد. يعرف أن التطبيق فُتح ومتى، ولا يعرف ماذا شوهد أو نُسخ.",
+        "إيه اللي اتفتح على موبايلك وهو بعيد عنك؟ بيقرا ده من سجل الاستخدام في أندرويد. بيعرف إن التطبيق اتفتح وإمتى، ومش بيعرف إيه اللي اتشاف أو اتنسخ.",
+        "What was opened on your phone while it was away? This reads Android's own usage log. It knows an app was opened and when, not what was seen or copied."))
+    if (!App.usageAccess) {
+        Primary(L.t("اسمح بـ Usage access", "اسمح بـ Usage access", "Allow Usage access"), { com.horusict.shield.DeepScan.openUsageAccess(ctx) })
+        return
+    }
+    Text(L.t("متى استلمت الهاتف؟", "استلمت الموبايل إمتى؟", "When did you get the phone back?"), color = C.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(0 to L.t("الآن", "دلوقتي", "Just now"), 1 to L.t("قبل ساعة", "من ساعة", "1 hour ago"), 3 to L.t("قبل 3 ساعات", "من 3 ساعات", "3 hours ago"),
+            8 to L.t("قبل 8 ساعات", "من 8 ساعات", "8 hours ago"), 24 to L.t("أمس", "امبارح", "Yesterday")).forEach { (h, t) ->
+            Choice(t, back == h) { back = h; App.repairLook(System.currentTimeMillis() - h * 3600_000L) }
+        }
+    }
+    if (back < 0) return
+    if (r == null) { Text(L.t("هذا الوقت قبل حفظ الحالة. اختر وقتًا بعده.", "الوقت ده قبل ما تحفظ الحالة. اختار وقت بعده.", "That is before the state was saved. Pick a later time."), color = C.Muted, fontSize = 13.sp); return }
+    val time = remember { java.text.SimpleDateFormat("dd/MM  HH:mm", java.util.Locale.US) }
+    AccentPanel(if (r.private.isNotEmpty()) C.Warn else C.Muted) {
+        Text(when {
+            r.private.isNotEmpty() -> L.t("فُتحت تطبيقات فيها بياناتك الخاصة: ${r.private.size}", "اتفتحت تطبيقات فيها حاجاتك الخاصة: ${r.private.size}", "Apps holding your private data were opened: ${r.private.size}")
+            r.gap -> L.t("السجل ناقص: لا يمكن الحكم", "السجل ناقص: مينفعش نحكم", "The log is incomplete: it cannot tell")
+            else -> L.t("لم يظهر في السجل فتح تطبيق فيه بيانات خاصة", "مظهرش في السجل إن تطبيق فيه حاجات خاصة اتفتح", "The log shows no app with private data being opened")
+        }, color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(L.t("من ${time.format(Date(r.from))} إلى ${time.format(Date(r.to))}. فتح القفل: ${r.unlocks}، إعادة التشغيل: ${r.restarts}.", "من ${time.format(Date(r.from))} لـ ${time.format(Date(r.to))}. فتح القفل: ${r.unlocks}، إعادة التشغيل: ${r.restarts}.",
+            "From ${time.format(Date(r.from))} to ${time.format(Date(r.to))}. Unlocks: ${r.unlocks}, restarts: ${r.restarts}."), color = C.Text2, fontSize = 13.sp)
+        if (r.gap) Text(L.t("لا يتذكر الهاتف شيئًا في أول هذه المدة: ربما كان مغلقًا، أو أن أندرويد حذف السجل القديم.", "الموبايل مش فاكر حاجة في أول المدة دي: ممكن كان مقفول، أو أندرويد مسح السجل القديم.",
+            "The phone remembers nothing from the start of this period: it may have been off, or Android deleted the older log."), color = C.Text2, fontSize = 13.sp)
+        if (r.private.isNotEmpty()) Text(L.t("فتح التطبيق ليس دليلًا على نسخ شيء، وقد تكون أنت من فتحه قبل التسليم: راجع الأوقات. واسأل المحل عن السبب.", "إن التطبيق اتفتح مش دليل إن حاجة اتنسخت، وممكن تكون إنت اللي فتحته قبل التسليم: بص على الأوقات. واسأل المحل عن السبب.",
+            "An app being opened is not proof that anything was copied, and it may have been you before handing it in: check the times. Ask the shop why."), color = C.Text2, fontSize = 13.sp)
+    }
+    r.apps.take(20).forEach { a ->
+        HCard(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.Top) {
+                Dot(if (a.what.private) C.Warn else C.Muted); Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(com.horusict.shield.Guard.labelOf(ctx, a.pkg) + "  ·  " + com.horusict.shield.RepairWatch.name(a.what), color = C.Text, fontSize = 14.sp, fontWeight = if (a.what.private) FontWeight.SemiBold else FontWeight.Normal)
+                    val m = a.ms / 60_000L
+                    Text(time.format(Date(a.first)) + (if (a.last - a.first > 60_000L) " ← " + time.format(Date(a.last)) else "") + "  ·  " + (if (m < 1) L.t("أقل من دقيقة", "أقل من دقيقة", "under a minute") else L.t("$m دقيقة", "$m دقيقة", "$m min")) + "  ·  ×${a.times}", color = C.Muted, fontSize = 12.sp)
+                }
+            }
         }
     }
 }

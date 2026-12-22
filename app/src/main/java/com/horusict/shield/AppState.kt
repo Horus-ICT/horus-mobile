@@ -213,6 +213,8 @@ object App {
     var repairBusy by mutableStateOf(false)
     var repairSavedAt by mutableStateOf(0L)
     var repairChanges: List<RepairCheck.Change>? by mutableStateOf(null)
+    /** the repair witness: what was opened between saving the state and getting the phone back; read on request, never stored */
+    var repairSeen: RepairWatch.Report? by mutableStateOf(null)
     // bank apps screen: a quick read of the phone, no full scan needed
     var bankApps: List<EgApps.Found>? by mutableStateOf(null)
     var bankWatchers: List<EgApps.Watcher> by mutableStateOf(emptyList())
@@ -385,7 +387,7 @@ object App {
         repairBusy = true
         scope.launch {
             withContext(Dispatchers.IO) { val d = Collector.collect(ctx, false) { }; RepairCheck.save(ctx, d) }
-            repairSavedAt = RepairCheck.savedAt(ctx); repairChanges = null
+            repairSavedAt = RepairCheck.savedAt(ctx); repairChanges = null; repairSeen = null
             repairBusy = false
         }
     }
@@ -399,7 +401,13 @@ object App {
         }
     }
 
-    fun repairClear() { RepairCheck.clear(ctx); repairSavedAt = 0L; repairChanges = null }
+    /** [backAt]: when the person says they got the phone back, so their own use is not counted. */
+    fun repairLook(backAt: Long) {
+        val from = repairSavedAt
+        scope.launch { repairSeen = withContext(Dispatchers.IO) { RepairWatch.read(ctx, from, backAt) } }
+    }
+
+    fun repairClear() { RepairCheck.clear(ctx); repairSavedAt = 0L; repairChanges = null; repairSeen = null }
 
     fun report(kind: String, value: String, channel: String) {
         ScamReports.add(kind, value, channel)
