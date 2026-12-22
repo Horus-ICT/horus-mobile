@@ -276,6 +276,12 @@ object Analyzer {
             NfcRules.judge(a, isSide(a), d.defaultPay)?.let { findings.add(NfcRules.finding(a, it, name(a.pkg), inst(a))) }
         }
 
+        // 3f. loan apps that reach what Google Play's own policy bans them from
+        for (a in user) {
+            if (a.pkg in stalkerPkgs || a.pkg in finHits || EgApps.brandOf(a.pkg) != null) continue
+            LoanRules.judge(a, isSide(a), d.sdk)?.let { findings.add(LoanRules.finding(a, it, d.sdk, name(a.pkg), inst(a))) }
+        }
+
         // 4. powerful access
         val skip = stalkerPkgs + hidden + finHits + bankerPkgs
         val accUser = user.filter { it.pkg in d.accessibility && it.pkg !in skip }
