@@ -168,8 +168,9 @@ object Guard {
     fun alert(ctx: Context, e: GuardRules.Event) {
         try {
             channels(ctx)
-            // a warning about a scam happening now must be readable, whatever the choice for the other alerts
-            val say = detailed || ChainRules.live(e.kind)
+            // a warning about a scam happening now must be readable; watched-device alerts (C2/bait) stay neutral on purpose
+            val watched = e.kind == GuardRules.Kind.NET || e.kind == GuardRules.Kind.BAIT
+            val say = (detailed && !watched) || ChainRules.live(e.kind)
             val title = if (say) title(e) else "Horus Shield"
             val text = if (say) body(ctx, e) else L.t("حدث شيء يحتاج إلى انتباهك. افتح التطبيق.", "فيه حاجة محتاجة انتباهك. افتح البرنامج.", "Something needs your attention. Open the app.")
             val n = NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify)
@@ -178,8 +179,9 @@ object Guard {
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Horus Shield").build())
             if (e.kind == GuardRules.Kind.CALL_BANK || e.kind == GuardRules.Kind.REMOTE) {
-                val know = Intent(ctx, GuardService::class.java).setAction(TRUST_CALL).putExtra("id", AlertRules.id(e))
-                n.addAction(0, L.t("أعرف المتصل", "ده حد أعرفه", "I know the caller"), PendingIntent.getService(ctx, 6, know, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                val id = AlertRules.id(e)
+                val know = Intent(ctx, GuardService::class.java).setAction(TRUST_CALL).putExtra("id", id)
+                n.addAction(0, L.t("أعرف المتصل", "ده حد أعرفه", "I know the caller"), PendingIntent.getService(ctx, id, know, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             }
             NotificationManagerCompat.from(ctx).notify(AlertRules.id(e), n.build())
         } catch (x: Exception) { }
