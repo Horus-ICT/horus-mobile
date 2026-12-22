@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.horusict.shield.Actions
+import com.horusict.shield.Accounts
 import com.horusict.shield.App
 import com.horusict.shield.BuildConfig
 import com.horusict.shield.Check
@@ -331,6 +332,8 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
                 if (Studio.on("link")) ListRow(L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتح أي رابط من واتساب أو رسالة", "قبل ما تفتح أي لينك من واتساب أو رسالة", "Before you open a link from WhatsApp or a message"), icon = R.drawable.ic_link, onClick = { App.linkResult = null; App.msgResult = null; App.qr = null; App.qrMsg = ""; App.go(Screen.LINK) }, last = !Studio.on("bank") && !Studio.on("whatsapp") && !Studio.on("report"))
                 if (Studio.on("bank")) ListRow(L.t("تطبيقات البنوك والمحافظ", "تطبيقات البنوك والمحافظ", "Bank and wallet apps"), L.t("هل إنستاباي والبنك والمحفظة هي النسخ الرسمية؟", "إنستاباي والبنك والمحفظة رسميين ولا لأ؟", "Are InstaPay, your bank and wallet the official apps?"), icon = R.drawable.ic_bank, onClick = { App.bankApps = null; App.go(Screen.BANKAPPS) }, last = !Studio.on("whatsapp") && !Studio.on("report"))
                 if (Studio.on("whatsapp")) ListRow(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("اكشف تحويل مكالماتك وأمّن حساب واتساب", "اكشف تحويل مكالماتك وأمّن حساب واتساب", "Find call forwarding and secure your WhatsApp"), icon = R.drawable.ic_phone, onClick = { App.go(Screen.WHATSAPP) }, last = !Studio.on("report"))
+                ListRow(L.t("راجع حساباتك", "راجع حساباتك", "Review your accounts"), Accounts.done().values.maxOrNull()?.let { L.t("آخر مراجعة: ", "آخر مراجعة: ", "Last review: ") + dayLabel(it) } ?: L.t("هل دخل أحد على واتساب أو Google؟", "حد دخل على واتساب أو Google بتوعك؟", "Is anyone else in your WhatsApp or Google?"),
+                    icon = R.drawable.ic_check_circle, onClick = { App.go(Screen.ACCOUNTS) })
                 if (Studio.on("report")) ListRow(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم احتيال وصلك", "لينك أو رقم نصب جالك", "A scam link or number you received"), icon = R.drawable.ic_flag, onClick = { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }, last = true)
             }
             }

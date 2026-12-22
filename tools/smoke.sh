@@ -290,6 +290,12 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 shot 43-message-scam-eg 4
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
 shot 43b-message-ok-en 4
+# the monthly account review, and its reminder reaches the notification shade
+adb shell am start -n $A --es horus_lang eg --es horus_screen accounts
+shot 50-accounts-eg 3
+adb shell am start -n $A --es horus_lang en --ez horus_acctremind true
+sleep 2
+adb shell dumpsys notification --noredact | grep -o "android.title=String (Time to review.*)" | sed 's/^/notification /' >> shots/notifications.txt || true
 # the map of eyes: the outside-store loan app that may read the contacts is on it
 adb shell am start -n $A --es horus_lang eg --es horus_screen eyes
 shot 49-eyes-eg 6
@@ -398,6 +404,7 @@ need "guard SIDELOAD alert=true com.example.fakepay"
 # that alert was a phone notification that says what happened, and tapping it opened its details
 need "notification .*outside"
 need "alert opened SIDELOAD"
+need "notification .*Time to review your accounts"
 # Horus Pause: the wallet app opened during a call warned, and opened before the call it did not
 need "guard-event CALL_BANK alert=true io.telda.app"
 if sed '/pause-call-starts/,$d' shots/features.txt | grep -q "guard-event CALL_BANK"; then echo "FAIL pause warned without a call" >> shots/assert.txt; FAIL=1; fi

@@ -81,6 +81,14 @@ object MsgCheck {
     private val claims = listOf("البنك", "بنك ", "المصرف", "واتساب", "whatsapp", "فودافون", "اورانج", "اتصالات", "شركه الاتصالات", "مباحث", "الشرطه",
         "النيابه", "وزاره", "مايكروسوفت", "ابل", "جوجل", "غوغل", "انستاباي", "instapay", "البريد", "bank", "microsoft", "apple", "google")
     private val remoteApps = listOf("anydesk", "any desk", "teamviewer", "team viewer", "rustdesk", "quicksupport", "انى ديسك", "اني ديسك", "تيم فيور")
+    private val linkWords = listOf("الاجهزه المرتبطه", "الاجهزه المربوطه", "ربط جهاز", "اربط جهاز", "ربط الجهاز", "linked devices", "link a device", "link device", "link with phone number")
+    private val inWhatsapp = listOf("في واتساب", "في الواتساب", "في الواتس", "جوه واتساب", "جوه الواتس", "داخل واتساب", "داخل الواتساب", "in whatsapp", "into whatsapp", "in your whatsapp", "into your whatsapp")
+    /** "enter the code you received on WhatsApp" goes into another app: an ordinary login, not pairing */
+    private val delivered = listOf("وصل", "استلمت", "بعتنا", "بعتناه", "ارسلنا", "المرسل", "received", "sent", "you got")
+    private val enterVerbs = setOf("اكتب", "اكتبي", "اكتبه", "تكتب", "ادخل", "ادخلي", "دخل", "دخلي", "تدخل", "حط", "حطي", "تحط", "امسح", "امسحي", "صور", "اختار", "اختر", "وافق", "enter", "type", "scan", "put", "confirm", "tap", "select")
+    private val photoLure = listOf("لقيت صورتك", "لقيت صوره ليك", "لقيت صورك", "وجدت صورتك", "شوف صورتك", "دي صورتك", "مش دي صورتك", "found your photo", "is this you", "your photo is")
+    private val knownHosts = listOf("facebook.com", "fb.watch", "instagram.com", "whatsapp.com", "youtube.com", "youtu.be", "tiktok.com", "photos.google.com", "drive.google.com", "photos.app.goo.gl", "icloud.com", "onedrive.com", "1drv.ms", "dropbox.com", "wetransfer.com", "we.tl", "x.com", "twitter.com")
+    private fun known(host: String) = host.lowercase().let { h -> knownHosts.any { h == it || h.endsWith(".$it") } }
     private val egMobile = Regex("(?<!\\d)(?:\\+?20|0020)?0?1[0125]\\d{8}(?!\\d)")
 
     // ---------------------------------------------------------------- the check
@@ -96,6 +104,13 @@ object MsgCheck {
             sigs += Signal("bad", L.t("الرسالة تطلب منك رمز تحقق أو رقمًا سريًا أو كلمة مرور أو بيانات بطاقة. لا يطلب أي بنك أو محفظة أو واتساب أو شركة اتصالات هذا أبدًا، لا في رسالة ولا في مكالمة. لا ترسله لأحد.",
                 "الرسالة بتطلب منك كود أو رقم سري أو باسورد أو بيانات كارت. مفيش بنك ولا محفظة ولا واتساب ولا شركة اتصالات بيطلب كده أبدًا، لا في رسالة ولا في مكالمة. متبعتهوش لحد.",
                 "The message asks you for a code, a PIN, a password or card details. No bank, wallet, WhatsApp or phone company ever asks for these, by message or by call. Do not send it to anyone."))
+        }
+        // 1b. linking someone else's device to your WhatsApp (GhostPairing): you type their pairing code, or scan their QR
+        if (ss.any { asksPairing(it) }) {
+            kinds += "pairing"
+            sigs += Signal("bad", L.t("الرسالة تطلب أن تكتب كودًا داخل واتساب أو تربط جهازًا. بهذا تضيف جهاز المحتال إلى حسابك فيقرأ كل رسائلك، ويظل واتساب عندك يعمل عاديًا. لا تكتبه. وإن كتبته، فافتح واتساب › الإعدادات › الأجهزة المرتبطة وأخرج ما لا تعرفه.",
+                "الرسالة بتطلب تكتب كود جوه واتساب أو تربط جهاز. كده بتضيف جهاز النصاب على حسابك فيقرا كل رسايلك، وواتساب عندك هيفضل شغال عادي. متكتبوش. ولو كتبته، افتح واتساب › الإعدادات › الأجهزة المرتبطة وخرّج اللي متعرفوش.",
+                "The message asks you to type a code into WhatsApp or link a device. That adds the scammer's device to your account: it reads all your messages while your WhatsApp keeps working normally. Do not type it. If you did, open WhatsApp › Settings › Linked devices and log out what you do not know."))
         }
         // 2. remote-control app
         val install = ss.any { s -> val t = tokens(s).map(::bare); t.any { it.startsWith("نزل") || it.startsWith("حمل") || it == "install" || it == "download" } && any(s, listOf("برنامج", "تطبيق", "app")) }
@@ -177,8 +192,14 @@ object MsgCheck {
                 "الرسالة بتوعدك بجايزة أو شحنة أو بتهددك بإيقاف خدمة، وبعدين بتوديك على موقع مش الموقع الرسمي ($host). ده شكل أشهر رسايل النصب: متفتحش اللينك ومتكتبش فيه حاجة. لو الموضوع حقيقي هتلاقيه في التطبيق الرسمي.",
                 "The message promises a prize or a parcel, or threatens to stop a service, then sends you to a site that is not the official one ($host). This is the shape of the most common scam messages: do not open the link or type anything into it. If it is real, you will find it in the official app."))
         }
+        // 10. "I found your photo" with a link: how GhostPairing starts, often from a friend's stolen account
+        if (host != null && !UrlCheck.isOfficial(host) && !known(host) && any(text, photoLure)) {
+            kinds += "photolure"
+            sigs += Signal("warn", L.t("«وجدت صورتك» مع رابط حيلة معروفة لسرقة واتساب، وقد تأتي من حساب صديق سُرق. لا تفتح الرابط، واسأل صديقك بمكالمة.", "«لقيت صورتك» ومعاها لينك دي حيلة معروفة لسرقة واتساب، وممكن تيجي من حساب صاحبك بعد ما اتسرق. متفتحش اللينك، واسأل صاحبك بمكالمة.",
+                "\"I found your photo\" with a link is a known way to steal WhatsApp accounts, and it can come from a friend's stolen account. Do not open the link; ask your friend by phone."))
+        }
         val verdict = when {
-            kinds.any { it in setOf("secret", "remote", "money", "mistake", "reported") } -> "danger"
+            kinds.any { it in setOf("secret", "pairing", "remote", "money", "mistake", "reported") } -> "danger"
             kinds.isNotEmpty() -> "suspicious"
             else -> "none"
         }
@@ -206,6 +227,14 @@ object MsgCheck {
             }
         }
         return false
+    }
+
+    /** Asks for a code to go INTO WhatsApp, or for a device to be linked. A code WhatsApp or a shop sends you is neither. */
+    private fun asksPairing(s: String): Boolean {
+        val t = tokens(s)
+        if (t.indices.none { bare(t[it]) in enterVerbs && !negated(t, it) }) return false
+        val code = any(s, listOf("كود", "الرمز", "رمز", "code", "qr"))
+        return any(s, linkWords) && code || any(s, inWhatsapp) && code && !any(s, delivered)
     }
 
     private fun asksMoney(s: String): Boolean {
