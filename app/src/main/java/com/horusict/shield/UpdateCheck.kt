@@ -60,6 +60,9 @@ object UpdateCheck {
                 .setContentTitle(L.t("تحذير من Horus Shield", "تحذير من Horus Shield", "Warning from Horus Shield"))
                 .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setAutoCancel(true).setContentIntent(pi).setColor(0xFFD4AF37.toInt())
+                // the lock screen shows only the name, like the scan's and Guard's alerts
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(NotificationCompat.Builder(ctx, AutoScan.CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Horus Shield").build())
                 .build()
             NotificationManagerCompat.from(ctx).notify(44, n)
             Prefs.put("alertNotified", a.id)
@@ -101,6 +104,8 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             Control.fetch(force = true)
             // the opt-in bait file: was its link opened? (sends only its random token)
             Canary.check(c)
+            // once a month, if the person has done an account review before
+            Accounts.remind(c)
             // Horus review, if the person joined: alerts that could not be sent, then advice from Horus
             Mdr.sync(c)
             Updater.check()?.let { UpdateCheck.notifyOnce(c, it) }
