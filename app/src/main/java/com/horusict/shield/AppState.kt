@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK }
+enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -379,6 +379,18 @@ object App {
             val d = withContext(Dispatchers.IO) { Collector.collect(ctx, false) { } }
             bankApps = withContext(Dispatchers.Default) { EgApps.found(d) }
             bankWatchers = withContext(Dispatchers.Default) { EgApps.watchers(d) }
+        }
+    }
+
+    /** the map of eyes, read again each time it is opened (null while reading) */
+    var eyes: List<Eyes.Eye>? by mutableStateOf(null)
+    var eyesNet by mutableStateOf(listOf<String>())
+    fun loadEyes() {
+        scope.launch {
+            val d = withContext(Dispatchers.IO) { Collector.collect(ctx, false) { } }
+            eyesNet = Eyes.network(d)
+            eyes = Eyes.build(d) { Analyzer.isSideloaded(it, ctx.packageName) }
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "eyes " + eyes?.joinToString(" ") { e -> e.kind.name + "=" + e.who.joinToString(",") { it.pkg } } + " keyboard=" + d.keyboard)
         }
     }
 

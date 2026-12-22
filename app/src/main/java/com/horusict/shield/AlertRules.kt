@@ -16,7 +16,7 @@ package com.horusict.shield
 object AlertRules {
     enum class News { WATCHED, FAKE_APP, RISK, ACCESS, OUTSIDE }
 
-    private val watching = listOf("stalkerware:", "hidden-app:", "spoofed-installer:", "device-owner:", "c2-conn:", "bait-opened")
+    private val watching = listOf("stalkerware:", "hidden-app:", "spoofed-installer:", "device-owner:", "c2-conn:", "bait-opened", "keyboard:")
     private val fake = listOf("fake-finance:", "eg-signature-changed:", "eg-official-outside:", "whatsapp-mod:")
 
     /** The most important new thing since the previous scan; null when nothing new matters. */

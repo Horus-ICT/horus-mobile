@@ -110,6 +110,8 @@ data class AppInfo(
     val initiator: String? = null,
     /** Declares a contactless payment service (HCE, category "payment"): it can act as a bank card. */
     val nfcPay: Boolean = false,
+    /** "All files access" is on for this app (Android 11+). */
+    val allFiles: Boolean = false,
 )
 
 data class Snapshot(
@@ -152,6 +154,10 @@ data class DeviceData(
     val defaultSms: String? = null,
     /** The app the phone pays with over NFC, when Android lets us read it. */
     val defaultPay: String? = null,
+    /** Keyboards that are switched on, and the one in use; accessibility services that declare themselves a disability tool. */
+    val keyboards: Set<String> = emptySet(),
+    val keyboard: String? = null,
+    val accTools: Set<String> = emptySet(),
     /** What the phone's security chip says about boot state and patch level (Attest.kt). */
     val attest: Attest.Result? = null,
     /** When the bait file's link was first opened (Canary.kt), 0 if never or not switched on. */

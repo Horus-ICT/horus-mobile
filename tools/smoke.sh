@@ -290,6 +290,9 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 shot 43-message-scam-eg 4
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
 shot 43b-message-ok-en 4
+# the map of eyes: the outside-store loan app that may read the contacts is on it
+adb shell am start -n $A --es horus_lang eg --es horus_screen eyes
+shot 49-eyes-eg 6
 # Horus Pause: a real (emulated) call is answered, then a wallet app is opened. No code in the test app: its screen is
 # Android's own empty Activity. Without the call the same app must not warn.
 mkdir -p /tmp/pause
@@ -379,6 +382,7 @@ need "fake-finance:com.example.fakepay"
 need "eg-official-outside:com.egyptianbanks.instapay"
 need "finding HIGH nfc-relay:com.example.cardrelay"
 need "finding HIGH loan-data:com.example.sulfa"
+need "eyes SCREEN=.* CONTACTS=[^ ]*com.example.sulfa"
 need "whatsapp-mod:com.gbwhatsapp"
 need "bankapp com.egyptianbanks.instapay OUTSIDE"
 need "repair HIGH com.example.fakepay"
