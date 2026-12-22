@@ -148,6 +148,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
         UpdateBanner()
         UpdateNeededBanner()
         AlertBanner()
+        AlertsOffBanner()
         StatusCard(last, v, r)
         if (last != null) Text(
             L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.Text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
@@ -286,6 +287,25 @@ fun AlertBanner() {
             Text(Studio.text(a), color = C.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
         }
         ActionText(L.t("فهمت", "تمام، فهمت", "Got it"), col) { Studio.dismiss(a) }
+    }
+}
+
+/** Something is watching (Guard, network watch or the automatic scan) but its notifications are blocked: say so, and fix it. */
+@Composable
+fun AlertsOffBanner() {
+    val ctx = LocalContext.current
+    if (App.notifyAllowed || !(com.horusict.shield.Guard.on || com.horusict.shield.NetWatch.on || App.autoHours > 0)) return
+    HCard(Modifier.fillMaxWidth(), border = C.Warn.copy(alpha = 0.8f)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Ico(R.drawable.ic_bell, C.Warn, 24.dp); Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(L.t("التنبيهات متوقفة", "التنبيهات مقفولة", "Alerts are off"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(L.t("يراقب حورس الهاتف، لكنه لا يستطيع إخبارك بما يحدث.", "حورس بيراقب الموبايل، بس مش قادر يقولك إيه اللي بيحصل.", "Horus is watching the phone but cannot tell you what happens."), color = C.Text2, fontSize = 14.sp)
+            }
+        }
+        ActionText(L.t("اسمح بالتنبيهات", "اسمح بالتنبيهات", "Allow alerts"), C.Warn) {
+            try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+        }
     }
 }
 

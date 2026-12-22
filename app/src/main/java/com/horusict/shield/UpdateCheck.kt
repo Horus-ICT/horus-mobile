@@ -51,12 +51,11 @@ object UpdateCheck {
     fun alertOnce(ctx: Context, a: Studio.Alert) {
         if (Prefs.str("alertNotified") == a.id || Studio.dismissed(a)) return
         try {
-            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            if (nm.getNotificationChannel(CHANNEL) == null) nm.createNotificationChannel(NotificationChannel(CHANNEL, L.t("تحديثات التطبيق", "تحديثات التطبيق", "App updates"), NotificationManager.IMPORTANCE_DEFAULT))
+            AutoScan.ensureChannel(ctx) // a security warning, not an app update: it must be seen
             val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val pi = PendingIntent.getActivity(ctx, 3, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val text = Studio.text(a)
-            val n = NotificationCompat.Builder(ctx, CHANNEL)
+            val n = NotificationCompat.Builder(ctx, AutoScan.CHANNEL).setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(L.t("تحذير من Horus Shield", "تحذير من Horus Shield", "Warning from Horus Shield"))
                 .setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))

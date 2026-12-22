@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK -> App.back; Screen.TIMELINE -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1400); App.splash = false }
                             if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
@@ -122,8 +122,10 @@ class MainActivity : ComponentActivity() {
             if (i.getBooleanExtra("horus_rootmode", false)) { App.rootDetected = true; App.enableRoot() }
             if (i.hasExtra("horus_auto")) App.setAuto(i.getIntExtra("horus_auto", 0))
             if (i.getBooleanExtra("horus_runworker", false)) androidx.work.WorkManager.getInstance(this).enqueue(androidx.work.OneTimeWorkRequestBuilder<ScanWorker>().build())
-            if (i.getBooleanExtra("horus_testnotify", false)) AutoScan.notify(this, AutoScan.neutralTitle(), AutoScan.neutralBody())
+            if (i.getBooleanExtra("horus_testnotify", false)) { val (t, b) = AlertRules.scan(AlertRules.News.OUTSIDE, true); AutoScan.notify(this, t, b) }
             if (i.getBooleanExtra("horus_guard", false)) { Guard.clear(); Guard.start(this) }
+            // a tap on the newest Guard alert's notification, without the notification shade
+            if (i.getBooleanExtra("horus_lastalert", false)) Guard.events().firstOrNull { it.alert }?.let { i.putExtra("horus_open_alert", it.at) }
             // network watch: the test allows the VPN with appops, then asks for this name from the shell
             if (i.getBooleanExtra("horus_netwatch", false)) { NetWatch.testDomain = "c2-test.horusict.com"; NetWatch.start(this) }
             if (i.getBooleanExtra("horus_netwatch_off", false)) NetWatch.stop(this)
@@ -254,6 +256,15 @@ class MainActivity : ComponentActivity() {
         if (i != null && i.getBooleanExtra("horus_open_review", false)) {
             i.removeExtra("horus_open_review")
             if (Mdr.offered) { App.screen = Screen.REVIEW; return }
+        }
+        // a Guard, network or bait alert: straight to what happened (only opens a screen, so no token is needed)
+        val alertAt = i?.getLongExtra("horus_open_alert", 0L) ?: 0L
+        if (i != null && alertAt > 0L) {
+            i.removeExtra("horus_open_alert")
+            App.alertAt = alertAt
+            App.screen = Screen.TIMELINE
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "alert opened " + (Guard.events().firstOrNull { it.at == alertAt }?.kind ?: "unknown"))
+            return
         }
         if (i != null && i.getBooleanExtra("horus_open_about", false)) {
             i.removeExtra("horus_open_about")

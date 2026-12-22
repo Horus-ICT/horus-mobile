@@ -44,6 +44,7 @@ private val stampS = SimpleDateFormat("yyyy-MM-dd  HH:mm", Locale.US)
 fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
     val ctx = LocalContext.current
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> App.notifyAllowed = ok }
+    var detailed by remember { mutableStateOf(Guard.detailed) }
     var langOpen by rememberSaveable { mutableStateOf(false) }
     val langs = listOf("en" to "English", "ar" to "العربية (الفصحى)", "eg" to "العربية (المصرية)")
     // root tools: only in the direct build, and only when Horus Studio has them switched on
@@ -83,6 +84,13 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                         if (on && android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) else openNotifSettings()
                     }
                 }
+                ListRow(L.t("تفاصيل في التنبيه", "تفاصيل في التنبيه", "Details in alerts"),
+                    if (detailed) L.t("يذكر ما حدث", "بيقول اللي حصل", "Says what happened") else L.t("نص عام فقط", "نص عام بس", "Neutral text only"), icon = R.drawable.ic_padlock) {
+                    GoldSwitch(detailed) { v -> Guard.detailed = v; detailed = v }
+                }
+                Explain(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول كل تنبيه فقط إن هناك ما يحتاج انتباهك. وإن وجد الفحص علامات مراقبة، يبقى التنبيه عامًا دائمًا حتى لا ينتبه من يراقبك.",
+                    "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: كل تنبيه هيقول بس إن فيه حاجة محتاجة انتباهك. ولو الفحص لقى علامات مراقبة، التنبيه بيفضل عام دايمًا علشان اللي بيراقبك ما ياخدش باله.",
+                    "If you fear someone reads your notifications, turn details off: every alert will only say something needs your attention. When a scan finds signs of someone watching you, the alert always stays neutral, so it does not warn them."))
                 ListRow(L.t("مراقبة استهلاك البيانات", "مراقبة استهلاك البيانات", "Data-usage monitoring"), if (App.usageAccess) L.t("مسموح", "مسموح", "Allowed") else L.t("يلزم إذن Usage access", "محتاج إذن Usage access", "Needs Usage access"),
                     subColor = if (App.usageAccess) C.Safe else C.Warn, icon = R.drawable.ic_bars, onClick = { DeepScan.openUsageAccess(ctx) })
                 ListRow(L.t("قاعدة التهديدات", "قاعدة التهديدات", "Threat intel"), if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else App.intelMsg.ifEmpty { L.t("آخر تحديث ", "آخر تحديث ", "Updated ") + (App.intel?.date ?: "—") + L.t("، اضغط للتحديث", "، دوس للتحديث", ", tap to update") },
@@ -209,7 +217,6 @@ private fun RootSection() {
 private fun GuardSection(askNotify: () -> Unit) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(Guard.on) }
-    var detailed by remember { mutableStateOf(Guard.detailed) }
     var events by remember { mutableStateOf(Guard.events()) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val fmt = remember { SimpleDateFormat("dd/MM  HH:mm", Locale.US) }
@@ -223,15 +230,6 @@ private fun GuardSection(askNotify: () -> Unit) {
         Explain(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
             "بينبهك لو الكاميرا أو المايك اشتغلوا والموبايل مقفول، أو تطبيق خد Accessibility أو قراية الإشعارات أو صلاحية مسؤول الجهاز، أو اتسطّب تطبيق من برّه المتجر. بيسمع بس ومش بيسجّل صوت ولا صورة، وبيفضل إشعار صغير ظاهر طول ما هو شغال.",
             "Alerts you if the camera or microphone turns on while the phone is locked, an app gets Accessibility, notification access or device admin, or an app is installed from outside a store. It only listens, never records sound or pictures, and shows a small notification while it is on."))
-        if (on) {
-            Hairline(C.Line.copy(alpha = 0.6f))
-            ListRow(L.t("تفاصيل في التنبيه", "تفاصيل في التنبيه", "Details in alerts"),
-                if (detailed) L.t("يذكر ما حدث", "بيقول اللي حصل", "Says what happened") else L.t("نص عام فقط", "نص عام بس", "Neutral text only"), icon = R.drawable.ic_padlock) {
-                GoldSwitch(detailed) { v -> Guard.detailed = v; detailed = v }
-            }
-            Explain(L.t("إن كنت تخشى أن يقرأ أحد إشعاراتك، فأوقف التفاصيل: سيقول التنبيه فقط إن هناك ما يحتاج انتباهك.", "لو خايف حد يقرا إشعاراتك، اقفل التفاصيل: التنبيه هيقول بس إن فيه حاجة محتاجة انتباهك.",
-                "If you fear someone reads your notifications, turn details off: the alert will only say something needs your attention."))
-        }
         if (NetWatch.supported) {
             var net by remember { mutableStateOf(NetWatch.on) }
             val vpnOk = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->

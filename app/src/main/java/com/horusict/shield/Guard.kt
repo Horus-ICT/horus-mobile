@@ -59,7 +59,7 @@ object Guard {
     const val STATUS_ID = 77
 
     val on: Boolean get() = Prefs.str("guardOn") == "1"
-    /** Alerts name what happened (default). Off: a neutral "open the app" text, for someone who fears a person reads their notifications. */
+    /** Every alert (Guard, network, bait, automatic scan) says what happened (default). Off: a neutral "open the app" text, for someone who fears a person reads their notifications. */
     var detailed: Boolean
         get() = Prefs.str("guardDetail") != "0"
         set(v) { Prefs.put("guardDetail", if (v) "1" else "0") }
@@ -141,6 +141,10 @@ object Guard {
             .setOngoing(true).setPriority(NotificationCompat.PRIORITY_MIN).setContentIntent(openApp(ctx)).build()
     }
 
+    /** A tap opens the event itself in "What happened on your phone". */
+    private fun openEvent(ctx: Context, e: GuardRules.Event): PendingIntent =
+        PendingIntent.getActivity(ctx, AlertRules.id(e), Intent(ctx, MainActivity::class.java).putExtra("horus_open_alert", e.at).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
     @SuppressLint("MissingPermission")
     fun alert(ctx: Context, e: GuardRules.Event) {
         try {
@@ -149,11 +153,11 @@ object Guard {
             val text = if (detailed) body(ctx, e) else L.t("حدث شيء يحتاج إلى انتباهك. افتح التطبيق.", "فيه حاجة محتاجة انتباهك. افتح البرنامج.", "Something needs your attention. Open the app.")
             val n = NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(openApp(ctx)).setColor(0xFFD4AF37.toInt())
+                .setPriority(NotificationCompat.PRIORITY_HIGH).setAutoCancel(true).setContentIntent(openEvent(ctx, e)).setColor(0xFFD4AF37.toInt())
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setPublicVersion(NotificationCompat.Builder(ctx, ALERT_CHANNEL).setSmallIcon(R.drawable.ic_notify).setContentTitle("Horus Shield").build())
                 .build()
-            NotificationManagerCompat.from(ctx).notify(100 + (e.at % 1000).toInt(), n)
+            NotificationManagerCompat.from(ctx).notify(AlertRules.id(e), n)
         } catch (x: Exception) { }
     }
 }
