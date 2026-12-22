@@ -55,22 +55,13 @@ object AutoScan {
 
     fun notificationsAllowed(ctx: Context): Boolean = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
 
-    /**
-     * Whether something new and important showed up since the previous scan. The notification itself never says
-     * what was found: it can show on the lock screen, and spyware with notification access reads it too, so naming
-     * a finding could warn whoever installed the spyware. The details are only shown inside the app.
-     */
-    fun alertFor(d: DeviceData, r: ScanResult): Boolean {
-        val prev = d.prev ?: return false
-        if (r.findings.any { it.ioc && it.key !in prev.iocs }) return true
+    /** What is new and important since the previous scan (AlertRules says how it is worded); null = nothing to say. */
+    fun newsFor(d: DeviceData, r: ScanResult): AlertRules.News? {
+        val prev = d.prev ?: return null
         val byPkg = d.apps.associateBy { it.pkg }
-        if (d.accessibility.any { it !in prev.acc && byPkg[it]?.system == false }) return true
-        if (d.admins.any { it !in prev.admins && byPkg[it]?.system == false }) return true
-        return d.apps.any { it.pkg !in prev.apps && Analyzer.isSideloaded(it, d.selfPkg) }
+        val access = d.accessibility.any { it !in prev.acc && byPkg[it]?.system == false } || d.admins.any { it !in prev.admins && byPkg[it]?.system == false }
+        return AlertRules.news(prev.iocs, r.findings, access, d.apps.any { it.pkg !in prev.apps && Analyzer.isSideloaded(it, d.selfPkg) })
     }
-
-    fun neutralTitle() = "Horus Shield"
-    fun neutralBody() = L.t("لديك نتيجة فحص جديدة. افتح التطبيق لمراجعتها.", "عندك نتيجة فحص جديدة. افتح البرنامج علشان تراجعها.", "You have a new scan result. Open the app to review it.")
 
     @SuppressLint("MissingPermission")
     fun notify(ctx: Context, title: String, body: String) {
@@ -115,7 +106,7 @@ class ScanWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, 
             Prefs.put("lastVerdict", r.verdict); Prefs.putLong("lastAutoScan", r.atMillis)
             History.add(r, auto = true)
             Mdr.afterScan(d, r) // only if the person allowed the summary
-            if (AutoScan.alertFor(d, r)) AutoScan.notify(c, AutoScan.neutralTitle(), AutoScan.neutralBody())
+            AutoScan.newsFor(d, r)?.let { n -> val (t, b) = AlertRules.scan(n, Guard.detailed); AutoScan.notify(c, t, b) }
             Result.success()
         } catch (e: Exception) { Result.retry() }
     }

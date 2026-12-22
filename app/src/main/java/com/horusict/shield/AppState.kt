@@ -32,6 +32,10 @@ object App {
     var splash by mutableStateOf(true)
     /** true until the first-start screen (language, what the app does) has been passed once */
     var welcome by mutableStateOf(false)
+    /** the time of the alert whose notification was tapped; the timeline shows that event first (0 = none) */
+    var alertAt by mutableStateOf(0L)
+    /** the timeline opened from a notification goes back to Home, not to a report */
+    val timelineBack: Screen get() = if (result != null && alertAt == 0L) Screen.RESULT else Screen.HOME
     var scanStep by mutableIntStateOf(0)
     var device: DeviceData? by mutableStateOf(null)
     var result: ScanResult? by mutableStateOf(null)

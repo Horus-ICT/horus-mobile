@@ -21,11 +21,14 @@ import com.horusict.shield.R
 
 /**
  * Shown once, on the first start: pick a language, read in three lines what the app does and does not do,
- * then start. It asks for no permission: each feature explains and asks for its own when it is opened.
+ * then start. The only permission offered here is notifications, with its reason, because an alert nobody sees helps
+ * nobody; saying no changes nothing else. Every other feature explains and asks for its own when it is opened.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WelcomeScreen() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok -> App.notifyAllowed = ok; App.finishWelcome() }
     androidx.compose.runtime.LaunchedEffect(Unit) { if (com.horusict.shield.BuildConfig.DEBUG) android.util.Log.i("HorusTest", "welcome shown lang=" + L.lang) }
     // Start stays pinned at the bottom, so it is reachable on small screens and with large text
     Column(Modifier.fillMaxSize()) {
@@ -55,12 +58,19 @@ fun WelcomeScreen() {
             L.t("لا يغيّر شيئًا وحده: يشرح ما وجده، وأنت تقرر. وإن لم يجد شيئًا يقول «لم نجد علامات»، فالفحص لا يضمن غياب كل خطر.",
                 "مش بيغيّر حاجة لوحده: بيشرحلك لقى إيه، وانت اللي بتقرر. ولو ملقاش حاجة بيقول «ملقيناش علامات»، لأن مفيش فحص يضمن إن مفيش أي خطر.",
                 "It changes nothing on its own: it explains what it found and you decide. If it finds nothing it says \"no signs found\": no scan can promise there is no risk at all."))
-        Text(L.t("لن نطلب أي إذن الآن. كل خدمة تشرح لماذا تحتاج إذنها عندما تفتحها.",
-                "مش هنطلب أي إذن دلوقتي. كل خدمة بتشرح محتاجة إذنها ليه لما تفتحها.",
-                "No permission is asked now. Each service explains why it needs its permission when you open it."),
+        Point(R.drawable.ic_bell,
+            L.t("عند الضغط على «ابدأ» سيسألك الهاتف عن الإشعارات: بها نخبرك فور حدوث شيء دون أن تفتح التطبيق. ويمكنك الرفض.",
+                "لما تدوس «يلا نبدأ» الموبايل هيسألك على الإشعارات: بيها بنقولك أول ما تحصل حاجة من غير ما تفتح البرنامج. وتقدر ترفض.",
+                "When you tap Start, the phone asks about notifications: they let us tell you the moment something happens, without opening the app. You can say no."))
+        Text(L.t("لن نطلب أي إذن آخر الآن. كل خدمة تشرح لماذا تحتاج إذنها عندما تفتحها.",
+                "مش هنطلب أي إذن تاني دلوقتي. كل خدمة بتشرح محتاجة إذنها ليه لما تفتحها.",
+                "No other permission is asked now. Each service explains why it needs its permission when you open it."),
             color = C.Muted, fontSize = 13.sp)
     }
-    Primary(L.t("ابدأ", "يلا نبدأ", "Start"), { App.finishWelcome() }, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
+    Primary(L.t("ابدأ", "يلا نبدأ", "Start"), {
+        // the answer never holds the person back: the app starts either way
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !com.horusict.shield.AutoScan.notificationsAllowed(ctx)) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS) else App.finishWelcome()
+    }, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp))
     }
 }
 

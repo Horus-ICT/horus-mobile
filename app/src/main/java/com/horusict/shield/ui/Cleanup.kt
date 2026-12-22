@@ -86,6 +86,19 @@ private fun Step(title: String, text: String, button: String?, onClick: () -> Un
     }
 }
 
+/** The alert whose notification was tapped, in full, above everything else. Gone when the screen is left. */
+@Composable
+private fun AlertCard() {
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { App.alertAt = 0L } }
+    val ctx = LocalContext.current
+    val e = remember(App.alertAt) { if (App.alertAt == 0L) null else Guard.events().firstOrNull { it.at == App.alertAt } } ?: return
+    AccentPanel(C.Danger) {
+        Text(Guard.title(e), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(Guard.body(ctx, e), color = C.Text2, fontSize = 14.sp)
+        Primary(L.t("افحص الهاتف الآن", "افحص الموبايل دلوقتي", "Scan the phone now"), { App.startScan(deep = true) }, Modifier.fillMaxWidth())
+    }
+}
+
 /** What happened on the phone, in order (Timeline.kt). */
 @Composable
 fun TimelineScreen() {
@@ -93,7 +106,8 @@ fun TimelineScreen() {
     val fmt = remember { SimpleDateFormat("yyyy-MM-dd  HH:mm", Locale.US) }
     val items = remember(App.device, App.result) { Timeline.build(App.device, Guard.events(), History.list(), System.currentTimeMillis(),
         sideloaded = { a -> com.horusict.shield.Analyzer.isSideloaded(a, ctx.packageName) }, spoofed = { a -> com.horusict.shield.Analyzer.spoofedStore(a) }) { Guard.labelOf(ctx, it) } }
-    Page(L.t("ماذا حدث على هاتفك", "إيه اللي حصل على موبايلك", "What happened on your phone"), back = Screen.RESULT) {
+    Page(L.t("ماذا حدث على هاتفك", "إيه اللي حصل على موبايلك", "What happened on your phone"), back = App.timelineBack) {
+        AlertCard()
         Text(L.t("التطبيقات المثبتة في آخر 90 يومًا ومن أين جاءت، وما رآه حارس حورس، وتغيّر حكم الفحص. اقرأها بالترتيب: القصة أوضح من كل علامة وحدها.",
             "التطبيقات اللي اتسطّبت في آخر 90 يوم وجت منين، واللي حارس حورس شافه، وإزاي حكم الفحص اتغيّر. اقراها بالترتيب: القصة أوضح من كل علامة لوحدها.",
             "Apps installed in the last 90 days and where they came from, what Horus Guard saw, and how the scan's verdict changed. Read it in order: the story says more than each sign alone."),

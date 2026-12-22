@@ -12,7 +12,7 @@ tapt() {
 import re,sys,xml.etree.ElementTree as E
 t=sys.argv[1]
 for n in E.parse('/tmp/ui.xml').iter('node'):
-    if t in (n.get('text') or '') or t in (n.get('content-desc') or ''):
+    if t in (n.get('text') or '') or t in (n.get('content-desc') or '') or (n.get('resource-id') or '').endswith('/' + t):
         a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
 PY
 )
@@ -27,6 +27,9 @@ shot 0-splash 1
 # first start: the welcome screen (language, what the app does), then Start
 shot 1-welcome 7
 tapt "Start" || tapt "نبدأ" || tapt "ابدأ"
+# Start asks for notifications (Android's own dialog); the app opens after the answer
+sleep 2
+tapt "permission_allow_button" && sleep 1
 shot 1-home 2
 # kept now: the log is cleared again later, before the feature checks
 adb logcat -d -s HorusTest > shots/welcome.txt || true
@@ -245,6 +248,10 @@ mkapk com.gbwhatsapp "GBWhatsApp"
 adb logcat -c
 adb shell am start -n $A --es horus_lang en --ez horus_dump true
 sleep 15
+# the outside-store installs above reached the notification shade by name, and a tap opens that alert's details
+adb shell dumpsys notification --noredact | grep -o "android.title=String (.*)" | sort -u | sed 's/^/notification /' > shots/notifications.txt || true
+adb shell am start -n $A --es horus_lang en --ez horus_lastalert true
+shot 46-alert-details 3
 adb shell am start -n $A --es horus_lang en --ez horus_studio true
 sleep 3
 # QR check: a PNG with a scam link is read like a shared picture (the link fills the field, nothing is opened)
@@ -288,7 +295,7 @@ adb shell am start -n $A --ez horus_netblock false
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
 sleep 2
 adb logcat -d -s HorusTest > shots/features.txt || true
-cat shots/welcome.txt >> shots/features.txt 2>/dev/null || true
+cat shots/welcome.txt shots/notifications.txt >> shots/features.txt 2>/dev/null || true
 cat shots/features.txt
 adb shell am start -n $A --es horus_lang eg --es horus_screen bankapps
 shot 31-bankapps-eg 6
@@ -344,6 +351,9 @@ need "welcome shown lang="
 need "welcome done lang="
 # Horus Guard was running and caught the outside-store install the moment it happened
 need "guard SIDELOAD alert=true com.example.fakepay"
+# that alert was a phone notification that says what happened, and tapping it opened its details
+need "notification .*outside"
+need "alert opened SIDELOAD"
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
 need "netwatch on c2="
 need "netwatch hit c2-test.horusict.com"

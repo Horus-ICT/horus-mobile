@@ -71,6 +71,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | QR check | `QrCheck.kt`, `App.checkQr`, `QrCard` in `ui/LinkScreen.kt` | Reads a QR code from a picture on the phone (ZXing core, Apache-2.0). The person picks the picture with the system photo picker (no permission) or shares it to Horus Shield (`SEND` `image/*`). Only http(s) or a plain web address counts as a link; `javascript:`, `intent:`, `market:`, `upi:` and other schemes are shown, never opened. A picked picture runs the link check at once; a shared one only fills the field. Words go to the message check; Wi-Fi codes warn when the network is open |
 | App check before installing | `ApkCheck.kt` (rules), `App.checkApk` (reading), `ui/ApkScreen.kt` | An APK file picked (system file picker), opened with or shared to Horus Shield (`VIEW`/`SEND` `application/vnd.android.package-archive`) is copied to the cache (at most 300 MB), read with `getPackageArchiveInfo` without installing, judged, and the copy deleted. Danger: file SHA-256 in the malware list, stalkerware package or certificate, an official Egyptian bank or wallet package with the wrong signer, a name imitating one, a known WhatsApp mod. Suspicious: Accessibility with SMS or overlay or installing apps, notification access with SMS, device admin, a non-official app named WhatsApp. Nothing is sent |
 | Horus Guard | `Guard.kt` (service), `GuardRules.kt` (pure rules), `ui/Guard.kt` | Camera, microphone and risky-access alerts while the phone is not in use |
+| Notifications | `AlertRules.kt` (pure wording), `Guard.alert`, `AutoScan.notify`, `UpdateCheck.alertOnce` | Every alert is a phone notification with one short line; a tap on a Guard, network or bait alert opens that event at the top of `TIMELINE` (extra `horus_open_alert`, the event's time; it only opens a screen). "Details in alerts" off (`guardDetail`) makes all of them neutral. A scan that finds signs of someone watching the phone (`News.WATCHED`) is always neutral, so the notification does not warn whoever planted the spyware. The lock screen shows only "Horus Shield". The same kind of event from the same app replaces its older notification |
 | Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains. Optional blocking (`netBlock`, off by default): a matched name is answered NXDOMAIN on the phone (`Dns.blocked`) and the question is not forwarded; the alert still fires |
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
 | Trackers | `Trackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only) |
@@ -145,7 +146,7 @@ line in its pull request: what is sent, to whom, why.
 | `PACKAGE_USAGE_STATS` | Which apps started background services (Guard), data used at night | Special access the person grants in Settings |
 | (none for the QR and app checks) | Pictures come from the system photo picker or a share, which grant access to that one picture | No camera or storage permission |
 | `REQUEST_DELETE_PACKAGES` | "Uninstall" fix opens the system uninstall dialog | Person confirms each time |
-| `POST_NOTIFICATIONS` | Alerts | Runtime permission |
+| `POST_NOTIFICATIONS` | Alerts | Runtime permission, asked at the welcome screen with the reason and again when Guard or the automatic scan is switched on |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Horus Guard service | `specialUse` needs a Play declaration (open item) |
 | `RECEIVE_BOOT_COMPLETED` | Restart Guard after a reboot | Normal |
 | `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never stored or sent |
@@ -164,7 +165,9 @@ line in its pull request: what is sent, to whom, why.
 First start (`ui/Welcome.kt`): until `welcomed` is saved, `HOME` shows the welcome screen instead. It offers the
 three languages (Egyptian Arabic is chosen first when the phone's language is Arabic), says in three lines what the
 app does, that nothing leaves the phone without consent and that it changes nothing on its own, then Start saves
-the language and `welcomed`. It asks for no permission: each service asks for its own when opened. People who used
+the language and `welcomed`. Start asks for one permission, notifications (Android 13+), with its reason on the
+screen; the app opens whatever the answer. Every other service asks for its own when opened. If something is watching
+(Guard, network watch or the automatic scan) and notifications are blocked, Home shows a card to allow them. People who used
 the app before (a saved language or a past scan) skip it. The smoke test takes `1-welcome`, taps Start and checks
 `welcome shown` / `welcome done` in the log.
 
