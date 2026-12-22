@@ -113,6 +113,11 @@ object ApkCheck {
             "يطلب أن يصبح «مسؤول الجهاز»، فيصعب حذفه ويستطيع قفل الهاتف أو مسحه.",
             "بيطلب يبقى «مسؤول الجهاز»، فيبقى صعب يتمسح ويقدر يقفل الموبايل أو يمسحه.",
             "It asks to become a device admin, which makes it hard to remove and lets it lock or wipe the phone.")
+        // the newest Android is assumed: storage access alone no longer reaches photos there
+        if (official == null && LoanRules.isLoan(f.label, f.pkg)) LoanRules.reach(f.perms, 35).takeIf { it.isNotEmpty() }?.let { r -> warn(
+            "تطبيق قروض يطلب: ${r.joinToString("، ")}. سياسة Google Play تمنع تطبيقات القروض من ذلك، وقد استُخدم في التشهير بالمقترضين.",
+            "تطبيق قروض بيطلب: ${r.joinToString("، ")}. سياسة Google Play بتمنع تطبيقات القروض من كده، واتستخدم قبل كده في فضح الناس.",
+            "A loan app that asks for: ${r.joinToString(", ")}. Google Play's policy bans loan apps from this, and it has been used to shame borrowers.") }
         if (f.certSubjects.any { it.contains("CN=Android Debug", ignoreCase = true) }) note(
             "موقّع بمفتاح تجربة (Android Debug)، لا بمفتاح شركة. التطبيقات الحقيقية المنشورة لا تُوقّع هكذا.",
             "متوقّع بمفتاح تجربة (Android Debug)، مش بمفتاح شركة. التطبيقات الحقيقية المنشورة مش بتتوقّع كده.",

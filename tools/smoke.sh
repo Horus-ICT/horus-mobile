@@ -245,6 +245,9 @@ sleep 4
 mkapk com.example.fakepay "انستاباي" android.permission.READ_SMS
 mkapk com.egyptianbanks.instapay "InstaPay Egypt"
 mkapk com.gbwhatsapp "GBWhatsApp"
+# a loan app from outside a store that was allowed to read the contacts
+mkapk com.example.sulfa "سلفة كاش" android.permission.READ_CONTACTS
+adb shell pm grant com.example.sulfa android.permission.READ_CONTACTS
 # an outside-store app that can act as a bank card (no code, only what the manifest declares)
 mkdir -p /tmp/nfc/res/xml
 printf '<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android" android:requireDeviceUnlock="false"><aid-group android:category="payment"><aid-filter android:name="325041592E5359532E4444463031"/></aid-group></host-apdu-service>' > /tmp/nfc/res/xml/apdu.xml
@@ -314,6 +317,7 @@ shot 48-repair-witness-eg 4
 adb shell appops set $P GET_USAGE_STATS default
 adb uninstall io.telda.app || true
 adb uninstall com.example.cardrelay || true
+adb uninstall com.example.sulfa || true
 # network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
 adb shell appops set $P ACTIVATE_VPN allow
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
@@ -374,6 +378,7 @@ need() { if grep -q "$1" shots/features.txt; then echo "PASS $1" >> shots/assert
 need "fake-finance:com.example.fakepay"
 need "eg-official-outside:com.egyptianbanks.instapay"
 need "finding HIGH nfc-relay:com.example.cardrelay"
+need "finding HIGH loan-data:com.example.sulfa"
 need "whatsapp-mod:com.gbwhatsapp"
 need "bankapp com.egyptianbanks.instapay OUTSIDE"
 need "repair HIGH com.example.fakepay"

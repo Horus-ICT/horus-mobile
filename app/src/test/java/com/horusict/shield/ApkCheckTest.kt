@@ -38,6 +38,10 @@ class ApkCheckTest {
         assertEquals("danger", v(facts(pkg = "com.gbwhatsapp", label = "GBWhatsApp")))
         assertEquals("suspicious", v(facts(pkg = "com.example.saver", label = "Status Saver for WhatsApp")))
     }
+    @Test fun loanAppAskingForContacts() {
+        assertEquals("suspicious", v(facts(label = "سلفة فورية", perms = setOf("android.permission.READ_CONTACTS"))))
+        assertEquals("a loan app that asks for nothing private", "none", v(facts(label = "سلفة فورية")))
+    }
     @Test fun trojanPowers() {
         assertEquals("suspicious", v(facts(perms = setOf("android.permission.READ_SMS"), acc = true)))
         assertEquals("suspicious", v(facts(perms = setOf("android.permission.SYSTEM_ALERT_WINDOW"), acc = true)))
