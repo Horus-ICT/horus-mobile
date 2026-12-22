@@ -133,7 +133,7 @@ object AskKB {
             k == "device-admin" || k == "device-owner" -> "device-admin"
             k == "notification-access" -> "notif-access"
             k == "no-lock" -> "no-lock"
-            k == "android-patch" || k == "android-kev" -> "old-update"
+            k == "android-patch" || k == "android-kev" || k == "android-eol" -> "old-update"
             k == "user-ca" || k == "proxy" -> "cert-proxy"
             k == "dns-hijack" -> "wifi"
             k == "adb-wifi" -> "dev-options"

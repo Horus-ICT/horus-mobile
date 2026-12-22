@@ -18,7 +18,7 @@ package com.horusict.shield
 object Verdict {
     /** Tampering signs that are not proof of an attack but always need an answer. */
     internal val TAMPER = setOf("bootloader-unlocked", "patch-mismatch", "attest-revoked")
-    internal val EXPOSURE = setOf("android-kev")
+    internal val EXPOSURE = setOf("android-kev", "android-eol")
 
     private fun isCompromise(f: Finding) = (f.sev == Sev.CRIT && f.ioc) || f.key == "boot-failed"
     private fun isSuspicious(f: Finding) = f.ioc || f.key in TAMPER
