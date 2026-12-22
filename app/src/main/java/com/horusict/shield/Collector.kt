@@ -91,7 +91,8 @@ object Collector {
                 si.loadXmlMetaData(pm, "android.nfc.cardemulation.host_apdu_service")?.use { x ->
                     var found = false
                     while (x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT)
-                        if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "aid-group" && x.getAttributeValue("http://schemas.android.com/apk/res/android", "category") == "payment") found = true
+                        if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "aid-group" &&
+                            (0 until x.attributeCount).any { x.getAttributeNameResource(it) == android.R.attr.category && x.getAttributeValue(it) == "payment" }) found = true
                     found
                 } ?: false
             } catch (e: Exception) { false }
