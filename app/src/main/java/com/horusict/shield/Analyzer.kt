@@ -401,10 +401,13 @@ object Analyzer {
         val missingLine = if (missingFixes > 0) listOf(L.t("إصلاحات أمنية ناقصة على هذا الهاتف وفق نشرات Google: $missingFixes", "إصلاحات أمنية ناقصة على الموبايل ده حسب نشرات Google: $missingFixes",
             "Security fixes this phone is missing, per Google's bulletins: $missingFixes")) else emptyList()
         val patchAge = patch?.let { ChronoUnit.DAYS.between(it, LocalDate.now()).toInt() }
+        // no update is coming for this Android version: one finding with a plan, instead of "update your phone".
+        // Judged before the patch date is needed: a phone that hides or garbles its date is the one that needs it most.
+        val ended = Support.judge(d.sdk, d.release, patchAge, shown)
+        if (ended != null) findings.add(ended.copy(evidence = ended.evidence + missingLine))
         if (patch != null && patchAge != null) {
-            // no update is coming for this Android version: one finding with a plan, instead of "update your phone"
-            if (Support.ended(d.sdk, patchAge)) findings.add(Support.finding(d.release, shown).let { it.copy(evidence = it.evidence + missingLine) })
-            else if (patchAge > 120) findings.add(Finding(
+            // with the plan above, "update your phone" would only repeat it
+            if (ended != null) Unit else if (patchAge > 120) findings.add(Finding(
                 key = "android-patch", sev = Sev.HIGH,
                 title = L.t("آخر تحديث أمني على الهاتف بتاريخ $shown (منذ $patchAge يومًا)", "آخر تحديث أمني على الموبايل من $shown ($patchAge يوم)", "Last security update was $shown ($patchAge days ago)"),
                 why = L.t("تُصلح Google ثغرات أندرويد كل شهر، والهاتف المتأخر أكثر من 3 أشهر يبقى مكشوفًا لثغرات معروفة ومستغلة.", "Google بتصلّح ثغرات أندرويد كل شهر. الموبايل المتأخر أكتر من 3 شهور بيبقى مفتوح لثغرات معروفة ومستغلة.",
