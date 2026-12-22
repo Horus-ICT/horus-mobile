@@ -108,6 +108,8 @@ data class AppInfo(
     val canInstall: Boolean?,
     /** Who actually started the install (Android 11+). The system records it and an installer cannot fake it. */
     val initiator: String? = null,
+    /** Declares a contactless payment service (HCE, category "payment"): it can act as a bank card. */
+    val nfcPay: Boolean = false,
 )
 
 data class Snapshot(
@@ -148,6 +150,8 @@ data class DeviceData(
     val root: RootData? = null,
     /** The default SMS app's package; it receives every OTP first. */
     val defaultSms: String? = null,
+    /** The app the phone pays with over NFC, when Android lets us read it. */
+    val defaultPay: String? = null,
     /** What the phone's security chip says about boot state and patch level (Attest.kt). */
     val attest: Attest.Result? = null,
     /** When the bait file's link was first opened (Canary.kt), 0 if never or not switched on. */
