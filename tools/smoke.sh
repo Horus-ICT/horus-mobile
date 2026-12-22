@@ -245,6 +245,13 @@ sleep 4
 mkapk com.example.fakepay "انستاباي" android.permission.READ_SMS
 mkapk com.egyptianbanks.instapay "InstaPay Egypt"
 mkapk com.gbwhatsapp "GBWhatsApp"
+# an outside-store app that can act as a bank card (no code, only what the manifest declares)
+mkdir -p /tmp/nfc/res/xml
+printf '<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android" android:requireDeviceUnlock="false"><aid-group android:category="payment"><aid-filter android:name="325041592E5359532E4444463031"/></aid-group></host-apdu-service>' > /tmp/nfc/res/xml/apdu.xml
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.cardrelay"><uses-permission android:name="android.permission.NFC"/><uses-permission android:name="android.permission.INTERNET"/><application android:hasCode="false" android:label="Card Check"><service android:name=".S" android:exported="true" android:permission="android.permission.BIND_NFC_SERVICE"><intent-filter><action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE"/></intent-filter><meta-data android:name="android.nfc.cardemulation.host_apdu_service" android:resource="@xml/apdu"/></service></application></manifest>' > /tmp/nfc/AndroidManifest.xml
+"${BT}aapt2" compile --dir /tmp/nfc/res -o /tmp/nfc/r.zip && \
+"${BT}aapt2" link -o /tmp/nfc/u.apk -I "${PLAT}android.jar" --manifest /tmp/nfc/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 /tmp/nfc/r.zip && \
+"${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/nfc/s.apk /tmp/nfc/u.apk && adb install /tmp/nfc/s.apk
 adb logcat -c
 adb shell am start -n $A --es horus_lang en --ez horus_dump true
 sleep 15
@@ -305,6 +312,7 @@ adb shell am start -n $A --es horus_lang eg --ez horus_repairwatch true --es hor
 shot 48-repair-witness-eg 4
 adb shell appops set $P GET_USAGE_STATS default
 adb uninstall io.telda.app || true
+adb uninstall com.example.cardrelay || true
 # network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
 adb shell appops set $P ACTIVATE_VPN allow
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
@@ -364,6 +372,7 @@ FAIL=0
 need() { if grep -q "$1" shots/features.txt; then echo "PASS $1" >> shots/assert.txt; else echo "FAIL $1" >> shots/assert.txt; FAIL=1; fi; }
 need "fake-finance:com.example.fakepay"
 need "eg-official-outside:com.egyptianbanks.instapay"
+need "finding HIGH nfc-relay:com.example.cardrelay"
 need "whatsapp-mod:com.gbwhatsapp"
 need "bankapp com.egyptianbanks.instapay OUTSIDE"
 need "repair HIGH com.example.fakepay"

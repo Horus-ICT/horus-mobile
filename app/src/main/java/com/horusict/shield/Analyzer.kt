@@ -270,6 +270,12 @@ object Analyzer {
             ))
         }
 
+        // 3e. card relay over NFC: needs no permission the person is asked about
+        for (a in user) {
+            if (a.pkg in stalkerPkgs || a.pkg in finHits) continue
+            NfcRules.judge(a, isSide(a), d.defaultPay)?.let { findings.add(NfcRules.finding(a, it, name(a.pkg), inst(a))) }
+        }
+
         // 4. powerful access
         val skip = stalkerPkgs + hidden + finHits + bankerPkgs
         val accUser = user.filter { it.pkg in d.accessibility && it.pkg !in skip }

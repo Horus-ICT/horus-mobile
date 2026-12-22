@@ -83,6 +83,22 @@ object Collector {
     private fun components(s: String?): Set<String> =
         (s ?: "").split(':').mapNotNull { it.substringBefore('/').trim().ifEmpty { null } }.toSet()
 
+    /** Apps with a contactless payment service: their own declaration says category "payment". */
+    private fun paymentServices(pm: PackageManager): Set<String> = try {
+        pm.queryIntentServices(Intent("android.nfc.cardemulation.action.HOST_APDU_SERVICE"), PackageManager.GET_META_DATA).mapNotNull { r ->
+            val si = r.serviceInfo ?: return@mapNotNull null
+            val pays = try {
+                si.loadXmlMetaData(pm, "android.nfc.cardemulation.host_apdu_service")?.use { x ->
+                    var found = false
+                    while (x.next() != org.xmlpull.v1.XmlPullParser.END_DOCUMENT)
+                        if (x.eventType == org.xmlpull.v1.XmlPullParser.START_TAG && x.name == "aid-group" && x.getAttributeValue("http://schemas.android.com/apk/res/android", "category") == "payment") found = true
+                    found
+                } ?: false
+            } catch (e: Exception) { false }
+            if (pays) si.packageName else null
+        }.toSet()
+    } catch (e: Exception) { emptySet() }
+
     @Suppress("DEPRECATION")
     fun collect(ctx: Context, deep: Boolean = false, progress: (Int) -> Unit): DeviceData {
         val pm = ctx.packageManager
@@ -98,6 +114,7 @@ object Collector {
         val installOp = try { AppOpsManager.permissionToOp(Manifest.permission.REQUEST_INSTALL_PACKAGES) } catch (e: Exception) { null }
 
         progress(1)
+        val nfcPay = paymentServices(pm)
         val apps = ArrayList<AppInfo>()
         for (pi in pkgs) {
             val ai: ApplicationInfo = pi.applicationInfo ?: continue
@@ -122,6 +139,7 @@ object Collector {
                     certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second },
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
+                    nfcPay = pi.packageName in nfcPay,
                 )
             )
         }
@@ -174,6 +192,7 @@ object Collector {
             deep = if (deep) DeepScan.collect(ctx, apps, { a -> Analyzer.isSideloaded(a, ctx.packageName) }, progress) else null,
             root = if (deep && RootScan.enabled()) { progress(8); RootScan.collect(ctx) } else null,
             defaultSms = try { android.provider.Telephony.Sms.getDefaultSmsPackage(ctx) } catch (e: Exception) { null },
+            defaultPay = try { Settings.Secure.getString(cr, "nfc_payment_default_component")?.substringBefore('/')?.ifEmpty { null } } catch (e: Exception) { null },
             // revocation is checked in the report, against the pack's list (Attest.Result.serials)
             attest = Attest.check(emptySet()),
             baitOpenedAt = Canary.openedAt, baitCountry = Canary.openedCountry,
