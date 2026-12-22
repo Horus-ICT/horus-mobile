@@ -105,7 +105,7 @@ object Collector {
         val pm = ctx.packageManager
         val cr = ctx.contentResolver
         progress(0)
-        val pkgs: List<PackageInfo> = try { pm.getInstalledPackages(PackageManager.GET_PERMISSIONS) } catch (e: Exception) { emptyList() }
+        val pkgs: List<PackageInfo> = try { pm.getInstalledPackages(PackageManager.GET_PERMISSIONS or PackageManager.GET_META_DATA) } catch (e: Exception) { emptyList() }
         val launcher = try {
             pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
                 .mapNotNull { it.activityInfo?.packageName }.toSet()
@@ -143,6 +143,7 @@ object Collector {
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
                     nfcPay = pi.packageName in nfcPay,
+                    monitor = try { ai.metaData?.let { m -> listOf("isMonitoringTool", "IsMonitoringTool").firstNotNullOfOrNull { k -> m.get(k)?.toString() } } } catch (e: Exception) { null },
                     allFiles = !system && filesOp != null && requested.contains(Manifest.permission.MANAGE_EXTERNAL_STORAGE) && opAllowed(ops, filesOp, ai.uid, pi.packageName) == true,
                 )
             )
