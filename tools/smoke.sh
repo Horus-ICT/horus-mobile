@@ -272,6 +272,17 @@ adb shell am start -n $A --es horus_lang eg --es horus_apkof com.example.fakepay
 shot 45-apk-eg 5
 adb shell am start -n $A --es horus_apkof com.gbwhatsapp
 sleep 4
+# a harmless app built like a dropper: its screens have no code in the file, and another app is hidden under an ordinary name
+mkdir -p /tmp/pack/assets /tmp/pack/dex && cp app-debug.apk /tmp/pack/assets/theme.bin
+printf 'package com.example.packed; public class Loader {}' > /tmp/pack/Loader.java
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.packed"><uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/><application android:label="Free Player"><activity android:name=".Main" android:exported="false"/><service android:name=".Work" android:exported="false"/></application></manifest>' > /tmp/pack/AndroidManifest.xml
+javac --release 11 -d /tmp/pack /tmp/pack/Loader.java && "${BT}d8" --min-api 26 --output /tmp/pack/dex /tmp/pack/com/example/packed/Loader.class && \
+"${BT}aapt2" link -o /tmp/pack/u.apk -I "${PLAT}android.jar" -A /tmp/pack/assets --manifest /tmp/pack/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 && \
+(cd /tmp/pack/dex && zip -q ../u.apk classes.dex) && "${BT}zipalign" -f 4 /tmp/pack/u.apk /tmp/pack/z.apk && \
+"${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/pack/s.apk /tmp/pack/z.apk && adb install /tmp/pack/s.apk
+adb shell am start -n $A --es horus_lang eg --es horus_apkof com.example.packed
+shot 47-apk-packed-eg 6
+adb uninstall com.example.packed || true
 # links tapped in other apps (Horus Shield chosen as the browser): instant check for fake bank and wallet sites
 adb shell am start -n $A --es horus_lang en --ez horus_lookalike true
 sleep 3
@@ -446,6 +457,8 @@ need "qr checks=4/4"
 need "qr LINK"
 need "apk danger com.example.fakepay brand=InstaPay"
 need "apk danger com.gbwhatsapp"
+need "apk suspicious com.example.packed .*hidden=true carried=1 tampered=0"
+need "apk danger com.example.fakepay .*hidden=false carried=0 tampered=0"
 need "lookalike c1beg-online.com=cibeg.com banquemlsr.com=banquemisr.com instapay-eg.net=instapay.eg nbe-eg.verify-account.top=nbe.com.eg xn--nb-olc.com=nbe.com.eg xn--fwry-53d.com=fawry.com cibeg.com=none www.nbe.com.eg=none google.com=none orange-range.com=none www.facebook.com=none"
 need "tapped lookalike c1beg-online.com as cibeg.com"
 need "tapped clean"
