@@ -158,7 +158,7 @@ line in its pull request: what is sent, to whom, why.
 | `PACKAGE_USAGE_STATS` | Which apps started background services (Guard), data used at night, which app is in front during a call (Horus Pause) | Special access the person grants in Settings |
 | (none for the QR and app checks) | Pictures come from the system photo picker or a share, which grant access to that one picture | No camera or storage permission |
 | `REQUEST_DELETE_PACKAGES` | "Uninstall" fix opens the system uninstall dialog | Person confirms each time |
-| `POST_NOTIFICATIONS` | Alerts | Runtime permission, asked at the welcome screen with the reason and again when Guard or the automatic scan is switched on |
+| `POST_NOTIFICATIONS` | Alerts | Runtime permission, offered on the first start with its reason and again when Guard or the automatic scan is switched on |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Horus Guard service | `specialUse` needs a Play declaration (open item) |
 | `RECEIVE_BOOT_COMPLETED` | Restart Guard after a reboot | Normal |
 | `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never stored or sent |
@@ -175,12 +175,16 @@ line in its pull request: what is sent, to whom, why.
 `SETTINGS`, `REVIEW` (Horus review), `ABOUT`, `LEGAL`, `APK` (check an app before installing), `EYES` (map of eyes), `ACCOUNTS` (monthly account review), `SCAMMED` (first hour after a scam).
 
 First start (`ui/Welcome.kt`): until `welcomed` is saved, `HOME` shows the welcome screen instead. It offers the
-three languages (Egyptian Arabic is chosen first when the phone's language is Arabic), says in three lines what the
-app does, that nothing leaves the phone without consent and that it changes nothing on its own, then Start saves
-the language and `welcomed`. Start asks for one permission, notifications (Android 13+), with its reason on the
-screen; the app opens whatever the answer. Every other service asks for its own when opened. If something is watching
+three languages (Egyptian Arabic is chosen first when the phone's language is Arabic) and says in three lines what the
+app does, that nothing leaves the phone without consent and that it changes nothing on its own. Next opens the
+permissions (`Perms.kt`): everything Horus Shield can ask Android for, each with its reason, none ticked. The person ticks
+what he agrees to (or "Select all") and taps Agree; Android then confirms them one after the other, its dialogs first
+(notifications, nearby devices and location, VPN, default browser) and its settings pages last (usage access, installing
+updates in the direct build). Android does not let any app approve itself, so these confirmations cannot be skipped.
+"Not now" opens the app, and each service still asks for its own when opened. Network watch is not offered while the
+person's own VPN is on. Sharing with Horus review is not a permission and is not on this screen. If something is watching
 (Guard, network watch or the automatic scan) and notifications are blocked, Home shows a card to allow them. People who used
-the app before (a saved language or a past scan) skip it. The smoke test takes `1-welcome`, taps Start and checks
+the app before (a saved language or a past scan) skip it. The smoke test takes `1-welcome` and `1b-permissions`, allows notifications and checks
 `welcome shown` / `welcome done` in the log.
 
 ## 10. Texts and languages
@@ -209,6 +213,7 @@ all three languages.
 | QR check | `QrCheckTest`: codes drawn and read back (also inverted), real payload formats; other schemes must never count as links. Smoke: `qr checks=4/4`, a PNG read end to end (`qr LINK`, shot `44-qr-eg`) | Unit tests, CI |
 | App check | `ApkFileTest` (hidden code, app inside app, altered headers; hostile files never crash or accuse), `ApkCheckTest` (danger and suspicious cases must stay so; an ordinary app has no signs). Smoke: the test apps' own APKs are read end to end (`apk danger com.example.fakepay brand=InstaPay`, `apk danger com.gbwhatsapp`, a harmless app built like a dropper, shots `45-apk-eg` and `47-apk-packed-eg`) | Unit tests, CI |
 | Doors | `DoorsTest`: the Google Messages build broken in the December 2026 write-up is found and the fixed ones are not; a phone that updates itself gets no finding | Unit tests |
+| First-start permissions | `PermsTest`: only what was ticked is asked for, the Play build never offers installing updates, the person's own VPN is left alone. Smoke: the release build is opened, everything is ticked, and Android's own records are read to confirm each one | Unit tests, smoke |
 | Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set, plus real-format SMS (`sms_formats.tsv`: real bank, wallet, telecom and shop messages must never be flagged) | Unit tests |
 | Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
 | Health check | `tools/health.py`, `.github/workflows/guard.yml`: website up, `horusict.com/download` goes to the download page `/get/` on horusict.com (or straight to the APK) and that page opens, the published APK exists, users have the approved version, Studio alert and sign-in, and the threat pack judged on its own counters (`tools/judge_intel.py`: a pack that lost a source is red even when its build was green). The site's security headers are checked as visitors get them (`tools/judge_headers.py`). Red opens an issue assigned to the owner. Reads public pages and the repo's own API only; nothing about users | Hourly and after every build |

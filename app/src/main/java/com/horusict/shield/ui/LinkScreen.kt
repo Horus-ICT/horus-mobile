@@ -96,7 +96,9 @@ internal fun askLinkGuard(ctx: android.content.Context) {
     if (android.os.Build.VERSION.SDK_INT >= 29) try {
         val rm = ctx.getSystemService(android.app.role.RoleManager::class.java)
         if (rm != null && rm.isRoleAvailable(android.app.role.RoleManager.ROLE_BROWSER)) {
-            ctx.startActivity(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)); return
+            // Android shows this request only to an activity that waits for the answer
+            val act = generateSequence(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
+            if (act != null) { act.startActivityForResult(rm.createRequestRoleIntent(android.app.role.RoleManager.ROLE_BROWSER), 71); return }
         }
     } catch (e: Exception) { }
     for (i in listOf(android.content.Intent(android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), android.content.Intent(android.provider.Settings.ACTION_SETTINGS))) {

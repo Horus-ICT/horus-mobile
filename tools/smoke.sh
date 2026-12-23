@@ -11,9 +11,11 @@ tapt() {
   xy=$(python3 - "$1" <<'PY'
 import re,sys,xml.etree.ElementTree as E
 t=sys.argv[1]
-for n in E.parse('/tmp/ui.xml').iter('node'):
-    if t in (n.get('text') or '') or t in (n.get('content-desc') or '') or (n.get('resource-id') or '').endswith('/' + t):
-        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+ns=list(E.parse('/tmp/ui.xml').iter('node'))
+# the exact words first: a sentence that mentions a button is not the button
+hit=[n for n in ns if t==(n.get('text') or '')] or [n for n in ns if t in (n.get('text') or '') or t in (n.get('content-desc') or '') or (n.get('resource-id') or '').endswith('/' + t)]
+if hit:
+    a,b,c,d=map(int,re.findall(r'\d+',hit[0].get('bounds'))); print((a+c)//2,(b+d)//2)
 PY
 )
   if [ -n "$xy" ]; then adb shell input tap $xy; else echo "tapt: '$1' not found"; return 1; fi
@@ -26,8 +28,12 @@ adb shell am start -n $A
 shot 0-splash 1
 # first start: the welcome screen (language, what the app does), then Start
 shot 1-welcome 7
-tapt "Start" || tapt "نبدأ" || tapt "ابدأ"
-# Start asks for notifications (Android's own dialog); the app opens after the answer
+tapt "Next" || tapt "التالي"
+shot 1b-permissions 2
+# only notifications here: the rest would change what the later steps test (all of them are asked in release_opens)
+tapt "Notifications" || tapt "الإشعارات"; sleep 1
+tapt "Agree" || tapt "موافق"
+# Android's own dialog; the app opens after the answer
 sleep 2
 tapt "permission_allow_button" && sleep 1
 shot 1-home 2
@@ -530,6 +536,25 @@ if grep -q "FATAL EXCEPTION" shots/crash.txt; then echo "FAIL crash" >> shots/as
 # The build people get is optimised further than the debug build tested above (Android does not optimise a debuggable
 # app), so it is opened here too before it can be published. On a pull request it has no signature: a copy is signed with
 # the public test key, for this emulator only. On main the officially signed file is used as it is.
+# Answers Android's own dialogs and settings pages, whichever is on the screen, until Horus Shield is back.
+allow_all() {
+  for i in $(seq 1 26); do
+    sleep 2; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    adb exec-out screencap -p > "shots/90c-step-$(printf %02d $i).png"
+    if grep -q "permission_allow_foreground_only_button" /tmp/ui.xml; then tapt "permission_allow_foreground_only_button"
+    elif grep -q "permission_allow_button" /tmp/ui.xml; then tapt "permission_allow_button"
+    elif grep -q "Connection request" /tmp/ui.xml; then tapt "OK"
+    elif grep -q "Set as default" /tmp/ui.xml; then tapt "Horus Shield"; sleep 1; tapt "Set as default"
+    elif grep -q "Permit usage access" /tmp/ui.xml; then tapt "Permit usage access"; sleep 1; adb shell input keyevent BACK
+    elif grep -q "Allow from this source" /tmp/ui.xml; then tapt "Allow from this source"; sleep 1; adb shell input keyevent BACK
+    elif grep -q "Scan my phone\|Run a first scan" /tmp/ui.xml; then return 0
+    elif grep -q "Try again" /tmp/ui.xml; then return 1
+    elif grep -q 'text="Usage access"' /tmp/ui.xml; then
+      # the list of every app: once ours is allowed, leave it; else open ours, scrolling to it
+      if adb shell appops get $P GET_USAGE_STATS | grep -q "allow"; then adb shell input keyevent BACK; else tapt "Horus Shield" || adb shell input swipe 160 500 160 200 400; fi
+    fi
+  done; return 1
+}
 release_opens() {
   local f=app-release.apk
   [ -f $f ] || { echo "no app-release.apk"; return 1; }
@@ -540,9 +565,21 @@ release_opens() {
   adb uninstall $P; adb logcat -b crash -c
   adb install $f || return 1
   adb shell am start -n $A; shot 90-release-welcome 8
-  tapt "Start" || tapt "نبدأ" || tapt "ابدأ" || return 1
-  sleep 3; tapt "Allow" || true
+  tapt "Next" || return 1
+  sleep 2; tapt "Select all" || return 1
+  shot 90b-release-permissions 1
+  tapt "Agree" || return 1
+  allow_all
   shot 91-release-home 4
+  # what Android itself says it allowed after "Select all" and "Agree"
+  adb shell dumpsys package $P > /tmp/pk.txt
+  for x in POST_NOTIFICATIONS ACCESS_FINE_LOCATION BLUETOOTH_SCAN; do
+    if grep -q "$x: granted=true" /tmp/pk.txt; then echo "PASS first start $x" >> shots/assert.txt; else echo "FAIL first start $x" >> shots/assert.txt; FAIL=1; fi
+  done
+  for x in GET_USAGE_STATS REQUEST_INSTALL_PACKAGES ACTIVATE_VPN; do
+    if adb shell appops get $P $x | grep -q "allow"; then echo "PASS first start $x" >> shots/assert.txt; else echo "FAIL first start $x" >> shots/assert.txt; FAIL=1; fi
+  done
+  if adb shell cmd role get-role-holders android.app.role.BROWSER | grep -q "$P"; then echo "PASS first start browser" >> shots/assert.txt; else echo "FAIL first start browser" >> shots/assert.txt; FAIL=1; fi
   # what other apps hand to it: a message, a web link and an app file each open a different part of the code
   adb shell "am start -n $A -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your parcel is waiting, pay at https://egyptpost-pay.top/x'"; shot 92-release-message 5
   # then 600 random taps and swipes inside the app, the same ones every time
