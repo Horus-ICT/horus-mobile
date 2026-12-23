@@ -142,7 +142,7 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                 HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                     ListRow(L.t("خبير من حورس يراجع تنبيهاتك", "خبير من حورس يراجع تنبيهاتك", "A Horus expert reviews your alerts"),
                         if (com.horusict.shield.Mdr.joined) L.t("تعمل · ما أُرسل ومن فتحه", "شغالة · اللي اتبعت ومين فتحه", "On · what was sent and who opened it") else L.t("مطفأة · مجانية، وأنت تختار ما يُرسل", "مقفولة · مجانية، وإنت بتختار اللي يتبعت", "Off · free, and you choose what is sent"),
-                        subColor = if (com.horusict.shield.Mdr.joined) C.Safe else C.Muted, icon = R.drawable.ic_shield_check, onClick = { App.screen = Screen.REVIEW }, last = true)
+                        subColor = if (com.horusict.shield.Mdr.joined) C.Safe else C.Muted, icon = R.drawable.ic_shield_check, onClick = { App.go(Screen.REVIEW) }, last = true)
                 }
             }
 

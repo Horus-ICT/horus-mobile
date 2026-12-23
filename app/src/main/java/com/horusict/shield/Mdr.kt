@@ -50,11 +50,10 @@ object Mdr {
     data class Opened(val at: String, val by: String, val what: String)
 
     /**
-     * Shown in Settings when Horus Studio switches it on by name (features.json "review": true; absent = hidden), on a
-     * phone that has joined (so it can always stop and delete), or on a tester's phone (tapping the version line in
-     * Settings seven times; it only shows the screen, which still needs consent and, while closed, an invite code).
+     * Shown on all normal builds by default (Studio can still switch it off with "review": false),
+     * or on a phone that has joined (so it can always stop and delete).
      */
-    val offered: Boolean get() = Studio.optedIn("review") || joined || tester
+    val offered: Boolean get() = Studio.on("review") || joined || tester
     var tester: Boolean
         get() = Prefs.str("mdrTester") == "1"
         set(v) { Prefs.put("mdrTester", if (v) "1" else null) }

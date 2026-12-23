@@ -101,6 +101,20 @@ fun ProtectScreen() = TabScreen(Tab.PROTECT) {
                     askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }
             }
+            if (com.horusict.shield.Mdr.offered) {
+                SectionTitle(L.t("مراجعة خبراء حورس (MDR)", "مراجعة خبراء حورس (MDR)", "Horus expert review (MDR)"))
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                    ListRow(
+                        L.t("مراجعة حورس", "مراجعة حورس", "Horus review"),
+                        if (com.horusict.shield.Mdr.joined) L.t("تعمل · ما أُرسل ومن فتحه", "شغالة · اللي اتبعت ومين فتحه", "On · what was sent and who opened it")
+                        else L.t("مجانية · فعّلها مباشرة دون كود", "مجانية · شغّلها على طول من غير كود", "Free · turn on directly, no code needed"),
+                        subColor = if (com.horusict.shield.Mdr.joined) C.Safe else C.GoldLight,
+                        icon = R.drawable.ic_shield_check,
+                        onClick = { App.go(com.horusict.shield.Screen.REVIEW) },
+                        last = true,
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
