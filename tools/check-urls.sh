@@ -7,6 +7,7 @@ allowed='^(CLAUDE\.md:'\
 '|tools/check-urls\.sh:'\
 '|\.github/CODEOWNERS:.*@medhatsaif010\b'\
 '|\.github/workflows/(backup|rekey)\.yml:.*(--assignee medhatsaif010|github\.actor == .medhatsaif010.)'\
+'|\.github/workflows/guard\.yml:[0-9]+: +OWNER: medhatsaif010$'\
 '|app/src/(direct|main)/java/com/horusict/shield/(Updater|Intel)\.kt:.*"https://github\.com/medhatsaif010/horus-(mobile-releases|intel)/releases/download/'\
 '|app/src/testDirect/java/com/horusict/shield/UpdaterTest\.kt:.*"https://github\.com/medhatsaif010/horus-mobile-releases/releases/download/)'
 # the person's GitHub login (issue assignee, rekey's owner check) and the fallback download URLs that let
