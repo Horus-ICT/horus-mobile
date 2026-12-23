@@ -341,8 +341,8 @@ fun TopBar(title: String?, onBack: (() -> Unit)?, extra: (@Composable () -> Unit
     }
 }
 
-/** Three tabs: Home, Services, Settings. Past scans are reached from Home (Material: 3 to 5 destinations, each a different job). */
-enum class Tab { SECURITY, TOOLS, SETTINGS }
+/** Four tabs: Home, Protect, Services, Settings. */
+enum class Tab { SECURITY, PROTECT, TOOLS, SETTINGS }
 
 @Composable
 fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
@@ -359,14 +359,23 @@ fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                     Box {
                         Ico(when (t) {
                             Tab.SECURITY -> if (sel) R.drawable.ic_home_filled else R.drawable.ic_home
-                            Tab.TOOLS -> R.drawable.ic_grid
+                            Tab.PROTECT -> R.drawable.ic_horus_wing
+                            Tab.TOOLS -> R.drawable.ic_horus_scarab
                             Tab.SETTINGS -> R.drawable.ic_gear
                         }, col, 24.dp)
+                        if (t == Tab.PROTECT && com.horusict.shield.Guard.on) {
+                            Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(C.Safe))
+                        }
                         // something waits in Settings: a new version, or notifications are off
                         if (t == Tab.SETTINGS && (App.update != null || !App.notifyAllowed)) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(C.GoldLight))
                     }
                     Text(
-                        when (t) { Tab.SECURITY -> L.t("الرئيسية", "الرئيسية", "Home"); Tab.TOOLS -> L.t("الخدمات", "الخدمات", "Services"); Tab.SETTINGS -> L.t("الإعدادات", "الإعدادات", "Settings") },
+                        when (t) {
+                            Tab.SECURITY -> L.t("الرئيسية", "الرئيسية", "Home")
+                            Tab.PROTECT -> L.t("الحماية", "الحماية", "Protect")
+                            Tab.TOOLS -> L.t("الخدمات", "الخدمات", "Services")
+                            Tab.SETTINGS -> L.t("الإعدادات", "الإعدادات", "Settings")
+                        },
                         color = col, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
