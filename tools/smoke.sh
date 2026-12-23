@@ -50,11 +50,11 @@ adb shell input swipe 160 560 160 120 400
 shot 6-result-4 2
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'عرض خاص http://nbe-eg.verify-account.top/login'" -n $A
 sleep 4
-adb shell input tap 160 287
+tapt "Check" || tapt "افحص"
 shot 7-link-danger 18
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://www.google.com" -n $A
 sleep 4
-adb shell input tap 160 287
+tapt "Check" || tapt "افحص"
 shot 8-link-ok 18
 adb shell am start -n $A --es horus_lang en --es horus_screen home
 shot 9-home-en 3
@@ -138,27 +138,27 @@ adb shell input swipe 160 500 160 260 900
 sleep 3
 adb shell input tap 30 52            # back to Home
 sleep 3
-adb shell input tap 160 600          # Services tab (3 tabs: Home 53, Services 160, Settings 267)
+tapt "Services"
 sleep 3
-tapt "Check a link" || tapt "افحص لينك" || tapt "افحص رابطًا" || true
+tapt "Send Horus something" || tapt "أرسل إلى حورس" || true
 sleep 3
-adb shell input tap 160 222          # link field
+tapt "Paste here"
 sleep 1
 adb shell input text "http://nbe-eg.verify-account.top/login"
 sleep 2
 adb shell input keyevent 111
 sleep 1
-adb shell input tap 160 287          # Check link
+tapt "Check"
 sleep 12
 adb shell input tap 30 52            # back to Tools
 sleep 3
-adb shell input tap 267 600          # Settings tab
+tapt "Settings"
 sleep 4
 adb shell input swipe 160 500 160 200 700
 sleep 3
-adb shell input tap 53 600           # Home tab
+tapt "Home"
 sleep 4
-tapt "Scan history" || true         # past scans now open from Home
+tapt "View report" || true
 sleep 4
 adb shell input tap 30 52            # back to Home
 sleep 3
@@ -183,27 +183,27 @@ adb shell input swipe 160 500 160 260 900
 sleep 3
 adb shell input tap 290 52            # back to Home
 sleep 3
-adb shell input tap 200 600          # Tools tab
+tapt "الخدمات"
 sleep 3
-tapt "Check a link" || tapt "افحص لينك" || tapt "افحص رابطًا" || true
+tapt "Send Horus something" || tapt "أرسل إلى حورس" || true
 sleep 3
-adb shell input tap 160 175          # link field
+tapt "الصق هنا"
 sleep 1
 adb shell input text "http://nbe-eg.verify-account.top/login"
 sleep 2
 adb shell input keyevent 111
 sleep 1
-adb shell input tap 160 243          # Check link
+tapt "افحص"
 sleep 12
 adb shell input tap 290 52            # back to Tools
 sleep 3
-adb shell input tap 120 600          # Reports tab
+tapt "الحماية"
 sleep 4
-adb shell input tap 40 600           # Settings tab
+tapt "الإعدادات"
 sleep 4
 adb shell input swipe 160 500 160 200 700
 sleep 3
-adb shell input tap 280 600          # Home tab
+tapt "الرئيسية"
 sleep 4
 adb shell pkill -INT screenrecord || true
 wait $REC || true
@@ -335,6 +335,11 @@ adb shell am start -n $A --es horus_lang eg --ez horus_autoscan true
 shot 53-report-eg 25
 q() { adb shell am start -n $A --es horus_question $1; shot 53-$1-eg 5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
   if grep -q "$2" /tmp/ui.xml; then echo "report-question $1 shown" >> shots/notifications.txt; fi; adb shell input swipe 160 560 160 120 400; shot 53-$1-eg-2 2; }
+# one field: what is pasted is told apart, and "I need help" lists its four pages
+adb shell am start -n $A --es horus_screen helpme; shot 54-helpme-eg 3
+adb shell am start -n $A --es horus_lang en --es horus_screen send; shot 54-send-en 3
+tapt "Paste here"; sleep 1; adb shell input text "send%sme%sthe%scode%sfrom%syour%sbank"; sleep 1; adb shell input keyevent 111; tapt "Check"; shot 54-send-words 4
+adb shell am start -n $A --es horus_lang eg --es horus_screen home; sleep 2
 q spy "حد بيتجسس عليك"; q money "فلوسك في أمان"; q doors "الغريب يقدر يدخل منين"; q all "كل الخطوات بالترتيب"
 # Horus Pause: a real (emulated) call is answered, then a wallet app is opened. No code in the test app: its screen is
 # Android's own empty Activity. Without the call the same app must not warn.
@@ -511,6 +516,7 @@ need "tapped lookalike c1beg-online.com as cibeg.com"
 need "tapped clean"
 need "shared danger secret"
 # where a stranger could get in: the system's line is always there, and the SMS app and WebView were read with a version
+need "sent link=false words=true"
 need "door [A-Z]* Android"
 for x in spy money doors all; do need "report-question $x shown"; done
 need "question SPY [A-Z]* [0-9]"

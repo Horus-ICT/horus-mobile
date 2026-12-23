@@ -75,7 +75,6 @@ import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
 import com.horusict.shield.Studio
-import com.horusict.shield.Usage
 import com.horusict.shield.Updater
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -158,82 +157,37 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
         AlertBanner()
         AlertsOffBanner()
         StatusCard(last, v, r)
-        if (last != null) Text(
-            L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), color = C.Text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { App.go(Screen.REPORTS) }.heightIn(min = 44.dp).padding(vertical = 12.dp),
-        )
         when {
             danger && r != null -> Primary(L.t("اعرف ماذا تفعل", "اعرف تعمل إيه", "See what to do"), { App.screen = Screen.RESULT })
             last == null -> Primary(L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan"), { App.startScan(deep = true) })
             else -> Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) })
         }
-        LiveProtectStrip()
-        Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
-        // at most 4 tiles: the services this person opens most (counted on the phone only), then Studio's order;
-        // every service is in the Services tab. "Someone is watching me" has its own row below, so it is never a tile too.
-        val tiles = Usage.order(Studio.homeOrder, Usage.counts(), listOf("ask", "apk"))
-            .filter { Studio.on(it) && it != "help" }.mapNotNull { homeTileSpec(it) }.take(4)
-        tiles.chunked(2).forEach { pair ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { t -> HomeTile(t.icon, t.label, t.hint, Modifier.weight(1f), t.go) }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        // calm by default; red only when the last scan found signs of compromise
-        if (Studio.on("help")) HCard(Modifier.fillMaxWidth(), border = if (danger) C.Danger.copy(alpha = 0.55f) else null, bg = if (danger) C.DangerBg else null,
-            onClick = { App.go(Screen.HELP) }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ico(R.drawable.ic_lifebuoy, if (danger) C.Danger else C.Text2, 22.dp); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(L.t("خطة آمنة وأرقام المساعدة", "خطة آمنة وأرقام المساعدة", "A safe plan and helplines"), color = C.Muted, fontSize = 13.sp)
-                }
-                Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
-            }
-        }
-        HCard(Modifier.fillMaxWidth(), onClick = { App.go(Screen.SCAMMED) }, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Ico(R.drawable.ic_warning, C.Text2, 22.dp); Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(L.t("تعرّضتُ لاحتيال", "اتنصب عليّا", "I was scammed"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(L.t("ماذا تفعل في أول ساعة", "تعمل إيه في أول ساعة", "What to do in the first hour"), color = C.Muted, fontSize = 13.sp)
-                }
-                Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
-            }
-        }
+        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { SendRow(); HelpMeRow(last = true, danger = danger) }
+        ProtectRow()
+        // after a restart the last report is no longer in memory; the earlier results still are on the phone
+        if (r == null && last != null) ActionText(L.t("الفحوصات السابقة", "الفحوصات اللي فاتت", "Earlier scans")) { App.go(Screen.REPORTS) }
         Spacer(Modifier.height(12.dp))
     }
 }
 
-/** Compact live-protection status strip on Home: shows active shields at a glance and opens the Protect tab. */
+/** Live protection in one row: on or off, and opens the Protect tab. */
 @Composable
-private fun LiveProtectStrip() {
-    val guardOn = com.horusict.shield.Guard.on
-    val pauseOn = guardOn && com.horusict.shield.Guard.pause
-    val netOn = com.horusict.shield.NetWatch.supported && com.horusict.shield.NetWatch.on
-    val pills = buildList {
-        add(L.t("الحارس", "الحارس", "Guard") to guardOn)
-        add(L.t("وقفة حورس", "وقفة حورس", "Pause") to pauseOn)
-        if (com.horusict.shield.NetWatch.supported) add(L.t("الشبكة", "الشبكة", "Net Watch") to netOn)
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        pills.forEach { (label, on) ->
-            Row(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                    .background(if (on) C.SafeBg else C.Surface)
-                    .border(1.dp, if (on) C.Safe.copy(alpha = 0.4f) else C.Line, RoundedCornerShape(12.dp))
-                    .clickable { App.screen = Screen.PROTECT }
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Dot(if (on) C.Safe else C.Dim, 7.dp)
-                Spacer(Modifier.width(6.dp))
-                Text(label, color = if (on) C.Text else C.Muted, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-            }
-        }
+private fun ProtectRow() {
+    val on = com.horusict.shield.Guard.on || (com.horusict.shield.NetWatch.supported && com.horusict.shield.NetWatch.on)
+    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+        ListRow(if (on) L.t("الحماية الحية تعمل", "الحماية الحية شغّالة", "Live protection is on") else L.t("الحماية الحية متوقفة", "الحماية الحية مقفولة", "Live protection is off"),
+            if (on) L.t("تنبهك إن حدث شيء بين الفحوصات", "بتنبهك لو حصلت حاجة بين الفحوصات", "Alerts you if something happens between scans") else L.t("شغّلها لتنبهك بين الفحوصات", "شغّلها علشان تنبهك بين الفحوصات", "Turn it on to be alerted between scans"),
+            subColor = if (on) C.Safe else C.Muted, icon = R.drawable.ic_horus_wing, onClick = { App.screen = Screen.PROTECT }, last = true)
     }
 }
+
+@Composable
+private fun SendRow(last: Boolean = false) = ListRow(L.t("أرسل إلى حورس", "ابعت لحورس حاجة", "Send Horus something"), L.t("رابط أو رسالة أو كود QR أو ملف تطبيق تشك فيه", "لينك أو رسالة أو كود QR أو ملف تطبيق شاكك فيه", "A link, message, QR code or app file you are not sure about"),
+    icon = R.drawable.ic_link, onClick = { App.openSend() }, last = last)
+
+@Composable
+private fun HelpMeRow(last: Boolean = false, danger: Boolean = false) = ListRow(L.t("أحتاج مساعدة", "محتاج مساعدة", "I need help"), L.t("أحدهم يراقبك، أو تعرّضت لنصب، أو لديك سؤال", "حد بيراقبك، اتنصب عليك، أو عندك سؤال", "Someone is watching you, you were scammed, or you have a question"),
+    subColor = if (danger) C.Danger else C.Muted, icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELPME) }, last = last)
 
 /** The status card at the top of Home. Words come from the verdict and the last report's own findings. */
 @Composable
@@ -282,21 +236,6 @@ private fun StatusLabel(color: Color, text: String) {
         Dot(color, 10.dp); Spacer(Modifier.width(8.dp))
         Text(text, color = color, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
-}
-
-private class TileSpec(val icon: Int, val label: String, val hint: String, val go: () -> Unit)
-
-private fun homeTileSpec(id: String): TileSpec? = when (id) {
-    "link" -> TileSpec(R.drawable.ic_link, L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتحه", "قبل ما تفتحه", "Before you open it")) { App.linkResult = null; App.msgResult = null; App.qr = null; App.qrMsg = ""; App.go(Screen.LINK) }
-    "bank" -> TileSpec(R.drawable.ic_bank, L.t("تطبيقات البنوك", "تطبيقات البنوك", "Bank apps"), L.t("رسمية أم مزيفة؟", "رسمية ولا مزيفة؟", "Official or fake?")) { App.bankApps = null; App.go(Screen.BANKAPPS) }
-    "whatsapp" -> TileSpec(R.drawable.ic_phone, L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("امنع سرقة حسابك", "امنع سرقة حسابك", "Stop account theft")) { App.go(Screen.WHATSAPP) }
-    "report" -> TileSpec(R.drawable.ic_flag, L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم", "لينك أو رقم", "A link or number")) { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }
-    "repair" -> TileSpec(R.drawable.ic_wrench, L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Repair check"), if (App.repairSavedAt > 0) L.t("قارن الآن", "قارن دلوقتي", "Compare now") else L.t("احفظ حالة الهاتف", "احفظ حالة الموبايل", "Save the phone's state")) { App.go(Screen.REPAIR) }
-    "trackers" -> TileSpec(R.drawable.ic_radar, L.t("أجهزة التتبع", "أجهزة التتبع", "Trackers"), L.t("مثل AirTag", "زي AirTag", "AirTag and others")) { App.go(Screen.TRACKERS) }
-    "help" -> TileSpec(R.drawable.ic_lifebuoy, L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة", "خطة آمنة", "A safe plan")) { App.go(Screen.HELP) }
-    "apk" -> TileSpec(R.drawable.ic_shield_key, L.t("افحص تطبيقًا", "افحص تطبيق", "Check an app"), L.t("قبل أن تثبّته", "قبل ما تسطّبه", "Before installing")) { App.apkFacts = null; App.apkResult = null; App.apkMsg = ""; App.go(Screen.APK) }
-    "ask" -> TileSpec(R.drawable.ic_chat, L.t("اسأل حورس", "اسأل حورس", "Ask Horus"), L.t("أسئلة ونصائح", "أسئلة ونصايح", "Questions and tips")) { Ask.open(Screen.HOME) }
-    else -> null
 }
 
 /**
@@ -358,55 +297,41 @@ fun AlertsOffBanner() {
     }
 }
 
+// ------------------------------------------------------------------ SERVICES (the Tools tab)
+/**
+ * Only what a scan cannot do by itself: four rows. Bank apps, WhatsApp, accounts, the map of eyes and earlier scans are
+ * inside the report (QuestionScreen), where their answer is.
+ */
 @Composable
-private fun HomeTile(icon: Int, label: String, hint: String, modifier: Modifier, onClick: () -> Unit) {
-    HCard(modifier.fillMaxHeight().heightIn(min = 92.dp), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
-        Ico(icon, C.Gold, 24.dp)
-        Text(label, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
-        Text(hint, color = C.Muted, fontSize = 13.sp, maxLines = 2)
+fun ToolsScreen() = TabScreen(Tab.TOOLS) {
+    val trackers = Studio.on("trackers"); val repair = Studio.on("repair")
+    Column(Modifier.fillMaxSize()) {
+        TopBar(L.t("الخدمات", "الخدمات", "Services"), null)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                SendRow()
+                HelpMeRow(last = !trackers && !repair)
+                if (trackers) ListRow(L.t("أجهزة التتبع", "أجهزة التتبع", "Trackers"), L.t("AirTag أو ما يشبهه قد يكون قريبًا منك", "AirTag أو زيه ممكن يكون جنبك", "An AirTag or similar may be near you"), icon = R.drawable.ic_radar, onClick = { App.go(Screen.TRACKERS) }, last = !repair)
+                if (repair) ListRow(L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Before and after repair"), if (App.repairSavedAt > 0) L.t("الحالة محفوظة · قارن الآن", "الحالة متحفظة · قارن دلوقتي", "State saved · compare now") else L.t("احفظ حالة هاتفك وقارنها عند استلامه", "احفظ حالة موبايلك وقارنها لما يرجع", "Save your phone's state and compare it when you get it back"),
+                    icon = R.drawable.ic_wrench, onClick = { App.go(Screen.REPAIR) }, last = true)
+            }
+            Text(L.t("البنوك وواتساب وحساباتك ومن يرى ماذا: كلها في تقرير الفحص.", "البنوك وواتساب وحساباتك ومين شايف إيه: كلهم في تقرير الفحص.", "Banks, WhatsApp, your accounts and who can see what are all in the scan report."), color = C.Muted, fontSize = 14.sp)
+            if (App.result != null) ActionText(L.t("افتح آخر تقرير", "افتح آخر تقرير", "Open the last report")) { App.screen = Screen.RESULT }
+            else ActionText(L.t("افحص هاتفي", "افحص موبايلي", "Scan my phone")) { App.startScan(deep = true) }
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 
-// ------------------------------------------------------------------ SERVICES (the Tools tab)
+/** "I need help": one question, what happened, and the four pages that answer it. */
 @Composable
-fun ToolsScreen() = TabScreen(Tab.TOOLS) {
-    val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize()) {
-        TopBar(L.t("الخدمات", "الخدمات", "Services"), null)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (listOf("link", "bank", "whatsapp", "report").any { Studio.on(it) }) {
-            SectionTitle(L.t("فلوسك وحساباتك", "فلوسك وحساباتك", "Your money and accounts"))
-            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                if (Studio.on("link")) ListRow(L.t("افحص رابطًا", "افحص لينك", "Check a link"), L.t("قبل أن تفتح أي رابط من واتساب أو رسالة", "قبل ما تفتح أي لينك من واتساب أو رسالة", "Before you open a link from WhatsApp or a message"), icon = R.drawable.ic_link, onClick = { App.linkResult = null; App.msgResult = null; App.qr = null; App.qrMsg = ""; App.go(Screen.LINK) }, last = !Studio.on("bank") && !Studio.on("whatsapp") && !Studio.on("report"))
-                if (Studio.on("bank")) ListRow(L.t("تطبيقات البنوك والمحافظ", "تطبيقات البنوك والمحافظ", "Bank and wallet apps"), L.t("هل إنستاباي والبنك والمحفظة هي النسخ الرسمية؟", "إنستاباي والبنك والمحفظة رسميين ولا لأ؟", "Are InstaPay, your bank and wallet the official apps?"), icon = R.drawable.ic_bank, onClick = { App.bankApps = null; App.go(Screen.BANKAPPS) }, last = !Studio.on("whatsapp") && !Studio.on("report"))
-                if (Studio.on("whatsapp")) ListRow(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("اكشف تحويل مكالماتك وأمّن حساب واتساب", "اكشف تحويل مكالماتك وأمّن حساب واتساب", "Find call forwarding and secure your WhatsApp"), icon = R.drawable.ic_phone, onClick = { App.go(Screen.WHATSAPP) }, last = !Studio.on("report"))
-                ListRow(L.t("راجع حساباتك", "راجع حساباتك", "Review your accounts"), Accounts.done().values.maxOrNull()?.let { L.t("آخر مراجعة: ", "آخر مراجعة: ", "Last review: ") + dayLabel(it) } ?: L.t("هل دخل أحد على واتساب أو Google؟", "حد دخل على واتساب أو Google بتوعك؟", "Is anyone else in your WhatsApp or Google?"),
-                    icon = R.drawable.ic_check_circle, onClick = { App.go(Screen.ACCOUNTS) })
-                ListRow(L.t("تعرّضت لنصب", "اتنصب عليّ", "I was scammed"), L.t("خطوات الساعة الأولى ومذكرة للبنك والبلاغ", "خطوات أول ساعة ومذكرة للبنك والبلاغ", "First-hour steps and a note for the bank"),
-                    icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.SCAMMED) }, last = !Studio.on("report"))
-                if (Studio.on("report")) ListRow(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم احتيال وصلك", "لينك أو رقم نصب جالك", "A scam link or number you received"), icon = R.drawable.ic_flag, onClick = { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }, last = true)
-            }
-            }
-            SectionTitle(L.t("خصوصيتك", "خصوصيتك", "Your privacy"))
-            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                if (Studio.on("help")) ListRow(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "A safe plan step by step, and helplines in Egypt"), icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) })
-                if (Studio.on("trackers")) ListRow(L.t("أجهزة التتبع بالبلوتوث", "أجهزة التتبع بالبلوتوث", "Bluetooth trackers"), L.t("أجهزة مثل AirTag قد تكون قريبة منك", "أجهزة زي AirTag ممكن تكون جنبك", "AirTag, SmartTag and Tile near you"), icon = R.drawable.ic_radar, onClick = { App.go(Screen.TRACKERS) })
-                ListRow(L.t("خريطة العيون", "خريطة العيون", "Map of eyes"), L.t("من يرى شاشتك وما تكتبه وصورك ورسائلك", "مين شايف شاشتك واللي بتكتبه وصورك ورسايلك", "Who can see your screen, typing, photos and messages"),
-                    icon = R.drawable.art_eye, onClick = { App.go(Screen.EYES) }, last = true)
-            }
-            SectionTitle(L.t("موبايلك", "موبايلك", "Your phone"))
-            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
-                if (Studio.on("apk")) ListRow(L.t("افحص تطبيقًا قبل تثبيته", "افحص تطبيق قبل ما تسطّبه", "Check an app before installing"), L.t("ملف APK وصلك على واتساب أو تليجرام", "ملف APK جالك على واتساب أو تليجرام", "An APK file you got on WhatsApp or Telegram"),
-                    icon = R.drawable.ic_shield_key, onClick = { App.apkFacts = null; App.apkResult = null; App.apkMsg = ""; App.go(Screen.APK) })
-                ListRow(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), L.t("برامج التجسس والتطبيقات المزيفة والإعدادات الخطرة", "برامج التجسس والتطبيقات المزيفة والإعدادات الخطر", "Spyware, fake apps and risky settings"), icon = R.drawable.ic_shield_pulse, onClick = { App.startScan(deep = true) })
-                ListRow(L.t("سجل الفحوصات", "الفحوصات اللي فاتت", "Scan history"), L.t("كل التقارير السابقة", "كل التقارير اللي فاتت", "All earlier reports"), icon = R.drawable.ic_horus_scroll, onClick = { App.go(Screen.REPORTS) })
-                if (Studio.on("repair")) ListRow(L.t("قبل الصيانة وبعدها", "قبل التصليح وبعده", "Before and after repair"), if (App.repairSavedAt > 0) L.t("الحالة محفوظة · قارن الآن", "الحالة متحفظة · قارن دلوقتي", "State saved · compare now") else L.t("احفظ حالة الهاتف قبل تسليمه لمحل صيانة", "احفظ حالة الموبايل قبل ما تسلّمه لمحل تصليح", "Save the phone's state before handing it in"),
-                    icon = R.drawable.ic_wrench, onClick = { App.go(Screen.REPAIR) }, last = !Studio.on("ask"))
-                if (Studio.on("ask")) ListRow(L.t("اسأل حورس", "اسأل حورس", "Ask Horus"), L.t("أسئلة ونصائح أمنية، دون إنترنت", "أسئلة ونصايح أمنية، من غير نت", "Questions and security tips, offline"), icon = R.drawable.ic_chat, onClick = { Ask.open(Screen.TOOLS) }, last = true)
-            }
-            Text(L.t("قاعدة التهديدات واستهلاك البيانات وأدوات الخبراء في الإعدادات.", "قاعدة التهديدات واستهلاك البيانات وأدوات الخبراء في الإعدادات.", "Threat intel, data usage and expert tools are in Settings."), color = C.Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
-            Spacer(Modifier.height(16.dp))
-        }
+fun HelpMeScreen() = Page(L.t("أحتاج مساعدة", "محتاج مساعدة", "I need help")) {
+    Text(L.t("ماذا حدث؟", "إيه اللي حصل؟", "What happened?"), color = C.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+        if (Studio.on("help")) ListRow(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة خطوة بخطوة، وأرقام المساعدة", "خطة آمنة خطوة بخطوة، وأرقام المساعدة", "A safe plan step by step, and helplines"), icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) })
+        ListRow(L.t("تعرّضت لنصب", "اتنصب عليّ", "I was scammed"), L.t("خطوات الساعة الأولى ومذكرة للبنك والبلاغ", "خطوات أول ساعة ومذكرة للبنك والبلاغ", "First-hour steps and a note for the bank"), icon = R.drawable.ic_warning, onClick = { App.go(Screen.SCAMMED) }, last = !Studio.on("report") && !Studio.on("ask"))
+        if (Studio.on("report")) ListRow(L.t("أريد الإبلاغ عن نصب", "عايز أبلّغ عن نصب", "I want to report a scam"), L.t("رابط أو رقم وصلك", "لينك أو رقم جالك", "A link or number you received"), icon = R.drawable.ic_flag, onClick = { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }, last = !Studio.on("ask"))
+        if (Studio.on("ask")) ListRow(L.t("لدي سؤال", "عندي سؤال", "I have a question"), L.t("اسأل حورس، دون إنترنت", "اسأل حورس، من غير نت", "Ask Horus, offline"), icon = R.drawable.ic_chat, onClick = { Ask.open(Screen.HELPME) }, last = true)
     }
 }
 

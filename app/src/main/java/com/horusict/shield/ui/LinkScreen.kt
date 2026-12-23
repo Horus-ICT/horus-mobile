@@ -145,9 +145,9 @@ fun LinkScreen() {
     }
     val q = App.qr
     // a shared message without a link: only its words are checked, so the link field is not shown
-    val msgOnly = m != null && m.link == null && q == null
+    val msgOnly = m != null && m.link == null && q == null && App.linkText.isBlank()
     Backdrop {
-        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("فحص الروابط", "فحص اللينكات", "Link check"), { App.screen = App.back })
+        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("أرسل إلى حورس", "ابعت لحورس حاجة", "Send Horus something"), { App.screen = App.back })
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (msgOnly && m != null) MessageCard(m)
             if (q != null) QrCard(q)
@@ -161,8 +161,8 @@ fun LinkScreen() {
             if (!msgOnly && (q == null || q.kind == QrCheck.Kind.LINK)) {
             // nothing pasted yet: a picture of what this screen is for
             if (r == null && text.isBlank() && !App.linkTapped) Illustration(R.drawable.illus_link, 130.dp, Modifier.align(Alignment.CenterHorizontally))
-            Text(L.t("الصق الرابط الذي وصلك. لا يشغّل Horus Shield الصفحة، بل يتحقق من وجهتها وعمرها ومن تدّعي أنها، ويقرأ نصها ليعرف هل تطلب كلمة مرور أو بطاقة أو رمزًا.", "الزق اللينك اللي جالك. Horus Shield مش بيشغّل الصفحة: بيشوف رايحة فين، وعمرها قد إيه، وبتدّعي إنها مين، وبيقرا نصها علشان يعرف طالبة باسورد ولا كارت ولا كود.",
-                "Paste the link you received. Horus Shield does not run the page: it checks where it leads, how old it is and who it claims to be, and reads its text to see whether it asks for a password, a card or a code."), color = C.Text2, fontSize = 14.sp)
+            Text(L.t("الصق أي شيء وصلك وتشك فيه، وسيعرف حورس وحده إن كان رابطًا أو رسالة. لا يفتح حورس الصفحة، والرسالة تُقرأ على هاتفك فقط.", "الزق أي حاجة جاتلك وشاكك فيها، وحورس يعرف لوحده هي لينك ولا رسالة. حورس مش بيفتح الصفحة، والرسالة بتتقرا على موبايلك بس.",
+                "Paste anything you received and are not sure about; Horus knows whether it is a link or a message. It does not open the page, and a message is read on your phone only."), color = C.Text2, fontSize = 14.sp)
             if (App.linkTapped) {
                 val la = App.linkLookAlike
                 if (la != null) HCard(Modifier.fillMaxWidth(), border = C.Danger.copy(alpha = 0.7f)) {
@@ -185,14 +185,12 @@ fun LinkScreen() {
             }
             OutlinedTextField(
                 value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp),
-                placeholder = { Text("https://…", color = C.Dim, style = Ltr) }, textStyle = Ltr.copy(color = C.Text, fontSize = 15.sp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { App.checkLink(text) }), maxLines = 4,
+                placeholder = { Text(L.t("الصق هنا", "الزق هنا", "Paste here"), color = C.Muted) }, textStyle = androidx.compose.ui.text.TextStyle(color = C.Text, fontSize = 15.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { App.checkSent(text) }), minLines = 3, maxLines = 6,
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = C.Gold, unfocusedBorderColor = C.Line, cursorColor = C.Gold, focusedContainerColor = C.Surface, unfocusedContainerColor = C.Surface),
             )
-            Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص الرابط", "افحص اللينك", "Check link"), { App.checkLink(text) }, enabled = !App.linkBusy && text.isNotBlank())
-            Secondary(if (App.qrBusy) L.t("جارٍ قراءة الكود...", "بيقرا الكود...", "Reading the code...") else L.t("افحص كود QR من صورة", "افحص كود QR من صورة", "Check a QR code from a picture"),
-                { pickQr.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) }, Modifier.fillMaxWidth(), enabled = !App.qrBusy)
+            Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص", "افحص", "Check"), { App.checkSent(text) }, enabled = !App.linkBusy && text.isNotBlank())
             // the words of a shared message, under the button so the link check stays where it was
             // always shown for a shared message, so the person knows its words were read too
             if (m != null) MessageCard(m)
@@ -241,9 +239,16 @@ fun LinkScreen() {
                     }
                     // one tap from a bad result to a report that already holds the link
                     if ((r.verdict == "danger" || r.verdict == "suspicious") && Studio.on("report"))
-                        Primary(L.t("أبلغ عن هذا الرابط", "بلّغ عن اللينك ده", "Report this link"), { App.reportFrom("link", text.trim()) })
+                        Primary(L.t("أبلغ عن هذا الرابط", "بلّغ عن اللينك ده", "Report this link"), { App.reportFrom("link", com.horusict.shield.UrlCheck.extract(text) ?: text.trim()) })
                 }
             }
+            }
+            SectionTitle(L.t("أو اختر ملفًا", "أو اختار ملف", "Or choose a file"))
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                ListRow(if (App.qrBusy) L.t("جارٍ قراءة الكود...", "بيقرا الكود...", "Reading the code...") else L.t("صورة فيها كود QR", "صورة فيها كود QR", "A picture with a QR code"), L.t("من الصور التي عندك", "من الصور اللي عندك", "From your pictures"),
+                    icon = R.drawable.ic_grid, last = !Studio.on("apk"), onClick = { if (!App.qrBusy) pickQr.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) })
+                if (Studio.on("apk")) ListRow(L.t("ملف تطبيق APK", "ملف تطبيق APK", "An app file (APK)"), L.t("قبل أن تثبّته", "قبل ما تسطّبه", "Before you install it"), icon = R.drawable.ic_shield_key, last = true,
+                    onClick = { App.apkFacts = null; App.apkResult = null; App.apkMsg = ""; App.go(com.horusict.shield.Screen.APK) })
             }
             SectionTitle(L.t("مراقبة الروابط التي تضغطها", "مراقبة اللينكات اللي بتدوس عليها", "Watch the links you tap"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
@@ -276,7 +281,7 @@ private fun QrCard(q: QrCheck.Payload) {
         Text(if (q.kind == QrCheck.Kind.WIFI) (q.wifiName ?: "") else q.text.take(300), color = C.Text2, fontSize = 13.sp, style = Ltr)
         when (q.kind) {
             QrCheck.Kind.LINK -> Text(if (App.linkBusy || App.linkResult != null) L.t("لم يُفتح الرابط. نتيجة فحصه تحت.", "اللينك متفتحش. نتيجة فحصه تحت.", "The link was not opened. Its check is below.")
-                else L.t("لم يُفتح الرابط. اضغط «افحص الرابط» تحت لنفحصه.", "اللينك متفتحش. دوس «افحص اللينك» تحت علشان نفحصه.", "The link was not opened. Tap \"Check link\" below to check it."), color = C.Muted, fontSize = 13.sp)
+                else L.t("لم يُفتح الرابط. اضغط «افحص» تحت لنفحصه.", "اللينك متفتحش. دوس «افحص» تحت علشان نفحصه.", "The link was not opened. Tap \"Check\" below to check it."), color = C.Muted, fontSize = 13.sp)
             QrCheck.Kind.WIFI -> Text(if (q.wifiOpen) L.t("شبكة مفتوحة بلا كلمة مرور: أي شخص قريب يستطيع رؤية ما ترسله عليها. لا تدخل منها إلى البنك أو المحفظة.", "شبكة مفتوحة من غير باسورد: أي حد قريب يقدر يشوف اللي بتبعته عليها. متدخلش منها على البنك أو المحفظة.", "An open network with no password: anyone nearby can see what you send over it. Do not use your bank or wallet on it.")
                 else L.t("تأكد من أن اسم الشبكة هو شبكة المكان فعلًا قبل أن تتصل بها.", "اتأكد إن اسم الشبكة هو شبكة المكان فعلًا قبل ما تتصل بيها.", "Check that this is really the place's network before you join it."), color = C.Text2, fontSize = 13.sp)
             QrCheck.Kind.PHONE, QrCheck.Kind.SMS -> Text(L.t("لا تتصل ولا ترسل قبل أن تتأكد من الجهة من رقمها الرسمي. رسائل SMS من كود QR قد تكون اشتراكًا مدفوعًا.", "متتصلش ومتبعتش قبل ما تتأكد من الجهة من رقمها الرسمي. رسايل SMS من كود QR ممكن تبقى اشتراك بفلوس.", "Do not call or send before checking the organisation's official number. A text message from a QR code can be a paid subscription."), color = C.Text2, fontSize = 13.sp)
