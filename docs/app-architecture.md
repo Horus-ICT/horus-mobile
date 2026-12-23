@@ -224,7 +224,7 @@ A change to a security check must add or update a test that fails if the check i
 - A change to documentation only (`docs/**`, any `*.md`) or to the dev environment (`.devcontainer/**`) does not build
   or publish: `build.yml` ignores those paths.
 - Ready-made environment: open the repository in GitHub Codespaces (Code > Codespaces > Create) or in VS Code Dev
-  Containers. `.devcontainer/` installs JDK 17, Gradle 8.11.1 and Android SDK 35 (pinned download, SHA-256 checked),
+  Containers. `.devcontainer/` installs JDK 17, Gradle 9.9.3 and Android SDK 37 (pinned download, SHA-256 checked),
   then `gradle testDirectDebugUnitTest` and `gradle assembleDirectDebug` work as in CI. It holds no keys: release
   builds happen only in CI. The emulator test still runs in CI (Codespaces has no hardware acceleration).
 - Never push to `main`. Never touch the release keystore, the intel key or Actions secrets.

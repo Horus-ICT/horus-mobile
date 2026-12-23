@@ -1,6 +1,6 @@
 {
   // Horus Shield ready-made development environment (GitHub Codespaces or VS Code Dev Containers).
-  // It builds and unit-tests the app exactly like CI: JDK 17, Gradle 8.11.1, Android SDK 35.
+  // It builds and unit-tests the app exactly like CI: JDK 17, Gradle 9.9.3, Android SDK 37.
   // It never holds a signing key: release builds stay in CI (CLAUDE.md hard rule 2).
   "name": "Horus Shield (Android)",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
@@ -9,7 +9,7 @@
       "version": "17",
       "jdkDistro": "tem",
       "installGradle": true,
-      "gradleVersion": "8.11.1"
+      "gradleVersion": "9.9.3"
     }
   },
   "hostRequirements": { "cpus": 4, "memory": "8gb" },

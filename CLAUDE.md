@@ -2,7 +2,7 @@
 
 ## What this is
 Android security app by Horus ICT. Package `com.horusict.shield`, Kotlin, minSdk 26,
-targetSdk/compileSdk 35. Scans the phone on the phone; read-only by design (fix buttons
+targetSdk 35, compileSdk 37. Scans the phone on the phone; read-only by design (fix buttons
 open system settings, the user decides). Arabic (MSA + Egyptian) and English.
 Target market: Egypt only, free, Google Play release planned.
 
@@ -52,7 +52,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   tools/check-flavours.sh
 
 ## Build
-- `.devcontainer/`: ready-made environment for GitHub Codespaces (JDK 17, Gradle 8.11.1, SDK 35), no keys.
+- `.devcontainer/`: ready-made environment for GitHub Codespaces (JDK 17, Gradle 9.9.3, SDK 37), no keys.
 - `gradle testDirectDebugUnitTest`: JUnit tests in app/src/test (CI runs them before every build).
 - `gradle assembleDirectDebug` (what the emulator test runs), `bundlePlayDebug`,
   `assembleDirectRelease` / `bundlePlayRelease` (need the official key; CI only).
