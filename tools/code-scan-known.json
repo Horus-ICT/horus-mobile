@@ -1,0 +1,61 @@
+{
+ "android_manifest_base_config_cleartext": {
+  "why": "The link check must be able to look at the http links people receive. Horus Shield's own servers are https only, in the same file (CleartextGuardTest).",
+  "files": [
+   "main/res/xml/network_security_config.xml"
+  ]
+ },
+ "android_manifest_missing_explicit_allow_backup": {
+  "why": "allowBackup=false is set in the main manifest; the direct manifest is merged into it.",
+  "files": [
+   "direct/AndroidManifest.xml"
+  ]
+ },
+ "android_task_hijacking2": {
+  "why": "StrandHogg 2.0 (CVE-2020-0096) was fixed by Android in May 2020 and never affected Android 10 and later. taskAffinity is empty against the first StrandHogg. The rule reads targetSdk from the manifest, where Gradle projects do not have it.",
+  "files": [
+   "main/AndroidManifest.xml"
+  ]
+ },
+ "android_kotlin_hardcoded": {
+  "why": "Names of preference entries, not secrets.",
+  "files": [
+   "main/java/com/horusict/shield/History.kt",
+   "main/java/com/horusict/shield/ScamReports.kt",
+   "main/java/com/horusict/shield/Usage.kt"
+  ]
+ },
+ "android_kotlin_sha1": {
+  "why": "Signing certificates are compared with the SHA-1 fingerprints of the public stalkerware list. Update and pack checks use SHA-256.",
+  "files": [
+   "main/java/com/horusict/shield/AppState.kt",
+   "main/java/com/horusict/shield/Collector.kt"
+  ]
+ },
+ "android_kotlin_insecure_random": {
+  "why": "Test data with a fixed seed.",
+  "files": [
+   "test/java/com/horusict/shield/ApkFileTest.kt"
+  ]
+ },
+ "android_certificate_transparency": {
+  "why": "Optional hardening. The threat pack and updates are checked by signature, so a wrong certificate cannot change them.",
+  "files": []
+ },
+ "android_ssl_pinning": {
+  "why": "Same reason; a pinned certificate that changes would cut phones off from updates.",
+  "files": []
+ },
+ "android_prevent_screenshot": {
+  "why": "People take screenshots of a result to ask for help.",
+  "files": []
+ },
+ "android_safetynet": {
+  "why": "SafetyNet is retired. Horus checks the phone with key attestation (Attest.kt).",
+  "files": []
+ },
+ "android_tapjacking": {
+  "why": "OverlayGuard refuses covered touches on the screens that send data; the rule looks for another way of doing it.",
+  "files": []
+ }
+}

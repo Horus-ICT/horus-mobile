@@ -1,0 +1,23 @@
+name: Code security scan
+
+# mobsfscan over the app's own source. No secrets, nothing published.
+on:
+  pull_request:
+    paths: ["app/src/**", "tools/code_scan.py", "tools/code-scan-known.json", ".github/workflows/code-scan.yml"]
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: pip install mobsfscan==1.2.0 semgrep==1.172.0
+      - run: python3 tools/code_scan.py

@@ -202,6 +202,8 @@ all three languages.
 | --- | --- | --- |
 | Unit tests | `app/src/test` (and `app/src/testDirect` for `UpdaterTest`) | `gradle testDirectDebugUnitTest` |
 | Emulator journey | `tools/smoke.sh` (API 34): the direct debug APK, then the release APK is opened, given a message and 600 random touches before it can be published | CI on every pull request and push |
+| Code security scan | `tools/code_scan.py` + `tools/code-scan-known.json`, `.github/workflows/code-scan.yml`: mobsfscan (LGPL-3.0, a tool we run, not code we ship) over `app/src`; a finding that is not in the known list with a reason fails | PRs touching `app/src`, and weekly |
+| Covered touches | `OverlayGuardTest`: `OverlayGuard` refuses a touch through another app's window on the screens that send data (Horus review, scam report); the other screens keep working under a blue-light filter | Unit tests |
 | Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
 | QR check | `QrCheckTest`: codes drawn and read back (also inverted), real payload formats; other schemes must never count as links. Smoke: `qr checks=4/4`, a PNG read end to end (`qr LINK`, shot `44-qr-eg`) | Unit tests, CI |
 | App check | `ApkFileTest` (hidden code, app inside app, altered headers; hostile files never crash or accuse), `ApkCheckTest` (danger and suspicious cases must stay so; an ordinary app has no signs). Smoke: the test apps' own APKs are read end to end (`apk danger com.example.fakepay brand=InstaPay`, `apk danger com.gbwhatsapp`, a harmless app built like a dropper, shots `45-apk-eg` and `47-apk-packed-eg`) | Unit tests, CI |
