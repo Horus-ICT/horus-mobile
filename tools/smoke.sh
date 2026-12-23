@@ -408,6 +408,26 @@ shot 38-alert-eg 4
 adb shell am start -n $A --es horus_lang eg --es horus_screen help
 adb shell input swipe 160 560 160 120 400
 shot 39-help-studio-eg 3
+# Horus review's consent screen opens with every switch off, as the privacy policy says (read from the real screen)
+adb shell am start -n $A --es horus_lang en --es horus_screen review
+shot 52-review-consent 4
+review_off() {
+  for i in 1 2 3; do
+    adb shell uiautomator dump /sdcard/r.xml >/dev/null 2>&1; adb pull /sdcard/r.xml /tmp/r$i.xml >/dev/null 2>&1
+    adb shell input swipe 160 520 160 260 600; sleep 1
+  done
+  python3 - <<'PY'
+import xml.etree.ElementTree as E
+on, off = 0, 0
+for i in (1, 2, 3):
+    nodes = [n for n in E.parse(f'/tmp/r{i}.xml').iter('node') if n.get('checkable') == 'true']
+    on += sum(n.get('checked') == 'true' for n in nodes); off = max(off, len(nodes))
+print("HorusTest review switches on=%d most-on-screen=%d" % (on, off))
+PY
+}
+review_off >> shots/review.txt
+adb shell am start -n $A --es horus_lang eg --es horus_screen review
+shot 52b-review-consent-eg 4
 # assertions: the build fails if a detection is missing
 FAIL=0
 need() { if grep -q "$1" shots/features.txt; then echo "PASS $1" >> shots/assert.txt; else echo "FAIL $1" >> shots/assert.txt; FAIL=1; fi; }
@@ -425,6 +445,7 @@ need "repair .* com.gbwhatsapp"
 need "phone=01012345678"
 need "bad=null"
 need "dump-done"
+if grep -qE "on=0 most-on-screen=[1-3]$" shots/review.txt; then echo "PASS review switches off" >> shots/assert.txt; else echo "FAIL review switches off: $(cat shots/review.txt)" >> shots/assert.txt; FAIL=1; fi
 # the first-start screen showed once and Start left it, keeping the language
 need "welcome shown lang="
 need "welcome done lang="

@@ -72,9 +72,9 @@ private fun WhatWeSee() = HCard(Modifier.fillMaxWidth()) {
 
 @Composable
 private fun ConsentForm(onJoined: () -> Unit) {
-    var summary by rememberSaveable { mutableStateOf(true) }
-    var guard by rememberSaveable { mutableStateOf(true) }
-    var network by rememberSaveable { mutableStateOf(false) }
+    var summary by rememberSaveable { mutableStateOf(Mdr.START.summary) }
+    var guard by rememberSaveable { mutableStateOf(Mdr.START.guard) }
+    var network by rememberSaveable { mutableStateOf(Mdr.START.network) }
     var busy by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -84,7 +84,7 @@ private fun ConsentForm(onJoined: () -> Unit) {
         "A Horus expert looks at the security state only and tells you what to do if there is a risk. It is free, you choose, and you can stop at any time. It is not round-the-clock monitoring: alerts are reviewed on working days."),
         color = C.Text2, fontSize = 14.sp)
     WhatWeSee()
-    SectionTitle(L.t("اختر ما يُرسل", "اختار اللي يتبعت", "Choose what is sent"))
+    SectionTitle(L.t("اختر ما يُرسل (كلها مطفأة في البداية)", "اختار اللي يتبعت (كلهم مقفولين من الأول)", "Choose what is sent (all off to start)"))
     HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
         ListRow(L.t("ملخص الفحص", "ملخص الفحص", "Scan summary"), L.t("بعد كل فحص", "بعد كل فحص", "After each scan"), icon = R.drawable.ic_shield_check) { GoldSwitch(summary) { summary = it } }
         ListRow(L.t("تنبيهات الحارس", "تنبيهات الحارس", "Horus Guard alerts"), L.t("الكاميرا والميكروفون والصلاحيات الخطرة", "الكاميرا والمايك والصلاحيات الخطيرة", "Camera, microphone and risky permissions"), icon = R.drawable.ic_shield_pulse) { GoldSwitch(guard) { guard = it } }

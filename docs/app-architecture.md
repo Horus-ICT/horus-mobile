@@ -86,7 +86,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
 | Trackers | `Trackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only) |
 | Reports | `ScamReports.kt` | Kept on the phone; sent only when the person taps Send |
-| Horus review | `Mdr.kt`, `ui/Review.kt` | Opt-in managed monitoring: consent, sending, "what was sent", advice |
+| Horus review | `Mdr.kt`, `ui/Review.kt` | Opt-in managed monitoring: consent, sending, "what was sent", advice. The consent screen opens with every switch off (`Mdr.START`); joining needs no invite code |
 | Studio content | `Studio.kt`, `assets/studio/*.json`, `assets/askhorus.json` | Texts, features, helplines, Ask Horus edited from Horus Studio |
 | Updates | `UpdateCheck.kt`, `app/src/direct/.../Updater.kt` | Version check and Studio alerts (both builds); install (direct only) |
 | Root tools | `app/src/direct/.../Su.kt` | Optional, direct build only; the Play build has stubs that never run `su` |
@@ -190,8 +190,8 @@ all three languages.
 
 ## 11. Remote content and control
 
-- `assets/studio/features.json`: services on or off, home tile order. `Studio.on(x)` is on unless switched off;
-  `Studio.optedIn(x)` (Horus review) is off unless switched on by name.
+- `assets/studio/features.json`: services on or off, home tile order. `Studio.on(x)` is on unless switched off.
+  Horus review is shipped with `"review": false`, so it stays hidden until that is changed.
 - `assets/studio/texts.json`, `helplines.json`, `askhorus.json`: edited in Studio, shipped with the next update.
 - Signed `control.json` (read every 30 minutes at most): switch a feature off, set a minimum version, staged
   rollout. Ignored unless the signature is good.

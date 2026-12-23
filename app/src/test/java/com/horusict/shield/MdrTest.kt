@@ -34,6 +34,14 @@ class MdrTest {
         assertTrue(Mdr.maysend(Mdr.Kind.NETWORK, joined = true, c = onlyNet))
     }
 
+    /** The published privacy policy says every switch is off until the person turns it on. */
+    @Test fun theConsentScreenOpensWithEverythingOff() {
+        assertFalse(Mdr.START.any)
+        val screen = java.io.File("src/main/java/com/horusict/shield/ui/Review.kt").readText()
+        for (k in listOf("summary", "guard", "network"))
+            assertTrue("the $k switch must open as Mdr.START says", screen.contains("var $k by rememberSaveable { mutableStateOf(Mdr.START.$k) }"))
+    }
+
     @Test fun switchesStartOffAndAGarbledSettingMeansOff() {
         assertEquals(Mdr.Consent(false, false, false), Mdr.parseConsent(null))
         assertEquals(Mdr.Consent(false, false, false), Mdr.parseConsent("not json"))

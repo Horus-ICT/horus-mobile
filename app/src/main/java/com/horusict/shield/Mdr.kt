@@ -45,13 +45,15 @@ object Mdr {
         val any: Boolean get() = summary || guard || network
         fun json(): JSONObject = JSONObject().put("summary", summary).put("guard", guard).put("network", network)
     }
+    /** How the consent screen opens: everything off. The person turns each one on; a switch already on is not a choice. */
+    val START = Consent(summary = false, guard = false, network = false)
     data class Sent(val at: Long, val kind: String, val body: String, val ok: Boolean)
     data class Message(val at: String, val text: String)
     data class Opened(val at: String, val by: String, val what: String)
 
     /**
-     * Shown on all normal builds by default (Studio can still switch it off with "review": false),
-     * or on a phone that has joined (so it can always stop and delete).
+     * Shown unless features.json or the signed control file says "review": false (the shipped file says so for now), and
+     * always on a phone that has joined (so it can always stop and delete) or on a tester's phone. Being shown sends nothing.
      */
     val offered: Boolean get() = Studio.on("review") || joined || tester
     var tester: Boolean
