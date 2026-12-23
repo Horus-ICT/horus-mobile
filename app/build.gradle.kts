@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "com.horusict.shield"
     // the API the code is compiled against; what Android applies to the app is targetSdk below, raised on its own
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }   // Compose 1.13 asks for 37.1
 
     defaultConfig {
         applicationId = "com.horusict.shield"
