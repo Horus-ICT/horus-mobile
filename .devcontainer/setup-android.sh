@@ -23,7 +23,7 @@ fi
 SDKM="$SDK/cmdline-tools/latest/bin/sdkmanager"
 # Opening a codespace for this repository means you accept the Android SDK licence, as Android Studio asks.
 yes | "$SDKM" --sdk_root="$SDK" --licenses > /dev/null
-"$SDKM" --sdk_root="$SDK" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+"$SDKM" --sdk_root="$SDK" "platform-tools" "platforms;android-37.0" "build-tools;36.0.0"
 
 echo "sdk.dir=$SDK" > local.properties
 echo

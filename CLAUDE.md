@@ -52,7 +52,7 @@ Never create a repo with these names under medhatsaif010: installed apps rely on
   tools/check-flavours.sh
 
 ## Build
-- `.devcontainer/`: ready-made environment for GitHub Codespaces (JDK 17, Gradle 9.9.3, SDK 37), no keys.
+- `.devcontainer/`: ready-made environment for GitHub Codespaces (JDK 17, Gradle 9.6.0, SDK 37), no keys.
 - `gradle testDirectDebugUnitTest`: JUnit tests in app/src/test (CI runs them before every build).
 - `gradle assembleDirectDebug` (what the emulator test runs), `bundlePlayDebug`,
   `assembleDirectRelease` / `bundlePlayRelease` (need the official key; CI only).
