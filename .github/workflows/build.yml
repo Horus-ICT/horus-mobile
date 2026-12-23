@@ -120,8 +120,10 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          gradle testDirectDebugUnitTest assembleDirectDebug bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
+          # the release build here is unsigned (no key on pull requests): smoke signs a copy with the test key to open it
+          gradle testDirectDebugUnitTest assembleDirectDebug assembleDirectRelease bundlePlayDebug --no-daemon --stacktrace 2>&1 | tee build.log
           mkdir -p apks && cp app/build/outputs/apk/direct/debug/app-direct-debug.apk apks/app-debug.apk
+          cp app/build/outputs/apk/direct/release/app-direct-release-unsigned.apk apks/app-release.apk
           bash tools/check-flavours.sh
           bash tools/check-urls.sh
           mkdir -p aab && cp app/build/outputs/bundle/playDebug/app-play-debug.aab aab/
