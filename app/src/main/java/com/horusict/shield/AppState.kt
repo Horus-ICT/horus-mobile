@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED }
+enum class Screen { HOME, PROTECT, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -26,7 +26,7 @@ object App {
     var screen by mutableStateOf(Screen.HOME)
     /** where the back arrow of a service screen returns to: the tab it was opened from */
     var back by mutableStateOf(Screen.TOOLS)
-    private val tabs = setOf(Screen.HOME, Screen.TOOLS, Screen.SETTINGS)
+    private val tabs = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS)
     fun go(s: Screen) { if (screen in tabs) back = screen; screen = s; Usage.note(s) }
     /** the launch screen with the logo, shown once per process start */
     var splash by mutableStateOf(true)

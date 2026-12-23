@@ -59,7 +59,17 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
         TopBar(L.t("الإعدادات", "الإعدادات", "Settings"), null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
 
-            GuardSection { if (android.os.Build.VERSION.SDK_INT >= 33 && !AutoScan.notificationsAllowed(ctx)) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+            HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                ListRow(
+                    L.t("الحماية الحية", "الحماية الحية", "Live protection"),
+                    if (Guard.on) L.t("حارس حورس يعمل · افتح تبويب الحماية", "حارس حورس شغال · افتح تاب الحماية", "Horus Guard is on · open Protect tab")
+                    else L.t("حارس حورس ووقفة حورس ومراقب الشبكة", "حارس حورس ووقفة حورس ومراقب الشبكة", "Horus Guard, Horus Pause and Network Watch"),
+                    subColor = if (Guard.on) C.Safe else C.Muted,
+                    icon = R.drawable.ic_shield_pulse,
+                    onClick = { App.screen = Screen.PROTECT },
+                    last = true,
+                )
+            }
 
             SectionTitle(L.t("الفحص والتنبيهات", "الفحص والتنبيهات", "Scans and alerts"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
@@ -223,7 +233,7 @@ private fun RootSection() {
  * when it is switched on, since an alert nobody sees protects nobody.
  */
 @Composable
-private fun GuardSection(askNotify: () -> Unit) {
+internal fun GuardSection(askNotify: () -> Unit) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(Guard.on) }
     var events by remember { mutableStateOf(Guard.events()) }
