@@ -498,6 +498,9 @@ need "lookalike c1beg-online.com=cibeg.com banquemlsr.com=banquemisr.com instapa
 need "tapped lookalike c1beg-online.com as cibeg.com"
 need "tapped clean"
 need "shared danger secret"
+# where a stranger could get in: the system's line is always there, and the SMS app and WebView were read with a version
+need "door [A-Z]* Android"
+need "door-app .* code=[1-9]"
 need "shared none .*link=false"
 cat shots/assert.txt
 # Play screenshots at 1080x1920 (after the checks, so they cannot change a result)

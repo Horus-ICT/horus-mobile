@@ -70,6 +70,8 @@ class IntelData(
     val splCounts: Map<LocalDate, Int> = emptyMap(),
     /** Serials of key-attestation certificates Google has revoked or suspended. */
     val attestRevoked: Set<String> = emptySet(),
+    /** The oldest safe version of apps that open content from strangers (Doors.kt). */
+    val appFloors: List<AppFloor> = Doors.BUILTIN,
 ) {
     val byPackage: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.packages.forEach { put(it, s) } } }
     val byCert: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.certs.forEach { put(it.uppercase(), s) } } }
@@ -185,7 +187,7 @@ object Intel {
         o.optJSONObject("android_spl_counts")?.let { c -> c.keys().forEach { k -> try { splCounts[LocalDate.parse(k)] = c.optInt(k) } catch (e: Exception) { } } }
         val revoked = HashSet<String>()
         o.optJSONArray("attest_revoked")?.let { a -> for (i in 0 until a.length()) a.optString(i).lowercase().takeIf { it.isNotEmpty() }?.let { revoked.add(it) } }
-        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp, splCounts, revoked)
+        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp, splCounts, revoked, Doors.parse(o.optJSONArray("app_floors")) ?: Doors.BUILTIN)
     }
 
     /** Full signed pack -> the small subset the phone needs. */
@@ -212,6 +214,7 @@ object Intel {
         full.optJSONObject("community")?.let { o.put("community", it) }
         full.optJSONObject("android_spl_counts")?.let { o.put("android_spl_counts", it) }
         full.optJSONArray("attest_revoked")?.let { o.put("attest_revoked", it) }
+        full.optJSONArray("app_floors")?.let { o.put("app_floors", it) }
         return o
     }
 

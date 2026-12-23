@@ -28,6 +28,8 @@ object Actions {
         Fix.NETWORK -> L.t("فتح إعدادات الشبكة", "افتح إعدادات الشبكة", "Open network settings")
         Fix.VPN -> L.t("فتح إعدادات VPN", "افتح إعدادات VPN", "Open VPN settings")
         Fix.UNKNOWN_SOURCES -> L.t("فتح إعداد تثبيت التطبيقات غير المعروفة", "افتح تسطيب التطبيقات المجهولة", "Open install unknown apps")
+        Fix.STORE_APP -> L.t("تحديثه من Google Play", "حدّثه من Google Play", "Update on Google Play")
+        Fix.STORE_UPDATES -> L.t("فتح تحديثات Google Play", "افتح تحديثات Google Play", "Open Google Play updates")
         Fix.ROOT_STOP -> L.t("إيقافه الآن (Root)", "وقّفه دلوقتي (Root)", "Stop it now (root)")
         Fix.ROOT_DISABLE -> L.t("تعطيله (Root)", "عطّله (Root)", "Disable it (root)")
         Fix.ROOT_BLOCKNET -> L.t("قطع الإنترنت عنه (Root)", "اقطع عنه النت (Root)", "Cut its internet (root)")
@@ -45,6 +47,10 @@ object Actions {
         Fix.NETWORK -> listOf(Intent(Settings.ACTION_WIRELESS_SETTINGS))
         Fix.VPN -> listOf(Intent(Settings.ACTION_VPN_SETTINGS))
         Fix.UNKNOWN_SOURCES -> listOf(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES))
+        Fix.STORE_APP -> listOf(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${pkg ?: ""}")).setPackage("com.android.vending"),
+            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=${pkg ?: ""}")))
+        Fix.STORE_UPDATES -> listOf(Intent("com.google.android.finsky.VIEW_MY_DOWNLOADS").setPackage("com.android.vending"),
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage("com.android.vending"))
         Fix.ROOT_STOP, Fix.ROOT_DISABLE, Fix.ROOT_BLOCKNET -> emptyList()
     }
 

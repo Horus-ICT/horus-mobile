@@ -257,6 +257,22 @@ fun ResultScreen() {
                     }
                 }
             }
+            if (r.doors.isNotEmpty()) item {
+                SectionTitle(L.t("من أين يمكن أن يدخل غريب", "الغريب يقدر يدخل منين", "Where a stranger could get in"))
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(L.t("هذه تفتح ما يرسله أشخاص لا تعرفهم، وأحيانًا قبل أن تراه. التحديث هو القفل.", "دي بتفتح اللي بيبعته ناس متعرفهاش، وساعات قبل ما تشوفه. التحديث هو القفل.", "These open what people you do not know send you, sometimes before you see it. Updating is the lock."), color = C.Muted, fontSize = 13.sp)
+                    r.doors.forEach { d ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(d.label + (if (L.ar) "، " else ", ") + d.app, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(d.detail, color = C.Muted, fontSize = 13.sp)
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            Text(when (d.state) { CheckState.PASS -> L.t("سليم", "تمام", "OK"); else -> L.t("حدّث", "حدّث", "Update") }, color = checkColor(d.state), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
             item {
                 SectionTitle(L.t("من يستطيع سماعك ورؤيتك", "مين يقدر يسمعك ويشوفك", "Who can hear and see you"))
                 HCard(Modifier.fillMaxWidth()) {

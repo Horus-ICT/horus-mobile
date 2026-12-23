@@ -151,6 +151,7 @@ object Collector {
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
                     nfcPay = pi.packageName in nfcPay,
+                    versionCode = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong(), lastUpdate = pi.lastUpdateTime, enabled = ai.enabled,
                     monitor = try { ai.metaData?.let { m -> listOf("isMonitoringTool", "IsMonitoringTool").firstNotNullOfOrNull { k -> WatchRules.flag(m.get(k)) } } } catch (e: Exception) { null },
                     allFiles = !system && filesOp != null && requested.contains(Manifest.permission.MANAGE_EXTERNAL_STORAGE) && opAllowed(ops, filesOp, ai.uid, pi.packageName) == true,
                 )
@@ -215,6 +216,7 @@ object Collector {
             // revocation is checked in the report, against the pack's list (Attest.Result.serials)
             attest = Attest.check(emptySet()),
             baitOpenedAt = Canary.openedAt, baitCountry = Canary.openedCountry,
+            webView = try { android.webkit.WebView.getCurrentWebViewPackage()?.packageName } catch (e: Throwable) { null }, buildTime = Build.TIME,
         )
     }
 

@@ -265,6 +265,8 @@ class MainActivity : ComponentActivity() {
                 val r = Analyzer.analyze(d, Intel.get(this))
                 Collector.saveSnapshot(d, r)
                 r.findings.forEach { f -> android.util.Log.i("HorusTest", "finding ${f.sev} ${f.key}") }
+                r.doors.forEach { x -> android.util.Log.i("HorusTest", "door ${x.state} ${x.app}") }
+                d.apps.filter { it.pkg == d.defaultSms || it.pkg == d.webView }.forEach { a -> android.util.Log.i("HorusTest", "door-app ${a.pkg} code=${a.versionCode} age=${Doors.age(a, d.atMillis, d.buildTime)}") }
                 // the security-chip check ran without crashing; on the emulator it is software-attested, so it must say nothing
                 android.util.Log.i("HorusTest", "attest status=${d.attest?.status} verdict=${r.verdict} basis=${r.basis.size}")
                 // what Horus Guard saw while the test apps were installed (it was started before them)
