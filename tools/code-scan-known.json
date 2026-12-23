@@ -21,8 +21,7 @@
   "why": "Names of preference entries, not secrets.",
   "files": [
    "main/java/com/horusict/shield/History.kt",
-   "main/java/com/horusict/shield/ScamReports.kt",
-   "main/java/com/horusict/shield/Usage.kt"
+   "main/java/com/horusict/shield/ScamReports.kt"
   ]
  },
  "android_kotlin_sha1": {

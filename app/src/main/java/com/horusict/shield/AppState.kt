@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, PROTECT, SCANNING, RESULT, QUESTION, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED }
+enum class Screen { HOME, PROTECT, SCANNING, RESULT, QUESTION, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED, HELPME }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -24,13 +24,26 @@ object App {
     lateinit var ctx: Context
 
     var screen by mutableStateOf(Screen.HOME)
-    /** where the back arrow of a service screen returns to: the tab it was opened from */
-    var back by mutableStateOf(Screen.TOOLS)
-    private val origins = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS, Screen.RESULT, Screen.QUESTION)
+    private val origins = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS, Screen.RESULT, Screen.QUESTION, Screen.LINK, Screen.HELPME)
+    private val openedFrom = HashMap<Screen, Screen>()
+    /** where the back arrow of the current screen returns to: the page it was opened from */
+    val back: Screen get() = openedFrom[screen] ?: Screen.TOOLS
     /** the question of the report that is open; null = all the steps in order */
     var question: Question? by mutableStateOf(null)
     fun openQuestion(q: Question?) { question = q; screen = Screen.QUESTION }
-    fun go(s: Screen) { if (screen in origins) back = screen; screen = s; Usage.note(s) }
+    /** Opens a service. From another service (not a page that lists them), back returns to where that one was opened. */
+    fun go(s: Screen) { if (s != screen) openedFrom[s] = if (screen in origins) screen else back; screen = s }
+    /** "Send something to Horus", empty. */
+    fun openSend() { linkText = ""; linkResult = null; msgResult = null; qr = null; qrMsg = ""; linkTapped = false; linkLookAlike = null; go(Screen.LINK) }
+    /** Checks what the person pasted: a link, the words of a message, or both. */
+    fun checkSent(text: String) {
+        if (linkBusy || text.isBlank()) return
+        val k = Sent.kind(text)
+        qr = null; qrMsg = ""; linkResult = null; msgResult = null; linkTapped = false; linkLookAlike = null
+        if (k.words) checkMessage(text.take(4000))
+        if (k.link) checkLink(text.take(4000)) else linkText = text.take(4000)
+        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "sent link=${k.link} words=${k.words}")
+    }
     /** the launch screen with the logo, shown once per process start */
     var splash by mutableStateOf(true)
     /** true until the first-start screen (language, what the app does) has been passed once */
@@ -255,6 +268,7 @@ object App {
             withContext(Dispatchers.IO) { Control.fetch(); Canary.check(ctx) }
         }
         theme = Prefs.str("theme") ?: "dark"
+        Prefs.put("useCounts", null)   // which services were opened was counted for Home's tiles, which are gone
         if (Prefs.str("welcomed") == null) {
             // people who used the app before this screen existed skip it
             if (Prefs.str("lang") != null || Prefs.long("lastScanAt") > 0L || Prefs.str("lastScore") != null) Prefs.put("welcomed", "1")

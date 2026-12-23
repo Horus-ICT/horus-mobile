@@ -161,7 +161,6 @@ object Ask {
         if (log.isEmpty()) greet()
         if (topic != null) AskKB.get(topic)?.let { pick(it.id) }
         App.screen = Screen.ASK
-        Usage.note(Screen.ASK)
     }
     fun greet() { log.clear(); log.add(AskMsg.Bot(null)); log.add(AskMsg.Chips(AskKB.starters, false)) }
     fun pick(id: String) {

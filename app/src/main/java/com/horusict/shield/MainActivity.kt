@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW, Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED, Screen.REPORTS -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.QUESTION -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW, Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED, Screen.HELPME, Screen.REPORTS -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.QUESTION -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) {
                                 if (App.screen != Screen.HOME) App.splash = false
                                 else { kotlinx.coroutines.delay(400); App.splash = false }
@@ -99,6 +99,7 @@ class MainActivity : ComponentActivity() {
                                     Screen.WHATSAPP -> com.horusict.shield.ui.WhatsAppScreen()
                                     Screen.TRACKERS -> com.horusict.shield.ui.TrackersScreen()
                                     Screen.HELP -> com.horusict.shield.ui.HelpScreen()
+                                    Screen.HELPME -> com.horusict.shield.ui.HelpMeScreen()
                                     Screen.SCAMREPORT -> com.horusict.shield.ui.ScamReportScreen()
                                     Screen.TIMELINE -> com.horusict.shield.ui.TimelineScreen()
                                     Screen.APK -> com.horusict.shield.ui.ApkScreen()
@@ -151,7 +152,7 @@ class MainActivity : ComponentActivity() {
             // test hooks used by the automated smoke test (debug builds only)
             i.getStringExtra("horus_lang")?.let { App.setLang(it) }
             i.getStringExtra("horus_theme")?.let { App.chooseTheme(it) }
-            when (i.getStringExtra("horus_screen")) { "about" -> App.screen = Screen.ABOUT; "home" -> App.screen = Screen.HOME; "legal" -> App.screen = Screen.LEGAL; "settings" -> App.screen = Screen.SETTINGS; "link" -> App.screen = Screen.LINK; "tools" -> App.screen = Screen.TOOLS; "reports" -> App.screen = Screen.REPORTS; "review" -> App.screen = Screen.REVIEW; "ask" -> com.horusict.shield.ui.Ask.open(Screen.TOOLS); "bankapps" -> App.screen = Screen.BANKAPPS; "repair" -> App.screen = Screen.REPAIR; "whatsapp" -> App.screen = Screen.WHATSAPP; "trackers" -> App.screen = Screen.TRACKERS; "radar" -> { Trackers.demo(); App.screen = Screen.TRACKERS }; "help" -> App.screen = Screen.HELP; "scamreport" -> App.screen = Screen.SCAMREPORT; "apk" -> App.screen = Screen.APK; "eyes" -> App.screen = Screen.EYES; "accounts" -> App.screen = Screen.ACCOUNTS; "scammed" -> App.screen = Screen.SCAMMED }
+            when (i.getStringExtra("horus_screen")) { "about" -> App.screen = Screen.ABOUT; "home" -> App.screen = Screen.HOME; "legal" -> App.screen = Screen.LEGAL; "settings" -> App.screen = Screen.SETTINGS; "link" -> App.screen = Screen.LINK; "tools" -> App.screen = Screen.TOOLS; "reports" -> App.screen = Screen.REPORTS; "review" -> App.screen = Screen.REVIEW; "ask" -> com.horusict.shield.ui.Ask.open(Screen.TOOLS); "bankapps" -> App.screen = Screen.BANKAPPS; "repair" -> App.screen = Screen.REPAIR; "whatsapp" -> App.screen = Screen.WHATSAPP; "trackers" -> App.screen = Screen.TRACKERS; "radar" -> { Trackers.demo(); App.screen = Screen.TRACKERS }; "help" -> App.screen = Screen.HELP; "scamreport" -> App.screen = Screen.SCAMREPORT; "apk" -> App.screen = Screen.APK; "eyes" -> App.screen = Screen.EYES; "accounts" -> App.screen = Screen.ACCOUNTS; "scammed" -> App.screen = Screen.SCAMMED; "helpme" -> App.go(Screen.HELPME); "send" -> App.openSend() }
             i.getStringExtra("horus_question")?.let { q -> App.openQuestion(Question.entries.firstOrNull { it.name.equals(q, true) }) }
             if (i.getBooleanExtra("horus_autoscan", false)) App.startScan(deep = i.getBooleanExtra("horus_deep", true))
             if (i.getBooleanExtra("horus_rootmode", false)) { App.rootDetected = true; App.enableRoot() }

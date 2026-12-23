@@ -10,9 +10,9 @@ tapl() {  # tap the first element whose text contains $1 (same idea as smoke.sh'
   xy=$(python3 - "$1" <<'PY'
 import re,sys,xml.etree.ElementTree as E
 t=sys.argv[1]
-for n in E.parse('/tmp/ui.xml').iter('node'):
-    if t in (n.get('text') or '') or t in (n.get('content-desc') or ''):
-        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+ns=list(E.parse('/tmp/ui.xml').iter('node'))
+hit=[n for n in ns if t==(n.get('text') or '')] or [n for n in ns if t in (n.get('text') or '') or t in (n.get('content-desc') or '')]
+if hit: a,b,c,d=map(int,re.findall(r'\d+',hit[0].get('bounds'))); print((a+c)//2,(b+d)//2)
 PY
 )
   [ -n "$xy" ] && adb shell input tap $xy
@@ -24,7 +24,7 @@ sleep 3
 adb shell am start -n $A --es horus_lang en --es horus_screen home
 sleep 4; tapl "Got it"; sleep 2
 for lang in en eg; do
-  if [ "$lang" = en ]; then CHECK="Check link"; else CHECK="افحص اللينك"; fi
+  if [ "$lang" = en ]; then CHECK="Check"; else CHECK="افحص"; fi
   adb shell am start -n $A --es horus_lang $lang --es horus_theme dark --ez horus_autoscan true
   cap "$lang-2-report" 25
   adb shell am start -n $A --es horus_lang $lang --es horus_screen home
