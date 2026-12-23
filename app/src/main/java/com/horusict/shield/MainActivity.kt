@@ -66,8 +66,11 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
-                            androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(1400); App.splash = false }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW -> Screen.SETTINGS; Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED, Screen.REPORTS -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            androidx.compose.runtime.LaunchedEffect(Unit) {
+                                if (App.screen != Screen.HOME) App.splash = false
+                                else { kotlinx.coroutines.delay(400); App.splash = false }
+                            }
                             if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
                                 Screen.SCANNING -> ScanningScreen()

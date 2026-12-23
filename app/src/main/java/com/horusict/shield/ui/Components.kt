@@ -10,6 +10,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,30 +71,33 @@ object C {
     var light by mutableStateOf(false)
     private fun c(dark: Long, day: Long) = Color(if (light) day else dark)
 
-    val Bg: Color get() = c(0xFF0E1726, 0xFFF5F6F8)
-    val Surface: Color get() = c(0xFF16223A, 0xFFFFFFFF)
-    val Line: Color get() = c(0xFF263452, 0xFFE1E5EC)
-    /** gold: links, icons and the selected tab; the filled main button uses [Action] */
-    val Gold: Color get() = c(0xFFD9B45A, 0xFF9A6F12)
-    val GoldLight: Color get() = c(0xFFE3C47A, 0xFF7A580E)
-    /** the filled main button: gold at night, navy by day */
-    val Action: Color get() = c(0xFFD9B45A, 0xFF12203A)
-    val OnGold: Color get() = c(0xFF1A1405, 0xFFFFFFFF)
-    val Teal: Color get() = c(0xFF4FA3B8, 0xFF1F6F82)
-    val TealLight: Color get() = c(0xFF8CCAD8, 0xFF1F6F82)
-    val Text: Color get() = c(0xFFEEF1F6, 0xFF12203A)
-    val Text2: Color get() = c(0xFFC9D1DF, 0xFF3A4660)
-    val Muted: Color get() = c(0xFF9AA6BC, 0xFF5B6780)
-    val Dim: Color get() = c(0xFF8C98AE, 0xFF667087)
-    val Safe: Color get() = c(0xFF3FB68B, 0xFF1E8A5A)
-    val Warn: Color get() = c(0xFFE3A43A, 0xFFA35F00)
-    val Danger: Color get() = c(0xFFF08A7C, 0xFFC0392B)
+    // Neo-Pharaonic Royal Pigments: Dark (Lapis Obsidian) & Light (Warm Papyrus)
+    val Bg: Color get() = c(0xFF091122, 0xFFF5F1E6)
+    val Surface: Color get() = c(0xFF111D35, 0xFFFFFDF7)
+    val Line: Color get() = c(0xFF243454, 0xFFE3DAC5)
+    /** Electrum Gold: links, icons and the selected tab; the filled main button uses [Action] */
+    val Gold: Color get() = c(0xFFE6C16C, 0xFF9A6F12)
+    val GoldLight: Color get() = c(0xFFF0D289, 0xFF7E590D)
+    /** the filled main button: Electrum Gold at night, Lapis Navy by day */
+    val Action: Color get() = c(0xFFE6C16C, 0xFF12203A)
+    val OnGold: Color get() = c(0xFF161105, 0xFFFFFFFF)
+    /** Nile Faience turquoise */
+    val Teal: Color get() = c(0xFF2EA89C, 0xFF167B71)
+    val TealLight: Color get() = c(0xFF6BC7BE, 0xFF167B71)
+    val Text: Color get() = c(0xFFF1F4F9, 0xFF121C2E)
+    val Text2: Color get() = c(0xFFC7D0DF, 0xFF3A465E)
+    val Muted: Color get() = c(0xFF8F9CB5, 0xFF5E6B84)
+    val Dim: Color get() = c(0xFF7B89A6, 0xFF6E7A91)
+    /** Nile Faience = no signs / active; Amber = review; Carnelian Red = danger */
+    val Safe: Color get() = c(0xFF2EA89C, 0xFF167B71)
+    val Warn: Color get() = c(0xFFE5A93B, 0xFF9E5C00)
+    val Danger: Color get() = c(0xFFE56B5E, 0xFFB8382C)
     /** tinted card behind a danger verdict */
-    val DangerBg: Color get() = c(0xFF2A1A22, 0xFFFDF0EE)
-    val SafeBg: Color get() = c(0xFF173A33, 0xFFE3F4EC)
+    val DangerBg: Color get() = c(0xFF2A1A22, 0xFFFDECEB)
+    val SafeBg: Color get() = c(0xFF133330, 0xFFDFF2EF)
     /** soft square behind a list icon */
-    val IconBg: Color get() = c(0xFF1E2C48, 0xFFF1F3F7)
-    val Bar: Color get() = c(0xFF0B1320, 0xFFFFFFFF)
+    val IconBg: Color get() = c(0xFF182744, 0xFFEDE6D4)
+    val Bar: Color get() = c(0xFF0B1426, 0xFFFFFDF7)
 
     // names used across the older screens
     val Lapis: Color get() = Teal
@@ -132,10 +137,16 @@ fun fwd(): String = if (L.ar) "←" else "→"
 val Ltr = TextStyle(textDirection = TextDirection.Ltr)
 
 // ------------------------------------------------------------------ art
-/** The Horus Shield mark: the gold Eye of Horus. */
+/** The Horus Shield mark: the gold Eye of Horus (high-contrast antique gold in Papyrus Light mode). */
 @Composable
 fun HorusEye(modifier: Modifier = Modifier) {
-    Image(painterResource(R.drawable.art_eye), contentDescription = "Horus Shield", modifier = modifier, contentScale = ContentScale.Fit)
+    Image(
+        painterResource(R.drawable.art_eye),
+        contentDescription = "Horus Shield",
+        modifier = modifier,
+        contentScale = ContentScale.Fit,
+        colorFilter = if (C.light) androidx.compose.ui.graphics.ColorFilter.tint(C.Gold) else null,
+    )
 }
 
 /** Kept name for old call sites. */
@@ -263,24 +274,33 @@ fun ListRow(title: String, sub: String? = null, subColor: Color = C.Muted, icon:
     }
 }
 
-/** Gold toggle drawn to match the design (on = gold). */
+/** Toggle drawn to match the Neo-Pharaonic palette (on = Nile Faience, off = theme-aware track) with 48dp hit target & Role.Switch. */
 @Composable
 fun GoldSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    val offTrack = if (C.light) C.Line else Color(0xFF33415C)
+    val thumb = if (C.light) Color.White else Color(0xFFFFF8E6)
     Box(
-        Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
-            .background(if (on) C.goldBrush else Brush.verticalGradient(listOf(Color(0xFF3A4256), Color(0xFF3A4256))))
-            .clickable { onChange(!on) }.padding(3.dp),
-        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.size(22.dp).clip(CircleShape).background(if (on) Color(0xFFFFF8E6) else Color(0xFFEDE6D6))) }
+        Modifier.heightIn(min = 48.dp)
+            .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.size(width = 48.dp, height = 28.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (on) C.Safe else offTrack).padding(3.dp),
+            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+        ) { Box(Modifier.size(22.dp).clip(CircleShape).background(thumb)) }
+    }
 }
 
 @Composable
 fun Choice(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
-        Modifier.heightIn(min = 44.dp).clip(R8).background(if (selected) C.Gold.copy(alpha = 0.12f) else Color.Transparent)
-            .border(if (selected) 1.5.dp else 1.dp, if (selected) C.Gold else C.Line, R8).clickable(onClick = onClick).padding(horizontal = 16.dp),
+        Modifier.heightIn(min = 44.dp).clip(R8).background(if (selected) C.Gold.copy(alpha = 0.14f) else Color.Transparent)
+            .border(if (selected) 1.5.dp else 1.dp, if (selected) C.Gold else C.Line, R8)
+            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (selected) C.Gold else C.Text2, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, softWrap = false) }
+    ) { Text(text, color = if (selected) C.Gold else C.Text2, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }
 
 /** One short line, with the long explanation behind "ليه؟". */
@@ -289,21 +309,34 @@ fun Why(short: String, long: String, shortColor: Color = C.Text2) {
     var open by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     Text(short, color = shortColor, fontSize = 14.sp)
     Text(if (open) L.t("إخفاء", "اخفي", "Hide") else L.t("لماذا؟", "ليه؟", "Why?"), color = C.GoldLight, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.heightIn(min = 36.dp).clip(R8).clickable { open = !open }.padding(vertical = 8.dp))
+        modifier = Modifier.heightIn(min = 48.dp).clip(R8).clickable { open = !open }.padding(vertical = 12.dp))
     if (open) Text(long, color = C.Muted, fontSize = 13.sp)
 }
 
-/** Screen header: back chevron at the start, centred title, optional trailing slot. */
+/** Screen header: back chevron at the start, centred title with reserved side padding, optional trailing slot. */
 @Composable
 fun TopBar(title: String?, onBack: (() -> Unit)?, extra: (@Composable () -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp)) {
         Row(Modifier.align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
-                Ico(if (L.ar) R.drawable.ic_chev_right else R.drawable.ic_chev_left, C.Text, 22.dp)
+            if (onBack != null) Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .clickable(onClickLabel = L.t("رجوع", "رجوع", "Back"), onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(if (L.ar) R.drawable.ic_chev_right else R.drawable.ic_chev_left),
+                    contentDescription = L.t("رجوع", "رجوع", "Back"),
+                    tint = C.Text,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
         if (title == null) Box(Modifier.align(Alignment.Center)) { Wordmark(15f) }
-        else Text(title, color = C.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center), maxLines = 1)
+        else Text(
+            title, color = C.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        )
         Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) { extra?.invoke() }
     }
 }
