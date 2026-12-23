@@ -74,7 +74,7 @@ fun ProtectScreen() = TabScreen(Tab.PROTECT) {
                             .background(if (activeCount > 0) C.Safe.copy(alpha = 0.18f) else C.IconBg),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Ico(R.drawable.ic_shield_pulse, if (activeCount > 0) C.Safe else C.Muted, 24.dp)
+                        Ico(R.drawable.ic_horus_wing, if (activeCount > 0) C.Safe else C.Muted, 24.dp)
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {

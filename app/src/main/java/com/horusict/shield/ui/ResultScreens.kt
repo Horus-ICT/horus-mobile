@@ -146,6 +146,18 @@ fun ResultScreen() {
     val ctx = LocalContext.current
     var confirm by remember { mutableStateOf<Finding?>(null) }
     var rootAsk by remember { mutableStateOf<Pair<Finding, Fix>?>(null) }
+    var sevFilter by remember(r.atMillis) { mutableIntStateOf(0) } // 0=all, 1=crit+high, 2=med, 3=low
+    val nHigh = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH } }
+    val nMed = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.MED } }
+    val nLow = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.LOW } }
+    val visibleFindings = remember(r.findings, sevFilter) {
+        when (sevFilter) {
+            1 -> r.findings.filter { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH }
+            2 -> r.findings.filter { it.sev == com.horusict.shield.Sev.MED }
+            3 -> r.findings.filter { it.sev == com.horusict.shield.Sev.LOW }
+            else -> r.findings
+        }
+    }
     Backdrop {
         TopBar(L.t("تقرير الفحص", "تقرير الفحص", "Scan report"), { App.screen = Screen.HOME }) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { Actions.shareText(ctx, Actions.summary(r, App.device)) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_share, C.Muted, 22.dp) }
@@ -165,7 +177,7 @@ fun ResultScreen() {
                 val tc = verdictColor(r.verdict)
                 Column(Modifier.fillMaxWidth().graphicsLayer { alpha = k; val sc = 1.06f - 0.06f * k; scaleX = sc; scaleY = sc }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(if (r.verdict == "compromised") C.DangerBg else if (r.verdict == "suspicious" || r.verdict == "exposed") C.IconBg else C.SafeBg), contentAlignment = Alignment.Center) {
-                        Ico(if (r.verdict != "clean") R.drawable.ic_warning else R.drawable.ic_shield_check, tc, 28.dp)
+                        Ico(if (r.verdict != "clean") R.drawable.ic_warning else R.drawable.ic_horus_lotus, tc, 28.dp)
                     }
                     Text(verdictTitle(r.verdict), color = C.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text(reportLead(r), color = C.Text2, fontSize = 15.sp)
@@ -206,7 +218,15 @@ fun ResultScreen() {
             }
             item { FixNote() }
             item { SectionTitle(if (r.findings.isEmpty()) L.t("لا يوجد ما يستدعي التصرف", "مفيش حاجة محتاجة تتصرف فيها", "Nothing needs action") else L.t("ابدأ بهذا الترتيب (${r.findings.size})", "ابدأ بالترتيب ده (${r.findings.size})", "Start in this order (${r.findings.size})")) }
-            itemsIndexed(r.findings, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx ->
+            if (r.findings.size > 1) item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice(L.t("الكل (${r.findings.size})", "الكل (${r.findings.size})", "All (${r.findings.size})"), sevFilter == 0) { sevFilter = 0 }
+                    if (nHigh > 0) Choice(L.t("خطير ($nHigh)", "خطير ($nHigh)", "Critical & High ($nHigh)"), sevFilter == 1) { sevFilter = 1 }
+                    if (nMed > 0) Choice(L.t("متوسط ($nMed)", "متوسط ($nMed)", "Medium ($nMed)"), sevFilter == 2) { sevFilter = 2 }
+                    if (nLow > 0) Choice(L.t("منخفض ($nLow)", "بسيط ($nLow)", "Low ($nLow)"), sevFilter == 3) { sevFilter = 3 }
+                }
+            }
+            itemsIndexed(visibleFindings, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx ->
                 when {
                     fx == Fix.UNINSTALL && f.stalker -> confirm = f
                     fx == Fix.ROOT_STOP || fx == Fix.ROOT_DISABLE || fx == Fix.ROOT_BLOCKNET -> rootAsk = f to fx
