@@ -330,18 +330,12 @@ adb shell dumpsys notification --noredact | grep -o "android.title=String (Time 
 # the map of eyes: the outside-store loan app that may read the contacts is on it
 adb shell am start -n $A --es horus_lang eg --es horus_screen eyes
 shot 49-eyes-eg 6
-# the report's "where a stranger could get in", found by its title: scroll down until it is on the screen
+# the report opens each of its three questions, and the list of every step
 adb shell am start -n $A --es horus_lang eg --ez horus_autoscan true
-sleep 25
-for i in $(seq 1 25); do
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  if grep -q "الغريب يقدر يدخل منين" /tmp/ui.xml; then
-    echo "doors-section shown" >> shots/notifications.txt
-    adb shell input swipe 160 480 160 200 600; break
-  fi
-  adb shell input swipe 160 500 160 220 500; sleep 1
-done
-shot 53-doors-eg 2
+shot 53-report-eg 25
+q() { adb shell am start -n $A --es horus_question $1; shot 53-$1-eg 5; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  if grep -q "$2" /tmp/ui.xml; then echo "report-question $1 shown" >> shots/notifications.txt; fi; adb shell input swipe 160 560 160 120 400; shot 53-$1-eg-2 2; }
+q spy "حد بيتجسس عليك"; q money "فلوسك في أمان"; q doors "الغريب يقدر يدخل منين"; q all "كل الخطوات بالترتيب"
 # Horus Pause: a real (emulated) call is answered, then a wallet app is opened. No code in the test app: its screen is
 # Android's own empty Activity. Without the call the same app must not warn.
 mkdir -p /tmp/pause
@@ -518,7 +512,9 @@ need "tapped clean"
 need "shared danger secret"
 # where a stranger could get in: the system's line is always there, and the SMS app and WebView were read with a version
 need "door [A-Z]* Android"
-need "doors-section shown"
+for x in spy money doors all; do need "report-question $x shown"; done
+need "question SPY [A-Z]* [0-9]"
+need "question MONEY FAIL [1-9]"
 need "door-app .* code=[1-9]"
 need "shared none .*link=false"
 cat shots/assert.txt

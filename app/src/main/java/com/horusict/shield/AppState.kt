@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Screen { HOME, PROTECT, SCANNING, RESULT, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED }
+enum class Screen { HOME, PROTECT, SCANNING, RESULT, QUESTION, LINK, TOOLS, REPORTS, SETTINGS, REVIEW, ABOUT, LEGAL, ASK, BANKAPPS, REPAIR, WHATSAPP, TRACKERS, HELP, SCAMREPORT, TIMELINE, APK, EYES, ACCOUNTS, SCAMMED }
 
 /** App-wide state. Lives as long as the process, so a rotation or theme change keeps the scan. */
 object App {
@@ -26,8 +26,11 @@ object App {
     var screen by mutableStateOf(Screen.HOME)
     /** where the back arrow of a service screen returns to: the tab it was opened from */
     var back by mutableStateOf(Screen.TOOLS)
-    private val tabs = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS)
-    fun go(s: Screen) { if (screen in tabs) back = screen; screen = s; Usage.note(s) }
+    private val origins = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS, Screen.RESULT, Screen.QUESTION)
+    /** the question of the report that is open; null = all the steps in order */
+    var question: Question? by mutableStateOf(null)
+    fun openQuestion(q: Question?) { question = q; screen = Screen.QUESTION }
+    fun go(s: Screen) { if (screen in origins) back = screen; screen = s; Usage.note(s) }
     /** the launch screen with the logo, shown once per process start */
     var splash by mutableStateOf(true)
     /** true until the first-start screen (language, what the app does) has been passed once */
@@ -325,7 +328,7 @@ object App {
     /** Back from Settings: run the same kind of scan again, quietly, and say whether that finding is gone. */
     fun recheck() {
         val f = fixing ?: return
-        if (System.currentTimeMillis() - fixingAt > 20 * 60_000L || screen != Screen.RESULT || rechecking) return
+        if (System.currentTimeMillis() - fixingAt > 20 * 60_000L || (screen != Screen.RESULT && screen != Screen.QUESTION) || rechecking) return
         fixing = null
         val deep = result?.deep == true
         rechecking = true

@@ -69,6 +69,8 @@ import com.horusict.shield.History
 import com.horusict.shield.Intel
 import com.horusict.shield.L
 import com.horusict.shield.MsgCheck
+import com.horusict.shield.Question
+import com.horusict.shield.Questions
 import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
@@ -139,25 +141,16 @@ fun ScanningScreen() {
 }
 
 // ------------------------------------------------------------------ RESULT (report)
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The report: the verdict and why, the one step to start with, then three questions with a short answer each
+ * (Questions.kt). A question opens its own findings with their fixes and the facts behind the answer, so nothing the
+ * scan found is left out and nothing has to be looked for in the Services tab.
+ */
 @Composable
 fun ResultScreen() {
     val r = App.result ?: run { App.screen = Screen.HOME; return }
     val ctx = LocalContext.current
-    var confirm by remember { mutableStateOf<Finding?>(null) }
-    var rootAsk by remember { mutableStateOf<Pair<Finding, Fix>?>(null) }
-    var sevFilter by remember(r.atMillis) { mutableIntStateOf(0) } // 0=all, 1=crit+high, 2=med, 3=low
-    val nHigh = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH } }
-    val nMed = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.MED } }
-    val nLow = remember(r.findings) { r.findings.count { it.sev == com.horusict.shield.Sev.LOW } }
-    val visibleFindings = remember(r.findings, sevFilter) {
-        when (sevFilter) {
-            1 -> r.findings.filter { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH }
-            2 -> r.findings.filter { it.sev == com.horusict.shield.Sev.MED }
-            3 -> r.findings.filter { it.sev == com.horusict.shield.Sev.LOW }
-            else -> r.findings
-        }
-    }
+    val fix = rememberFixer(r)
     Backdrop {
         TopBar(L.t("تقرير الفحص", "تقرير الفحص", "Scan report"), { App.screen = Screen.HOME }) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable { Actions.shareText(ctx, Actions.summary(r, App.device)) }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_share, C.Muted, 22.dp) }
@@ -194,101 +187,49 @@ fun ResultScreen() {
                         color = if (r.score > before) C.Safe else C.Warn, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            // the numbers in one line, so what to do comes right after the verdict
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-                        val sc = if (r.verdict == "compromised") C.Danger else scoreColor(r.score)
-                        val p = potential(r)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(L.t("درجة الأمان", "درجة الأمان", "Security score"), color = C.Text2, fontSize = 15.sp, modifier = Modifier.weight(1f))
-                            Text("${r.score}%", color = sc, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = Ltr)
-                        }
-                        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.Line)) {
-                            if (p != null && p.second > r.score) Box(Modifier.fillMaxWidth(p.second / 100f).fillMaxHeight().background(C.Safe.copy(alpha = 0.35f)))
-                            Box(Modifier.fillMaxWidth(r.score / 100f).fillMaxHeight().background(sc))
-                        }
-                        // the score also counts settings and apps, so "no signs" and 68% are not a contradiction
-                        if (r.verdict != "compromised" && r.verdict != "suspicious" && r.score < 85) Text(L.t("تقيس هذه النسبة إعدادات الهاتف والتطبيقات، لا علامات الاختراق فقط.", "النسبة دي بتقيس إعدادات الموبايل والتطبيقات، مش علامات الاختراق بس.", "This score measures the phone's settings and apps, not only signs of compromise."), color = C.Muted, fontSize = 13.sp)
-                        if (p != null) Text(L.t("أول ${p.first} خطوات في الأسفل توصلك إلى ${p.second}%", "أول ${p.first} حاجات تحت توصلك لـ ${p.second}%", "The first ${p.first} things below take you to ${p.second}%"), color = C.Muted, fontSize = 13.sp)
-                    }
-                    // a quick scan leaves things unchecked: the deep scan stays the first button
-                    if (!r.deep) Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) })
-                }
-            }
+            // a quick scan leaves things unchecked: the deep scan stays the first button
+            if (!r.deep) item { Primary(L.t("أجرِ فحصًا عميقًا", "اعمل فحص عميق", "Run a deep scan"), { App.startScan(deep = true) }) }
             item { FixNote() }
-            item { SectionTitle(if (r.findings.isEmpty()) L.t("لا يوجد ما يستدعي التصرف", "مفيش حاجة محتاجة تتصرف فيها", "Nothing needs action") else L.t("ابدأ بهذا الترتيب (${r.findings.size})", "ابدأ بالترتيب ده (${r.findings.size})", "Start in this order (${r.findings.size})")) }
-            if (r.findings.size > 1) item {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(L.t("الكل (${r.findings.size})", "الكل (${r.findings.size})", "All (${r.findings.size})"), sevFilter == 0) { sevFilter = 0 }
-                    if (nHigh > 0) Choice(L.t("خطير ($nHigh)", "خطير ($nHigh)", "Critical & High ($nHigh)"), sevFilter == 1) { sevFilter = 1 }
-                    if (nMed > 0) Choice(L.t("متوسط ($nMed)", "متوسط ($nMed)", "Medium ($nMed)"), sevFilter == 2) { sevFilter = 2 }
-                    if (nLow > 0) Choice(L.t("منخفض ($nLow)", "بسيط ($nLow)", "Low ($nLow)"), sevFilter == 3) { sevFilter = 3 }
+            r.findings.firstOrNull()?.let { f -> item(key = "first:" + f.key) {
+                SectionTitle(L.t("ابدأ بهذه", "ابدأ بدي", "Start with this"))
+                FindingRow(1, f) { fx -> fix(f, fx) }
+            } }
+            item {
+                Spacer(Modifier.height(4.dp))
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                    Question.entries.forEachIndexed { i, q -> QuestionRow(r, q, last = i == Question.entries.lastIndex) }
                 }
             }
-            itemsIndexed(visibleFindings, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx ->
-                when {
-                    fx == Fix.UNINSTALL && f.stalker -> confirm = f
-                    fx == Fix.ROOT_STOP || fx == Fix.ROOT_DISABLE || fx == Fix.ROOT_BLOCKNET -> rootAsk = f to fx
-                    else -> { App.beginFix(f); Actions.open(ctx, fx, f.pkg) }
-                }
-            } }
             item { BeyondPhoneCard(r) }
-            item { Secondary(L.t("ماذا حدث على هاتفك (الخط الزمني)", "إيه اللي حصل على موبايلك (الخط الزمني)", "What happened on your phone (timeline)"), { App.go(Screen.TIMELINE) }, Modifier.fillMaxWidth()) }
-            if (r.deep) item { Secondary(L.t("افحص مرة أخرى", "افحص تاني", "Scan again"), { App.startScan(deep = true) }, Modifier.fillMaxWidth()) }
+            item {
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                    if (r.findings.size > 1) ListRow(L.t("كل الخطوات بالترتيب (${r.findings.size})", "كل الخطوات بالترتيب (${r.findings.size})", "All steps in order (${r.findings.size})"), onClick = { App.openQuestion(null) })
+                    ListRow(L.t("ماذا حدث على هاتفك (الخط الزمني)", "إيه اللي حصل على موبايلك (الخط الزمني)", "What happened on your phone (timeline)"), onClick = { App.go(Screen.TIMELINE) })
+                    ListRow(L.t("الفحوصات السابقة", "الفحوصات اللي فاتت", "Earlier scans"), onClick = { App.go(Screen.REPORTS) }, last = true)
+                }
+            }
             if (r.changes.isNotEmpty()) item {
                 SectionTitle(L.t("ما تغيّر منذ آخر فحص", "اتغيّر من آخر فحص", "Changed since last scan"))
                 HCard(Modifier.fillMaxWidth()) { r.changes.forEach { Text(it, color = C.Text2, fontSize = 14.sp) } }
             }
             item {
-                SectionTitle(L.t("إعدادات الأمان", "إعدادات الأمان", "Security settings"))
-                var showOk by remember { mutableStateOf(false) }
-                val bad = r.checks.filter { it.state != CheckState.PASS }
-                val ok = r.checks.filter { it.state == CheckState.PASS }
-                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
-                    bad.forEach { CheckRow(it) }
-                    if (ok.isNotEmpty()) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { showOk = !showOk }, verticalAlignment = Alignment.CenterVertically) {
-                            Ico(R.drawable.ic_check_circle, C.Safe, 20.dp); Spacer(Modifier.width(10.dp))
-                            Text(L.t("${ok.size} إعدادات سليمة", "${ok.size} إعدادات تمام", "${ok.size} settings are fine"), color = C.Safe, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                            Text(if (showOk) L.t("إخفاء", "اخفي", "Hide") else L.t("عرضها", "اعرضها", "Show"), color = C.GoldLight, fontSize = 13.sp)
-                        }
-                        if (showOk) ok.forEach { CheckRow(it) }
+                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                    val sc = if (r.verdict == "compromised") C.Danger else scoreColor(r.score)
+                    val p = potential(r)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(L.t("درجة الأمان", "درجة الأمان", "Security score"), color = C.Text2, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text("${r.score}%", color = sc, fontSize = 22.sp, fontWeight = FontWeight.Bold, style = Ltr)
                     }
+                    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.Line)) {
+                        if (p != null && p.second > r.score) Box(Modifier.fillMaxWidth(p.second / 100f).fillMaxHeight().background(C.Safe.copy(alpha = 0.35f)))
+                        Box(Modifier.fillMaxWidth(r.score / 100f).fillMaxHeight().background(sc))
+                    }
+                    // the score also counts settings and apps, so "no signs" and 68% are not a contradiction
+                    if (r.verdict != "compromised" && r.verdict != "suspicious" && r.score < 85) Text(L.t("تقيس هذه النسبة إعدادات الهاتف والتطبيقات، لا علامات الاختراق فقط.", "النسبة دي بتقيس إعدادات الموبايل والتطبيقات، مش علامات الاختراق بس.", "This score measures the phone's settings and apps, not only signs of compromise."), color = C.Muted, fontSize = 13.sp)
+                    if (p != null) Text(L.t("أول ${p.first} خطوات توصلك إلى ${p.second}%", "أول ${p.first} خطوات توصلك لـ ${p.second}%", "The first ${p.first} steps take you to ${p.second}%"), color = C.Muted, fontSize = 13.sp)
                 }
             }
-            if (r.doors.isNotEmpty()) item {
-                SectionTitle(L.t("من أين يمكن أن يدخل غريب", "الغريب يقدر يدخل منين", "Where a stranger could get in"))
-                HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                    Text(L.t("هذه تفتح ما يرسله أشخاص لا تعرفهم، وأحيانًا قبل أن تراه. التحديث هو القفل.", "دي بتفتح اللي بيبعته ناس متعرفهاش، وساعات قبل ما تشوفه. التحديث هو القفل.", "These open what people you do not know send you, sometimes before you see it. Updating is the lock."), color = C.Muted, fontSize = 13.sp)
-                    r.doors.forEach { d ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(d.label + (if (L.ar) "، " else ", ") + d.app, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(d.detail, color = C.Muted, fontSize = 13.sp)
-                            }
-                            Spacer(Modifier.width(10.dp))
-                            Text(when (d.state) { CheckState.PASS -> L.t("سليم", "تمام", "OK"); else -> L.t("حدّث", "حدّث", "Update") }, color = checkColor(d.state), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            item {
-                SectionTitle(L.t("من يستطيع سماعك ورؤيتك", "مين يقدر يسمعك ويشوفك", "Who can hear and see you"))
-                HCard(Modifier.fillMaxWidth()) {
-                    Text(L.t("التطبيقات التي ثبّتها والتي تملك هذه الصلاحيات الآن:", "التطبيقات اللي إنت مسطّبها ومعاها الصلاحيات دي دلوقتي:", "Apps you installed that hold these permissions now:"), color = C.Muted, fontSize = 13.sp)
-                    r.exposure.forEach { e ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(e.label, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(if (e.apps.isEmpty()) L.t("لا يوجد أي تطبيق", "ولا تطبيق", "None") else e.apps.joinToString(if (L.ar) "، " else ", "), color = C.Muted, fontSize = 13.sp)
-                            }
-                            Text(e.apps.size.toString(), color = if (e.apps.isEmpty()) C.Safe else C.GoldLight, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    ActionText(L.t("افتح مدير الصلاحيات", "افتح مدير الصلاحيات", "Open permission manager")) { openPermissionManager(ctx) }
-                }
-            }
+            if (r.deep) item { Secondary(L.t("افحص مرة أخرى", "افحص تاني", "Scan again"), { App.startScan(deep = true) }, Modifier.fillMaxWidth()) }
             if (r.verified.isNotEmpty()) item {
                 SectionTitle(L.t("تحققنا من", "اتأكدنا من", "Verified"))
                 HCard(Modifier.fillMaxWidth()) { r.verified.forEach { Text(it, color = C.Text2, fontSize = 14.sp) } }
@@ -300,6 +241,200 @@ fun ResultScreen() {
             }
         }
     }
+}
+
+/** One question with its answer; the colour says whether something needs doing. */
+@Composable
+private fun QuestionRow(r: ScanResult, q: Question, last: Boolean) {
+    val st = Questions.state(Questions.findings(r, q))
+    val c = checkColor(st)
+    Column {
+        Row(Modifier.fillMaxWidth().clickable { App.openQuestion(q) }.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(when (st) { CheckState.PASS -> C.SafeBg; CheckState.WARN -> C.IconBg; CheckState.FAIL -> C.DangerBg }), contentAlignment = Alignment.Center) {
+                Ico(if (st != CheckState.PASS) R.drawable.ic_warning else when (q) { Question.SPY -> R.drawable.ic_check_circle; Question.MONEY -> R.drawable.ic_bank; Question.DOORS -> R.drawable.ic_padlock }, c, 24.dp)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(questionTitle(q), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(questionAnswer(r, q), color = c, fontSize = 14.sp)
+            }
+            Spacer(Modifier.width(6.dp)); Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp)
+        }
+        if (!last) Hairline(C.Line.copy(alpha = 0.6f))
+    }
+}
+
+fun questionTitle(q: Question): String = when (q) {
+    Question.SPY -> L.t("هل يتجسس عليك أحد؟", "حد بيتجسس عليك؟", "Is someone spying on you?")
+    Question.MONEY -> L.t("هل أموالك في أمان؟", "فلوسك في أمان؟", "Is your money safe?")
+    Question.DOORS -> L.t("من أين يمكن أن يدخل غريب؟", "الغريب يقدر يدخل منين؟", "Where could a stranger get in?")
+}
+
+/** The answer in a few words. Nothing found is said as "no signs", never as "you are safe". */
+fun questionAnswer(r: ScanResult, q: Question): String {
+    val fs = Questions.findings(r, q)
+    val iocs = fs.count { it.ioc }
+    return when (Questions.state(fs)) {
+        CheckState.FAIL -> L.t("علامات خطر: $iocs", "علامات خطر: $iocs", if (iocs == 1) "1 sign of danger" else "$iocs signs of danger")
+        CheckState.WARN -> if (q == Question.DOORS) L.t("أبواب تحتاج إلى إغلاق: ${fs.size}", "أبواب محتاجة تتقفل: ${fs.size}", if (fs.size == 1) "1 door to close" else "${fs.size} doors to close")
+            else L.t("أمور تحتاج إلى مراجعة: ${fs.size}", "حاجات محتاجة تراجعها: ${fs.size}", if (fs.size == 1) "1 thing to check" else "${fs.size} things to check")
+        CheckState.PASS -> when (q) {
+            Question.SPY -> if (r.deep) L.t("لا علامات تجسس", "مفيش علامات تجسس", "No signs of spying") else L.t("لا علامات تجسس في الفحص السريع", "مفيش علامات تجسس في الفحص السريع", "No signs of spying in the quick scan")
+            Question.MONEY -> L.t("لا علامات خطر في تطبيقات أموالك", "مفيش علامات خطر في تطبيقات فلوسك", "No signs of danger in your money apps")
+            Question.DOORS -> L.t("لم نجد بابًا مفتوحًا", "ملقيناش باب مفتوح", "No open door found")
+        }
+    }
+}
+
+/** One question of the report opened, or (question = null) every step in order. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun QuestionScreen() {
+    val r = App.result ?: run { App.screen = Screen.HOME; return }
+    val ctx = LocalContext.current
+    val q = App.question
+    val fix = rememberFixer(r)
+    var sevFilter by remember(r.atMillis, q) { mutableIntStateOf(0) } // 0=all, 1=crit+high, 2=med, 3=low
+    val nHigh = r.findings.count { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH }
+    val nMed = r.findings.count { it.sev == com.horusict.shield.Sev.MED }
+    val nLow = r.findings.count { it.sev == com.horusict.shield.Sev.LOW }
+    val shown = if (q != null) Questions.findings(r, q) else when (sevFilter) {
+        1 -> r.findings.filter { it.sev == com.horusict.shield.Sev.CRIT || it.sev == com.horusict.shield.Sev.HIGH }
+        2 -> r.findings.filter { it.sev == com.horusict.shield.Sev.MED }
+        3 -> r.findings.filter { it.sev == com.horusict.shield.Sev.LOW }
+        else -> r.findings
+    }
+    LaunchedEffect(q, r.atMillis) { if (q == Question.MONEY && Studio.on("bank")) App.loadBankApps() }
+    Backdrop {
+        TopBar(if (q != null) questionTitle(q) else L.t("كل الخطوات بالترتيب", "كل الخطوات بالترتيب", "All steps in order"), { App.screen = Screen.RESULT })
+        LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (q != null) item {
+                Text(questionAnswer(r, q), color = if (shown.isEmpty()) C.Text else checkColor(Questions.state(shown)), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(when (q) {
+                    Question.SPY -> L.t("بحثنا عن برامج التجسس والمراقبة والتطبيقات المخفية والتغييرات في النظام.", "دوّرنا على برامج التجسس والمراقبة والتطبيقات المستخبية وأي تغيير في النظام.", "We looked for spying and monitoring apps, hidden apps and changes to the system.")
+                    Question.MONEY -> L.t("فحصنا تطبيقات البنوك والمحافظ وواتساب ومن يستطيع قراءة رسائلها.", "فحصنا تطبيقات البنوك والمحافظ وواتساب ومين يقدر يقرا رسايلها.", "We checked bank and wallet apps, WhatsApp, and who can read their messages.")
+                    Question.DOORS -> L.t("الباب المفتوح يعني أن هاتفك معرّض، لا أن أحدًا دخل منه.", "الباب المفتوح معناه إن موبايلك معرّض، مش إن حد دخل منه.", "An open door means your phone is exposed, not that someone came in.")
+                }, color = C.Text2, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+            item { FixNote() }
+            if (q == null && r.findings.size > 1) item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Choice(L.t("الكل (${r.findings.size})", "الكل (${r.findings.size})", "All (${r.findings.size})"), sevFilter == 0) { sevFilter = 0 }
+                    if (nHigh > 0) Choice(L.t("خطير ($nHigh)", "خطير ($nHigh)", "Critical & High ($nHigh)"), sevFilter == 1) { sevFilter = 1 }
+                    if (nMed > 0) Choice(L.t("متوسط ($nMed)", "متوسط ($nMed)", "Medium ($nMed)"), sevFilter == 2) { sevFilter = 2 }
+                    if (nLow > 0) Choice(L.t("منخفض ($nLow)", "بسيط ($nLow)", "Low ($nLow)"), sevFilter == 3) { sevFilter = 3 }
+                }
+            }
+            itemsIndexed(shown, key = { _, f -> f.key }) { i, f -> FindingRow(i + 1, f) { fx -> fix(f, fx) } }
+            when (q) {
+                Question.SPY -> {
+                    item {
+                        ExposureCard(r)
+                    }
+                    item {
+                        SectionTitle(L.t("إن كنت لا تزال تشك", "لو لسه شاكك في حد", "If you still suspect someone"))
+                        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                            ListRow(L.t("خريطة العيون", "خريطة العيون", "Map of eyes"), L.t("كل تطبيق يرى شاشتك أو صورك أو رسائلك", "كل تطبيق شايف شاشتك أو صورك أو رسايلك", "Every app that can see your screen, photos or messages"), icon = R.drawable.art_eye, onClick = { App.go(Screen.EYES) }, last = !Studio.on("help") && !Studio.on("trackers"))
+                            if (Studio.on("help")) ListRow(L.t("الخطة الآمنة", "امشي على الخطة الآمنة", "Follow the safe plan"), L.t("خطوة بخطوة، وأرقام المساعدة", "خطوة بخطوة، وأرقام المساعدة", "Step by step, with helplines"), icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) }, last = !Studio.on("trackers"))
+                            if (Studio.on("trackers")) ListRow(L.t("ابحث عن جهاز تتبع", "دوّر على جهاز تتبع", "Look for a tracker"), L.t("مثل AirTag قريب منك", "زي AirTag جنبك", "Such as an AirTag near you"), icon = R.drawable.ic_radar, onClick = { App.go(Screen.TRACKERS) }, last = true)
+                        }
+                    }
+                }
+                Question.MONEY -> {
+                    item {
+                        SectionTitle(L.t("خطوات عليك", "خطوات عليك", "Steps for you"))
+                        Text(L.t("لا يسمح أندرويد لأي تطبيق بفحصها، فراجعها بنفسك.", "أندرويد مبيسمحش لأي تطبيق يفحصها، فراجعها بنفسك.", "Android lets no app check these, so look at them yourself."), color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
+                        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                            if (Studio.on("whatsapp")) ListRow(L.t("تأكد أن مكالماتك لا تُحوَّل", "اتأكد إن مكالماتك مش متحوّلة", "Make sure your calls are not forwarded"), L.t("وأمّن حساب واتساب", "وأمّن حساب واتساب", "And secure your WhatsApp"), icon = R.drawable.ic_phone, onClick = { App.go(Screen.WHATSAPP) })
+                            ListRow(L.t("راجع حساباتك", "راجع حساباتك", "Review your accounts"), com.horusict.shield.Accounts.done().values.maxOrNull()?.let { L.t("آخر مراجعة: ", "آخر مراجعة: ", "Last review: ") + dayLabel(it) } ?: L.t("هل دخل أحد على واتساب أو Google؟", "حد دخل على واتساب أو Google بتوعك؟", "Is anyone else in your WhatsApp or Google?"), icon = R.drawable.ic_check_circle, onClick = { App.go(Screen.ACCOUNTS) }, last = true)
+                        }
+                    }
+                    if (Studio.on("bank")) item {
+                        SectionTitle(L.t("تطبيقات البنوك والمحافظ", "تطبيقات البنوك والمحافظ", "Bank and wallet apps"))
+                        val list = App.bankApps
+                        HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
+                            list.orEmpty().forEach { f ->
+                                val ok = f.status == com.horusict.shield.EgApps.Status.STORE
+                                ListRow(f.brand, if (ok) L.t("رسمي · من المتجر", "رسمي · من المتجر", "Official · from the store") else L.t("يحتاج إلى مراجعة", "محتاج مراجعة", "Needs checking"), subColor = if (ok) C.Safe else C.Warn)
+                            }
+                            ListRow(if (list != null && list.isEmpty()) L.t("لا يوجد تطبيق بنك من قائمتنا", "مفيش تطبيق بنك من قايمتنا", "No bank app from our list") else L.t("التفاصيل ومن يراقب تطبيق البنك", "التفاصيل ومين يقدر يراقب تطبيق البنك", "Details, and which apps can watch your bank app"), onClick = { App.go(Screen.BANKAPPS) }, last = true)
+                        }
+                    }
+                    item { Secondary(L.t("تعرّضتُ لاحتيال", "اتنصب عليّ", "I was scammed"), { App.go(Screen.SCAMMED) }, Modifier.fillMaxWidth()) }
+                }
+                Question.DOORS -> {
+                    if (r.doors.isNotEmpty()) item { DoorsCard(r) }
+                    item { SettingsCard(r) }
+                }
+                null -> Unit
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun DoorsCard(r: ScanResult) {
+    SectionTitle(L.t("من أين يمكن أن يدخل غريب", "الغريب يقدر يدخل منين", "Where a stranger could get in"))
+    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
+        Text(L.t("هذه تفتح ما يرسله أشخاص لا تعرفهم، وأحيانًا قبل أن تراه. التحديث هو القفل.", "دي بتفتح اللي بيبعته ناس متعرفهاش، وساعات قبل ما تشوفه. التحديث هو القفل.", "These open what people you do not know send you, sometimes before you see it. Updating is the lock."), color = C.Muted, fontSize = 13.sp)
+        r.doors.forEach { d ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(d.label + (if (L.ar) "، " else ", ") + d.app, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(d.detail, color = C.Muted, fontSize = 13.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(when (d.state) { CheckState.PASS -> L.t("سليم", "تمام", "OK"); else -> L.t("حدّث", "حدّث", "Update") }, color = checkColor(d.state), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(r: ScanResult) {
+    SectionTitle(L.t("إعدادات الأمان", "إعدادات الأمان", "Security settings"))
+    var showOk by remember { mutableStateOf(false) }
+    val bad = r.checks.filter { it.state != CheckState.PASS }
+    val ok = r.checks.filter { it.state == CheckState.PASS }
+    HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp)) {
+        bad.forEach { CheckRow(it) }
+        if (ok.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { showOk = !showOk }, verticalAlignment = Alignment.CenterVertically) {
+                Ico(R.drawable.ic_check_circle, C.Safe, 20.dp); Spacer(Modifier.width(10.dp))
+                Text(L.t("${ok.size} إعدادات سليمة", "${ok.size} إعدادات تمام", "${ok.size} settings are fine"), color = C.Safe, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(if (showOk) L.t("إخفاء", "اخفي", "Hide") else L.t("عرضها", "اعرضها", "Show"), color = C.GoldLight, fontSize = 13.sp)
+            }
+            if (showOk) ok.forEach { CheckRow(it) }
+        }
+    }
+}
+
+@Composable
+private fun ExposureCard(r: ScanResult) {
+    val ctx = LocalContext.current
+    SectionTitle(L.t("من يستطيع سماعك ورؤيتك", "مين يقدر يسمعك ويشوفك", "Who can hear and see you"))
+    HCard(Modifier.fillMaxWidth()) {
+        Text(L.t("التطبيقات التي ثبّتها والتي تملك هذه الصلاحيات الآن:", "التطبيقات اللي إنت مسطّبها ومعاها الصلاحيات دي دلوقتي:", "Apps you installed that hold these permissions now:"), color = C.Muted, fontSize = 13.sp)
+        r.exposure.forEach { e ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(e.label, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (e.apps.isEmpty()) L.t("لا يوجد أي تطبيق", "ولا تطبيق", "None") else e.apps.joinToString(if (L.ar) "، " else ", "), color = C.Muted, fontSize = 13.sp)
+                }
+                Text(e.apps.size.toString(), color = if (e.apps.isEmpty()) C.Safe else C.GoldLight, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        ActionText(L.t("افتح مدير الصلاحيات", "افتح مدير الصلاحيات", "Open permission manager")) { openPermissionManager(ctx) }
+    }
+}
+
+/** Runs a fix from a finding; removing stalkerware and the root tools ask first. The dialogs live here. */
+@Composable
+private fun rememberFixer(r: ScanResult): (Finding, Fix) -> Unit {
+    val ctx = LocalContext.current
+    var confirm by remember { mutableStateOf<Finding?>(null) }
+    var rootAsk by remember { mutableStateOf<Pair<Finding, Fix>?>(null) }
     rootAsk?.let { (f, fx) ->
         val what = when (fx) {
             Fix.ROOT_STOP -> L.t("سيُغلق التطبيق الآن. وإن كان يعمل تلقائيًا فسيعود بعد قليل.", "هيقفل التطبيق دلوقتي. لو بيشتغل لوحده هيرجع تاني بعد شوية.", "This closes the app now. If it starts itself, it will come back later.")
@@ -315,7 +450,7 @@ fun ResultScreen() {
             dismissButton = { TextButton(onClick = { rootAsk = null }) { Text(L.t("إلغاء", "إلغاء", "Cancel"), color = C.GoldLight) } },
         )
     }
-    if (App.rootMsg.isNotEmpty() && App.screen == Screen.RESULT) {
+    if (App.rootMsg.isNotEmpty() && (App.screen == Screen.RESULT || App.screen == Screen.QUESTION)) {
         AlertDialog(
             onDismissRequest = { App.rootMsg = "" }, containerColor = C.Surface, textContentColor = C.Text, shape = RoundedCornerShape(12.dp),
             text = { Text(App.rootMsg) }, confirmButton = { TextButton(onClick = { App.rootMsg = "" }) { Text(L.t("حسنًا", "تمام", "OK"), color = C.GoldLight) } },
@@ -332,6 +467,13 @@ fun ResultScreen() {
             dismissButton = { TextButton(onClick = { confirm = null; Actions.shareText(ctx, Actions.summary(r, App.device)) }) { Text(L.t("احفظ الملخص أولًا", "احفظ الملخص الأول", "Save the summary first"), color = C.GoldLight) } },
         )
     }
+    return { f, fx ->
+        when {
+            fx == Fix.UNINSTALL && f.stalker -> confirm = f
+            fx == Fix.ROOT_STOP || fx == Fix.ROOT_DISABLE || fx == Fix.ROOT_BLOCKNET -> rootAsk = f to fx
+            else -> { App.beginFix(f); Actions.open(ctx, fx, f.pkg) }
+        }
+    }
 }
 
 /** The sentence under the verdict: how many apps were checked and what the steps below are for. */
@@ -342,9 +484,9 @@ fun reportLead(r: ScanResult): String {
     return when (r.verdict) {
         "compromised" -> {
             val i = r.iocCount.toLong()
-            L.t("وجدنا " + arCount(i, "علامة اختراق واحدة", "علامتي اختراق", "علامات اختراق", "علامة اختراق") + ". نفّذ الخطوات في الأسفل بالترتيب.",
-                "لقينا " + arCount(i, "علامة اختراق واحدة", "علامتين اختراق", "علامات اختراق", "علامة اختراق") + ". اعمل الخطوات اللي تحت بالترتيب.",
-                if (i == 1L) "We found 1 sign of compromise. Do the steps below in order." else "We found $i signs of compromise. Do the steps below in order.")
+            L.t("وجدنا " + arCount(i, "علامة اختراق واحدة", "علامتي اختراق", "علامات اختراق", "علامة اختراق") + ". ابدأ بالخطوة الأولى في الأسفل ثم أكمل بالترتيب.",
+                "لقينا " + arCount(i, "علامة اختراق واحدة", "علامتين اختراق", "علامات اختراق", "علامة اختراق") + ". ابدأ بأول خطوة تحت وبعدها كمّل بالترتيب.",
+                if (i == 1L) "We found 1 sign of compromise. Start with the first step below, then do the rest in order." else "We found $i signs of compromise. Start with the first step below, then do the rest in order.")
         }
         "suspicious" -> L.t("فحصنا $appsMsa. توجد أمور تحتاج إلى التحقق منها، ابدأ بالخطوات في الأسفل.", "فحصنا $appsEg. فيه حاجات محتاجة تتأكد منها، ابدأ بالخطوات اللي تحت.", "We checked $apps apps. Some things need checking; start with the steps below.")
         "exposed" -> L.t("فحصنا $appsMsa ولم نجد علامات على هجوم، لكن الهاتف لم يحصل بعد على إصلاحات لثغرات استُخدمت في هجمات حقيقية.", "فحصنا $appsEg ومالقيناش علامات هجوم، بس الموبايل لسه مخدش إصلاحات لثغرات اتستخدمت في هجمات حقيقية.",
@@ -389,7 +531,7 @@ fun FindingRow(n: Int, f: Finding, onFix: (Fix) -> Unit) {
                 val topic = AskKB.topicFor(f.key)
                 if (f.fixes.isNotEmpty() || topic != null) FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     f.fixes.forEach { fx -> ActionText(Actions.label(fx)) { onFix(fx) } }
-                    if (topic != null) ActionText(L.t("اشرح لي", "اشرحلي", "Explain")) { Ask.open(Screen.RESULT, topic) }
+                    if (topic != null) ActionText(L.t("اشرح لي", "اشرحلي", "Explain")) { Ask.open(if (App.screen == Screen.QUESTION) Screen.QUESTION else Screen.RESULT, topic) }
                 }
             }
             Spacer(Modifier.width(6.dp))

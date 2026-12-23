@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalLayoutDirection provides if (L.ar) LayoutDirection.Rtl else LayoutDirection.Ltr) {
                     Surface(Modifier.fillMaxSize(), color = C.Bg, contentColor = C.Text) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW, Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED, Screen.REPORTS -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
+                            BackHandler(enabled = App.screen != Screen.HOME && App.screen != Screen.SCANNING) { App.screen = when (App.screen) { Screen.LEGAL -> Screen.ABOUT; Screen.ABOUT -> Screen.SETTINGS; Screen.REVIEW, Screen.LINK, Screen.BANKAPPS, Screen.REPAIR, Screen.WHATSAPP, Screen.TRACKERS, Screen.HELP, Screen.SCAMREPORT, Screen.APK, Screen.EYES, Screen.ACCOUNTS, Screen.SCAMMED, Screen.REPORTS -> App.back; Screen.TIMELINE -> App.timelineBack; Screen.QUESTION -> Screen.RESULT; Screen.ASK -> com.horusict.shield.ui.Ask.back; else -> Screen.HOME } }
                             androidx.compose.runtime.LaunchedEffect(Unit) {
                                 if (App.screen != Screen.HOME) App.splash = false
                                 else { kotlinx.coroutines.delay(400); App.splash = false }
@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
                                     Screen.PROTECT -> com.horusict.shield.ui.ProtectScreen()
                                     Screen.SCANNING -> ScanningScreen()
                                     Screen.RESULT -> ResultScreen()
+                                    Screen.QUESTION -> com.horusict.shield.ui.QuestionScreen()
                                     Screen.LINK -> LinkScreen()
                                     Screen.SETTINGS -> com.horusict.shield.ui.SettingsScreen()
                                     Screen.TOOLS -> com.horusict.shield.ui.ToolsScreen()
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
             i.getStringExtra("horus_lang")?.let { App.setLang(it) }
             i.getStringExtra("horus_theme")?.let { App.chooseTheme(it) }
             when (i.getStringExtra("horus_screen")) { "about" -> App.screen = Screen.ABOUT; "home" -> App.screen = Screen.HOME; "legal" -> App.screen = Screen.LEGAL; "settings" -> App.screen = Screen.SETTINGS; "link" -> App.screen = Screen.LINK; "tools" -> App.screen = Screen.TOOLS; "reports" -> App.screen = Screen.REPORTS; "review" -> App.screen = Screen.REVIEW; "ask" -> com.horusict.shield.ui.Ask.open(Screen.TOOLS); "bankapps" -> App.screen = Screen.BANKAPPS; "repair" -> App.screen = Screen.REPAIR; "whatsapp" -> App.screen = Screen.WHATSAPP; "trackers" -> App.screen = Screen.TRACKERS; "radar" -> { Trackers.demo(); App.screen = Screen.TRACKERS }; "help" -> App.screen = Screen.HELP; "scamreport" -> App.screen = Screen.SCAMREPORT; "apk" -> App.screen = Screen.APK; "eyes" -> App.screen = Screen.EYES; "accounts" -> App.screen = Screen.ACCOUNTS; "scammed" -> App.screen = Screen.SCAMMED }
+            i.getStringExtra("horus_question")?.let { q -> App.openQuestion(Question.entries.firstOrNull { it.name.equals(q, true) }) }
             if (i.getBooleanExtra("horus_autoscan", false)) App.startScan(deep = i.getBooleanExtra("horus_deep", true))
             if (i.getBooleanExtra("horus_rootmode", false)) { App.rootDetected = true; App.enableRoot() }
             if (i.hasExtra("horus_auto")) App.setAuto(i.getIntExtra("horus_auto", 0))
@@ -265,6 +267,7 @@ class MainActivity : ComponentActivity() {
                 val r = Analyzer.analyze(d, Intel.get(this))
                 Collector.saveSnapshot(d, r)
                 r.findings.forEach { f -> android.util.Log.i("HorusTest", "finding ${f.sev} ${f.key}") }
+                Question.entries.forEach { q -> val fs = Questions.findings(r, q); android.util.Log.i("HorusTest", "question $q ${Questions.state(fs)} ${fs.size}") }
                 r.doors.forEach { x -> android.util.Log.i("HorusTest", "door ${x.state} ${x.app}") }
                 d.apps.filter { it.pkg == d.defaultSms || it.pkg == d.webView }.forEach { a -> android.util.Log.i("HorusTest", "door-app ${a.pkg} code=${a.versionCode} age=${Doors.age(a, d.atMillis, d.buildTime)}") }
                 // the security-chip check ran without crashing; on the emulator it is software-attested, so it must say nothing
