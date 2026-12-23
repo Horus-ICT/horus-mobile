@@ -11,9 +11,11 @@ tapt() {
   xy=$(python3 - "$1" <<'PY'
 import re,sys,xml.etree.ElementTree as E
 t=sys.argv[1]
-for n in E.parse('/tmp/ui.xml').iter('node'):
-    if t in (n.get('text') or '') or t in (n.get('content-desc') or '') or (n.get('resource-id') or '').endswith('/' + t):
-        a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); print((a+c)//2,(b+d)//2); break
+ns=list(E.parse('/tmp/ui.xml').iter('node'))
+# the exact words first: a sentence that mentions a button is not the button
+hit=[n for n in ns if t==(n.get('text') or '')] or [n for n in ns if t in (n.get('text') or '') or t in (n.get('content-desc') or '') or (n.get('resource-id') or '').endswith('/' + t)]
+if hit:
+    a,b,c,d=map(int,re.findall(r'\d+',hit[0].get('bounds'))); print((a+c)//2,(b+d)//2)
 PY
 )
   if [ -n "$xy" ]; then adb shell input tap $xy; else echo "tapt: '$1' not found"; return 1; fi
