@@ -344,6 +344,8 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
                 if (Studio.on("whatsapp")) ListRow(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls"), L.t("اكشف تحويل مكالماتك وأمّن حساب واتساب", "اكشف تحويل مكالماتك وأمّن حساب واتساب", "Find call forwarding and secure your WhatsApp"), icon = R.drawable.ic_phone, onClick = { App.go(Screen.WHATSAPP) }, last = !Studio.on("report"))
                 ListRow(L.t("راجع حساباتك", "راجع حساباتك", "Review your accounts"), Accounts.done().values.maxOrNull()?.let { L.t("آخر مراجعة: ", "آخر مراجعة: ", "Last review: ") + dayLabel(it) } ?: L.t("هل دخل أحد على واتساب أو Google؟", "حد دخل على واتساب أو Google بتوعك؟", "Is anyone else in your WhatsApp or Google?"),
                     icon = R.drawable.ic_check_circle, onClick = { App.go(Screen.ACCOUNTS) })
+                ListRow(L.t("تعرّضت لنصب", "اتنصب عليّ", "I was scammed"), L.t("خطوات الساعة الأولى ومذكرة للبنك والبلاغ", "خطوات أول ساعة ومذكرة للبنك والبلاغ", "First-hour steps and a note for the bank"),
+                    icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.SCAMMED) }, last = !Studio.on("report"))
                 if (Studio.on("report")) ListRow(L.t("أبلغ عن احتيال", "بلّغ عن نصب", "Report a scam"), L.t("رابط أو رقم احتيال وصلك", "لينك أو رقم نصب جالك", "A scam link or number you received"), icon = R.drawable.ic_flag, onClick = { App.reportMsg = ""; App.go(Screen.SCAMREPORT) }, last = true)
             }
             }
@@ -352,7 +354,7 @@ fun ToolsScreen() = TabScreen(Tab.TOOLS) {
                 if (Studio.on("help")) ListRow(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), L.t("خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "خطة آمنة خطوة بخطوة، وأرقام المساعدة في مصر", "A safe plan step by step, and helplines in Egypt"), icon = R.drawable.ic_lifebuoy, onClick = { App.go(Screen.HELP) })
                 if (Studio.on("trackers")) ListRow(L.t("أجهزة التتبع بالبلوتوث", "أجهزة التتبع بالبلوتوث", "Bluetooth trackers"), L.t("أجهزة مثل AirTag قد تكون قريبة منك", "أجهزة زي AirTag ممكن تكون جنبك", "AirTag, SmartTag and Tile near you"), icon = R.drawable.ic_radar, onClick = { App.go(Screen.TRACKERS) })
                 ListRow(L.t("خريطة العيون", "خريطة العيون", "Map of eyes"), L.t("من يرى شاشتك وما تكتبه وصورك ورسائلك", "مين شايف شاشتك واللي بتكتبه وصورك ورسايلك", "Who can see your screen, typing, photos and messages"),
-                    icon = R.drawable.ic_mic, onClick = { App.go(Screen.EYES) }, last = true)
+                    icon = R.drawable.art_eye, onClick = { App.go(Screen.EYES) }, last = true)
             }
             SectionTitle(L.t("موبايلك", "موبايلك", "Your phone"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
@@ -387,7 +389,7 @@ fun ReportsScreen() = Backdrop {
                         Text(verdictTitle(r.verdict), color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text(scoreLine(r.score) + "  ·  " + dayLabel(r.atMillis), color = C.GoldLight, fontSize = 13.sp)
                     }
-                    Ico(R.drawable.ic_chev_left, C.Gold, 20.dp)
+                    Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Gold, 20.dp)
                 }
             }
             SectionTitle(L.t("آخر الفحوصات", "آخر الفحوصات", "Recent scans"))

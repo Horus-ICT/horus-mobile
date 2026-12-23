@@ -95,22 +95,37 @@ fun ScanningScreen() {
     ) else emptyList())
     val step = App.scanStep.coerceIn(0, steps.size)
     val prog by animateFloatAsState((step + 0.5f) / steps.size, tween(600), label = "p")
+    val pct = (prog.coerceIn(0f, 1f) * 100).toInt()
+    val safeCol = C.Safe
+    val goldCol = C.Gold
+    val trackCol = C.Line
     Backdrop {
         TopBar(L.t("فحص الجهاز", "فحص الجهاز", "Scanning"), null)
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            HorusEye(Modifier.width(72.dp).align(Alignment.CenterHorizontally).padding(top = 8.dp))
-            Text(L.t("جارٍ فحص الجهاز…", "جاري فحص الجهاز…", "Scanning the device…"), color = C.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(C.Line)) {
-                Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(C.Gold))
+            Box(Modifier.size(164.dp).align(Alignment.CenterHorizontally).padding(top = 8.dp), contentAlignment = Alignment.Center) {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                    drawArc(color = trackCol, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = stroke)
+                    drawArc(
+                        brush = Brush.sweepGradient(listOf(safeCol, goldCol, safeCol)),
+                        startAngle = -90f,
+                        sweepAngle = 360f * prog.coerceIn(0.06f, 1f),
+                        useCenter = false,
+                        style = stroke,
+                    )
+                }
+                HorusEye(Modifier.width(72.dp))
             }
+            Text("$pct%", color = C.Gold, fontFamily = Montserrat, fontSize = 30.sp, fontWeight = FontWeight.SemiBold, style = Ltr, modifier = Modifier.align(Alignment.CenterHorizontally))
+            Text(L.t("جارٍ فحص الجهاز…", "جاري فحص الجهاز…", "Scanning the device…"), color = C.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                 steps.forEachIndexed { i, s ->
                     val done = i < step; val now = i == step
                     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                         when {
                             done -> Ico(R.drawable.ic_check_circle, C.Safe, 20.dp)
-                            // a gold ring with a dot: plain to see in a still screenshot too, where a spinner can be caught mid-turn
-                            now -> Box(Modifier.size(20.dp).border(2.dp, C.Gold, CircleShape), contentAlignment = Alignment.Center) { Dot(C.Gold, 8.dp) }
+                            // a Faience/Gold ring with a dot: clear in both live view and still screenshots
+                            now -> Box(Modifier.size(20.dp).border(2.dp, C.Safe, CircleShape), contentAlignment = Alignment.Center) { Dot(C.Gold, 8.dp) }
                             else -> Ico(R.drawable.ic_circle, C.Line, 20.dp)
                         }
                         Spacer(Modifier.width(12.dp))
@@ -267,7 +282,7 @@ fun ResultScreen() {
     if (App.rootMsg.isNotEmpty() && App.screen == Screen.RESULT) {
         AlertDialog(
             onDismissRequest = { App.rootMsg = "" }, containerColor = C.Surface, textContentColor = C.Text, shape = RoundedCornerShape(12.dp),
-            text = { Text(App.rootMsg) }, confirmButton = { TextButton(onClick = { App.rootMsg = "" }) { Text("OK", color = C.GoldLight) } },
+            text = { Text(App.rootMsg) }, confirmButton = { TextButton(onClick = { App.rootMsg = "" }) { Text(L.t("حسنًا", "تمام", "OK"), color = C.GoldLight) } },
         )
     }
     confirm?.let { f ->

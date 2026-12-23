@@ -108,13 +108,22 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
             }
 
             SectionTitle(L.t("اللغة والمظهر", "اللغة والشكل", "Language and look"))
+            var themeOpen by remember { mutableStateOf(false) }
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
                 ListRow(L.t("اللغة", "اللغة", "Language"), langs.first { it.first == L.lang }.second, icon = R.drawable.ic_lang, onClick = { langOpen = !langOpen })
                 if (langOpen) FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     langs.forEach { (code, name) -> Choice(name, L.lang == code) { App.setLang(code) } }
                 }
-                ListRow(L.t("المظهر", "المظهر", "Appearance"), when (App.theme) { "light" -> L.t("فاتح", "فاتح", "Light"); "dark" -> L.t("داكن", "داكن", "Dark"); else -> L.t("مثل الهاتف", "زي الموبايل", "Match phone") },
-                    icon = R.drawable.ic_moon, onClick = { App.chooseTheme(when (App.theme) { "system" -> "dark"; "dark" -> "light"; else -> "system" }) }, last = true)
+                val themes = listOf(
+                    "system" to L.t("مثل الهاتف", "زي الموبايل", "Match phone"),
+                    "dark" to L.t("داكن", "داكن", "Dark"),
+                    "light" to L.t("فاتح", "فاتح", "Light"),
+                )
+                ListRow(L.t("المظهر", "المظهر", "Appearance"), themes.first { it.first == App.theme }.second,
+                    icon = R.drawable.ic_moon, onClick = { themeOpen = !themeOpen }, last = !themeOpen)
+                if (themeOpen) FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    themes.forEach { (code, name) -> Choice(name, App.theme == code) { App.chooseTheme(code) } }
+                }
             }
 
             // Horus review: hidden until Horus Studio switches it on by name
