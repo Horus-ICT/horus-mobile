@@ -216,6 +216,9 @@ A change to a security check must add or update a test that fails if the check i
 ## 13. Build and release
 
 - Pull request: build both flavours, unit tests, emulator smoke test, screenshots in release `preview-pr-N`.
+- Dependabot opens at most one grouped pull request a week for the build actions and one for the libraries. Kotlin,
+  Gradle and the Android plugin are left out because they only work in matching versions: raise them together by hand.
+  Actions are pinned to a commit. The Gradle action uses `cache-provider: basic` (open source); its default cache is closed code.
 - Merge to `main` (owner only): sign with the official key, check the signer SHA-256, publish the APK and
   `version.json` to `horus-mobile-releases`; the Play bundle is kept as the `play-aab` artifact.
 - A change to documentation only (`docs/**`, any `*.md`) or to the dev environment (`.devcontainer/**`) does not build

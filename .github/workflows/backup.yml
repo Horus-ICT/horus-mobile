@@ -89,7 +89,7 @@ jobs:
             gh issue create -R "$GITHUB_REPOSITORY" --assignee medhatsaif010 --title "Renew OneDrive access for backups" \
               --body "The OneDrive authorization is $days days old and may stop soon. On your computer run: rclone config reconnect od: then put the new rclone.conf content into the RCLONE_CONF secret, and set the ONEDRIVE_TOKEN_DATE variable to today's date." || true
           fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: tools/kv_dump.py
           sparse-checkout-cone-mode: false
