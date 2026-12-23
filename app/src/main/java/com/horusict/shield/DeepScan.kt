@@ -30,6 +30,8 @@ data class DeepData(
     val usageAccess: Boolean,
     val uploads: Map<String, Long>,
     val durationMs: Long,
+    /** Megabytes each app sent on each of the last seven days, oldest first; empty without Usage access. */
+    val uploadDays: Map<String, List<Long>> = emptyMap(),
 )
 
 /**
@@ -119,6 +121,7 @@ object DeepScan {
         progress(7)
         val usage = hasUsageAccess(ctx)
         val up = HashMap<String, Long>()
+        val days = HashMap<String, List<Long>>()
         if (usage) {
             try {
                 val nsm = ctx.getSystemService(Context.NETWORK_STATS_SERVICE) as NetworkStatsManager
@@ -136,9 +139,23 @@ object DeepScan {
                     val pk = try { pm.getPackagesForUid(uid) } catch (e: Exception) { null } ?: continue
                     if (pk.size == 1) up[pk[0]] = tx
                 }
+                val day = 24 * 3600_000L
+                val per = HashMap<Int, LongArray>()
+                for (n in 0 until 7) for (type in listOf(ConnectivityManager.TYPE_WIFI, ConnectivityManager.TYPE_MOBILE)) {
+                    try {
+                        val st = nsm.querySummary(type, null, start + n * day, start + (n + 1) * day)
+                        val b = NetworkStats.Bucket()
+                        while (st.hasNextBucket()) { st.getNextBucket(b); per.getOrPut(b.uid) { LongArray(7) }[n] += b.txBytes }
+                        st.close()
+                    } catch (e: Exception) { }
+                }
+                for ((uid, v) in per) {
+                    val pk = try { pm.getPackagesForUid(uid) } catch (e: Exception) { null } ?: continue
+                    if (pk.size == 1) days[pk[0]] = v.map { it / (1024 * 1024) }
+                }
             } catch (e: Exception) { }
         }
-        return DeepData(hashes, skipped, boot, dnsChecked, dnsBad, owner, profile, usage, up, System.currentTimeMillis() - started)
+        return DeepData(hashes, skipped, boot, dnsChecked, dnsBad, owner, profile, usage, up, System.currentTimeMillis() - started, days)
     }
 
 }

@@ -248,6 +248,16 @@ mkapk com.gbwhatsapp "GBWhatsApp"
 # a loan app from outside a store that was allowed to read the contacts
 mkapk com.example.sulfa "سلفة كاش" android.permission.READ_CONTACTS
 adb shell pm grant com.example.sulfa android.permission.READ_CONTACTS
+# an app that declares itself a monitoring tool, as Google Play requires
+mkdir -p /tmp/mon
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.kidwatch"><application android:hasCode="false" android:label="Kid Watch"><meta-data android:name="isMonitoringTool" android:value="child_monitoring"/></application></manifest>' > /tmp/mon/AndroidManifest.xml
+"${BT}aapt2" link -o /tmp/mon/u.apk -I "${PLAT}android.jar" --manifest /tmp/mon/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 && \
+"${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/mon/s.apk /tmp/mon/u.apk && adb install /tmp/mon/s.apk
+# one that calls itself company management but came from outside a store: the claim must not lower the finding
+mkdir -p /tmp/work
+printf '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.workwatch"><application android:hasCode="false" android:label="Work Watch"><meta-data android:name="isMonitoringTool" android:value="enterprise_management"/></application></manifest>' > /tmp/work/AndroidManifest.xml
+"${BT}aapt2" link -o /tmp/work/u.apk -I "${PLAT}android.jar" --manifest /tmp/work/AndroidManifest.xml --min-sdk-version 26 --target-sdk-version 34 && \
+"${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/work/s.apk /tmp/work/u.apk && adb install /tmp/work/s.apk
 # an outside-store app that can act as a bank card (no code, only what the manifest declares)
 mkdir -p /tmp/nfc/res/xml
 printf '<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android" android:requireDeviceUnlock="false"><aid-group android:category="payment"><aid-filter android:name="325041592E5359532E4444463031"/></aid-group></host-apdu-service>' > /tmp/nfc/res/xml/apdu.xml
@@ -342,6 +352,8 @@ adb shell appops set $P GET_USAGE_STATS default
 adb uninstall io.telda.app || true
 adb uninstall com.example.cardrelay || true
 adb uninstall com.example.sulfa || true
+adb uninstall com.example.kidwatch || true
+adb uninstall com.example.workwatch || true
 # network watch: allow the VPN as the person would, start it, look up a name it treats as a control server, stop it
 adb shell appops set $P ACTIVATE_VPN allow
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch true
@@ -403,6 +415,8 @@ need "fake-finance:com.example.fakepay"
 need "eg-official-outside:com.egyptianbanks.instapay"
 need "finding HIGH nfc-relay:com.example.cardrelay"
 need "finding HIGH loan-data:com.example.sulfa"
+need "finding HIGH monitoring-tool:com.example.kidwatch"
+need "finding HIGH monitoring-tool:com.example.workwatch"
 need "eyes SCREEN=.* CONTACTS=[^ ]*com.example.sulfa"
 need "whatsapp-mod:com.gbwhatsapp"
 need "bankapp com.egyptianbanks.instapay OUTSIDE"

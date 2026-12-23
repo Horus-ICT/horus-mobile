@@ -112,6 +112,8 @@ data class AppInfo(
     val nfcPay: Boolean = false,
     /** "All files access" is on for this app (Android 11+). */
     val allFiles: Boolean = false,
+    /** The "isMonitoringTool" value Google Play requires from monitoring apps; null when the app declares none. */
+    val monitor: String? = null,
 )
 
 data class Snapshot(
