@@ -44,7 +44,7 @@ jobs:
       - name: Check everything
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/health.py
+        run: python3 tools/test_judge_intel.py && python3 tools/test_judge_headers.py && python3 tools/health.py
       - name: Send the waiting Horus review alerts to the team
         # The site emails critical alerts at once; high alerts wait for an hourly digest, and this call makes sure
         # it goes out even when no phone talks to the site. Nothing is sent from here and nothing comes back but a count.
@@ -60,7 +60,8 @@ jobs:
       - name: Tell the owner when something is red
         env:
           GH_TOKEN: ${{ github.token }}
-          OWNER: ${{ github.repository_owner }}
+          # a person, not github.repository_owner: that is the Horus-ICT organisation now, and an issue cannot be assigned to it
+          OWNER: medhatsaif010
         run: |
           python3 - <<'PY'
           import json, os, subprocess
@@ -76,7 +77,10 @@ jobs:
               body = f"Horus Shield needs your attention:\n\n{lines}\n\nDetails in Horus Studio: https://horusict.com/studio/#health"
               key = "|".join(sorted(c["id"] for c in bad))
               if cur is None:
-                  gh("issue", "create", "--title", "🔴 Horus Shield needs your attention", "--label", "health", "--assignee", os.environ["OWNER"], "--body", body + f"\n\n<!-- {key} -->")
+                  new = ["gh", "issue", "create", "--title", "🔴 Horus Shield needs your attention", "--label", "health", "--body", body + f"\n\ncc @{os.environ['OWNER']}\n\n<!-- {key} -->"]
+                  # an alert that cannot be sent must fail the run, not disappear
+                  if subprocess.run([*new, "--assignee", os.environ["OWNER"]]).returncode:
+                      subprocess.run(new, check=True)
               elif f"<!-- {key} -->" not in cur["body"]:
                   gh("issue", "edit", str(cur["number"]), "--body", body + f"\n\n<!-- {key} -->")
                   gh("issue", "comment", str(cur["number"]), "--body", "What needs your attention changed:\n\n" + lines)

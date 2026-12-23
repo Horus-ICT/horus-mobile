@@ -7,6 +7,8 @@ Standard library only.
 """
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone, date
+from judge_headers import PAGES, judge_headers
+from judge_intel import judge_intel
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Horus-ICT/horus-mobile")
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -56,6 +58,23 @@ elif code in (403, 503) and ("challenge" in body.lower() or "cf-" in body.lower(
         "In Cloudflare: Security > Settings, turn off Under Attack Mode and Bot Fight Mode.")
 else:
     add("site", "bad", "Website is down", f"horusict.com answered {code or 'nothing'}.", "Open Cloudflare and check the latest site deployment in Workers & Pages.")
+
+# 1b. the site's security headers, as visitors really get them (tools/judge_headers.py)
+missing, read = [], 0
+for path in PAGES:
+    try:
+        req = urllib.request.Request(SITE + path, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            missing += [f"{path}: {m}" for m in judge_headers(path, r.headers)]
+            read += 1
+    except Exception:
+        continue      # a page that does not open is another check's news
+if missing:
+    add("headers", "bad", "The website lost a protection setting", " · ".join(missing)[:300], "Ask Claude to compare site/_headers with what Cloudflare serves.")
+elif read == len(PAGES):
+    add("headers", "ok", "Website protection settings are in place", "Security headers checked on the home, download and Studio pages.")
+else:
+    add("headers", "warn", "Could not check every page's protection settings", f"{read} of {len(PAGES)} pages opened.")
 
 # 2. the download link and the file behind it
 # Since site #16 (2026-12-10) /download goes to the download-by-code page /get/, which hands out the APK
@@ -211,23 +230,23 @@ if TOKEN:
     try:
         rel = api("/repos/Horus-ICT/horus-intel/releases/tags/intel")
         pk = next((x for x in rel["assets"] if x["name"] == "horus-intel.json"), None)
-        lg = next((x for x in rel["assets"] if x["name"] == "build.log"), None)
         if not pk:
             add("intel", "bad", "Threat intel pack is missing", "The intel release has no horus-intel.json.", "Run \"Horus threat-intel pack\" in the horus-intel repository's Actions.")
         else:
             age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(pk["updated_at"].replace("Z", "+00:00"))).total_seconds() / 3600
-            log = ""
-            if lg:
-                req = urllib.request.Request(lg["url"], headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/octet-stream", "User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=40) as r:
-                    log = r.read(200_000).decode("utf-8", "replace")
-            kept = [l.strip() for l in log.splitlines() if "keeping yesterday" in l or "skipped" in l]
-            if age_h > 36:
-                add("intel", "bad", "Threat intel is out of date", f"Last update {int(age_h)} hours ago.", "Open the horus-intel repository's Actions and check the failed \"Horus threat-intel pack\" run.")
-            elif kept:
-                add("intel", "warn", "Threat intel updated, but some sources were down", " · ".join(kept)[:300], "Phones keep yesterday's data for those sources. If it repeats for days, ask Claude to check the source.")
-            else:
-                add("intel", "ok", "Threat intel is up to date", f"Updated {int(age_h)} hours ago ({pk['size'] // 1024} KB).")
+
+            def asset(name):
+                x = next((x for x in rel["assets"] if x["name"] == name), None)
+                if not x:
+                    return b""
+                req = urllib.request.Request(x["url"], headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/octet-stream", "User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    return r.read(60_000_000)
+            log = asset("build.log").decode("utf-8", "replace")
+            kept = [l.strip() for l in log.splitlines() if "keeping yesterday" in l or "skipped" in l or l.startswith("STALE:")]
+            kept = [l.removeprefix("STALE:").strip() for l in kept]
+            st = asset("intel-status.json")
+            add("intel", *judge_intel(age_h, pk["size"] // 1024, json.loads(asset("horus-intel.json")).get("stats", {}), json.loads(st) if st else None, kept))
     except Exception as e:
         add("intel", "warn", "Could not read the threat intel status", str(e)[:120])
 
