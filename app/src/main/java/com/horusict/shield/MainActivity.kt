@@ -124,6 +124,22 @@ class MainActivity : ComponentActivity() {
         App.recheck()
     }
 
+    private var refusedAt = 0L
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (!OverlayGuard.refuses(App.screen, ev.flags)) return super.dispatchTouchEvent(ev)
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - refusedAt > 4_000) {
+            refusedAt = now
+            android.widget.Toast.makeText(this, L.t(
+                "تطبيق آخر يعرض نافذة فوق حورس شيلد، لذلك أوقفنا اللمس في هذه الشاشة. أغلق الفقاعات أو فلتر الشاشة ثم حاول مجددًا.",
+                "فيه برنامج تاني حاطط شاشة فوق حورس شيلد، فوقفنا اللمس في الشاشة دي. اقفل الفقاعات أو فلتر الشاشة وجرّب تاني.",
+                "Another app is showing a window over Horus Shield, so touches are off on this screen. Close bubbles or screen filters and try again.",
+            ), android.widget.Toast.LENGTH_LONG).show()
+        }
+        return true
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
