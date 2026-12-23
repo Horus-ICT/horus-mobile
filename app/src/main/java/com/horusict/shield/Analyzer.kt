@@ -285,6 +285,14 @@ object Analyzer {
         // 3g. a keyboard from outside a store sees every password typed
         for (a in user) if (a.pkg !in stalkerPkgs) Eyes.keyboardFinding(d, a, isSide(a), name(a.pkg), inst(a))?.let { findings.add(it) }
 
+        // 3h. monitoring apps by their own declaration, then by behaviour
+        for (a in user) {
+            if (a.pkg in stalkerPkgs) continue
+            val said = WatchRules.declared(a, name(a.pkg), inst(a), isSide(a))
+            if (said != null) findings.add(said)
+            else if (a.pkg !in finHits && a.pkg !in bankerPkgs && WatchRules.pattern(a, d, isSide(a))) findings.add(WatchRules.patternFinding(a, d, name(a.pkg), inst(a)))
+        }
+
         // 4. powerful access
         val skip = stalkerPkgs + hidden + finHits + bankerPkgs
         val accUser = user.filter { it.pkg in d.accessibility && it.pkg !in skip }
@@ -550,6 +558,10 @@ object Analyzer {
                     todo = L.t("إن لم تكن تعرف ما يرفعه هذا التطبيق، فاحذفه.", "لو مش عارف التطبيق ده بيرفع إيه، امسحه.", "If you do not know what this app uploads, uninstall it."),
                     evidence = listOf("${L.t("التطبيق", "التطبيق", "App")}: ${name(a.pkg)}", "Upload: ${tx / (1024 * 1024)} MB / 7d"), fixes = listOf(Fix.APP_SETTINGS, Fix.UNINSTALL),
                 ))
+            }
+            for (a in user) {
+                val days = deep.uploadDays[a.pkg] ?: continue
+                if (a.pkg !in stalkerPkgs && WatchRules.drip(a, d, isSide(a), days)) findings.add(WatchRules.dripFinding(a, days, name(a.pkg)))
             }
             val debugSigned = user.filter { isSide(it) && it.certSubjects.any { s -> s.contains("CN=Android Debug", true) } && it.pkg !in skip }
             if (debugSigned.isNotEmpty()) findings.add(Finding(
