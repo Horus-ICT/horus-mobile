@@ -7,6 +7,7 @@ Standard library only.
 """
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone, date
+from judge_intel import judge_intel
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Horus-ICT/horus-mobile")
 TOKEN = os.environ.get("GH_TOKEN", "")
@@ -211,23 +212,23 @@ if TOKEN:
     try:
         rel = api("/repos/Horus-ICT/horus-intel/releases/tags/intel")
         pk = next((x for x in rel["assets"] if x["name"] == "horus-intel.json"), None)
-        lg = next((x for x in rel["assets"] if x["name"] == "build.log"), None)
         if not pk:
             add("intel", "bad", "Threat intel pack is missing", "The intel release has no horus-intel.json.", "Run \"Horus threat-intel pack\" in the horus-intel repository's Actions.")
         else:
             age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(pk["updated_at"].replace("Z", "+00:00"))).total_seconds() / 3600
-            log = ""
-            if lg:
-                req = urllib.request.Request(lg["url"], headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/octet-stream", "User-Agent": UA})
-                with urllib.request.urlopen(req, timeout=40) as r:
-                    log = r.read(200_000).decode("utf-8", "replace")
-            kept = [l.strip() for l in log.splitlines() if "keeping yesterday" in l or "skipped" in l]
-            if age_h > 36:
-                add("intel", "bad", "Threat intel is out of date", f"Last update {int(age_h)} hours ago.", "Open the horus-intel repository's Actions and check the failed \"Horus threat-intel pack\" run.")
-            elif kept:
-                add("intel", "warn", "Threat intel updated, but some sources were down", " · ".join(kept)[:300], "Phones keep yesterday's data for those sources. If it repeats for days, ask Claude to check the source.")
-            else:
-                add("intel", "ok", "Threat intel is up to date", f"Updated {int(age_h)} hours ago ({pk['size'] // 1024} KB).")
+
+            def asset(name):
+                x = next((x for x in rel["assets"] if x["name"] == name), None)
+                if not x:
+                    return b""
+                req = urllib.request.Request(x["url"], headers={"Authorization": f"Bearer {TOKEN}", "Accept": "application/octet-stream", "User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=90) as r:
+                    return r.read(60_000_000)
+            log = asset("build.log").decode("utf-8", "replace")
+            kept = [l.strip() for l in log.splitlines() if "keeping yesterday" in l or "skipped" in l or l.startswith("STALE:")]
+            kept = [l.removeprefix("STALE:").strip() for l in kept]
+            st = asset("intel-status.json")
+            add("intel", *judge_intel(age_h, pk["size"] // 1024, json.loads(asset("horus-intel.json")).get("stats", {}), json.loads(st) if st else None, kept))
     except Exception as e:
         add("intel", "warn", "Could not read the threat intel status", str(e)[:120])
 
