@@ -45,6 +45,8 @@ enum class Fix {
     APP_SETTINGS, UNINSTALL, ACCESSIBILITY, SECURITY, NOTIFICATIONS, UPDATE, LOCK,
     DEVELOPER, NETWORK, VPN, UNKNOWN_SOURCES,
     ROOT_STOP, ROOT_DISABLE, ROOT_BLOCKNET,
+    /** The app's own page on Google Play; Google Play's list of waiting updates. */
+    STORE_APP, STORE_UPDATES,
 }
 
 data class Finding(
@@ -90,6 +92,8 @@ data class ScanResult(
     val iocCount: Int,
     /** Titles of the findings that decided the verdict (Verdict.basis), shown as "why we say this". */
     val basis: List<String> = emptyList(),
+    /** Where content from strangers comes in, and whether it is up to date (Doors.kt). */
+    val doors: List<Door> = emptyList(),
 )
 
 data class AppInfo(
@@ -114,6 +118,10 @@ data class AppInfo(
     val allFiles: Boolean = false,
     /** The "isMonitoringTool" value Google Play requires from monitoring apps; null when the app declares none. */
     val monitor: String? = null,
+    val versionCode: Long = 0L,
+    /** When the app was last installed or updated; a fixed old date for an untouched system app (Doors.age). */
+    val lastUpdate: Long = 0L,
+    val enabled: Boolean = true,
 )
 
 data class Snapshot(
@@ -165,6 +173,9 @@ data class DeviceData(
     /** When the bait file's link was first opened (Canary.kt), 0 if never or not switched on. */
     val baitOpenedAt: Long = 0L,
     val baitCountry: String = "",
+    /** The app that draws web pages inside other apps, and when this system image was built. */
+    val webView: String? = null,
+    val buildTime: Long = 0L,
 )
 
 data class Signal(val level: String, val text: String)

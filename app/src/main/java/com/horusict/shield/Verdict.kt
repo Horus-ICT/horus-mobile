@@ -22,7 +22,7 @@ object Verdict {
 
     private fun isCompromise(f: Finding) = (f.sev == Sev.CRIT && f.ioc) || f.key == "boot-failed"
     private fun isSuspicious(f: Finding) = f.ioc || f.key in TAMPER
-    private fun isExposure(f: Finding) = f.key in EXPOSURE || (f.key == "android-patch" && f.sev == Sev.HIGH)
+    private fun isExposure(f: Finding) = f.key in EXPOSURE || f.key.startsWith("app-flaw-used:") || (f.key == "android-patch" && f.sev == Sev.HIGH)
 
     fun of(findings: List<Finding>): String = when {
         findings.any(::isCompromise) -> "compromised"

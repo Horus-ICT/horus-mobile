@@ -412,6 +412,9 @@ object Analyzer {
         // no update is coming for this Android version: one finding with a plan, instead of "update your phone".
         // Judged before the patch date is needed: a phone that hides or garbles its date is the one that needs it most.
         val ended = Support.judge(d.sdk, d.release, patchAge, shown)
+        // apps that open what strangers send: a known flaw, or updates that stopped altogether
+        val doors = Doors.judge(d, intel.appFloors, patchAge, shown)
+        findings.addAll(doors.findings)
         if (ended != null) findings.add(ended.copy(evidence = ended.evidence + missingLine))
         if (patch != null && patchAge != null) {
             // with the plan above, "update your phone" would only repeat it
@@ -753,6 +756,7 @@ object Analyzer {
             appCount = d.apps.size, userAppCount = user.size, intelDate = intel.date,
             deep = d.deep != null, iocCount = sorted.count { it.ioc },
             basis = Verdict.basis(sorted).map { it.title },
+            doors = doors.doors,
         )
     }
 }
