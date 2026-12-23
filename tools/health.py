@@ -7,6 +7,7 @@ Standard library only.
 """
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timezone, date
+from judge_headers import PAGES, judge_headers
 from judge_intel import judge_intel
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "Horus-ICT/horus-mobile")
@@ -57,6 +58,23 @@ elif code in (403, 503) and ("challenge" in body.lower() or "cf-" in body.lower(
         "In Cloudflare: Security > Settings, turn off Under Attack Mode and Bot Fight Mode.")
 else:
     add("site", "bad", "Website is down", f"horusict.com answered {code or 'nothing'}.", "Open Cloudflare and check the latest site deployment in Workers & Pages.")
+
+# 1b. the site's security headers, as visitors really get them (tools/judge_headers.py)
+missing, read = [], 0
+for path in PAGES:
+    try:
+        req = urllib.request.Request(SITE + path, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=40) as r:
+            missing += [f"{path}: {m}" for m in judge_headers(path, r.headers)]
+            read += 1
+    except Exception:
+        continue      # a page that does not open is another check's news
+if missing:
+    add("headers", "bad", "The website lost a protection setting", " · ".join(missing)[:300], "Ask Claude to compare site/_headers with what Cloudflare serves.")
+elif read == len(PAGES):
+    add("headers", "ok", "Website protection settings are in place", "Security headers checked on the home, download and Studio pages.")
+else:
+    add("headers", "warn", "Could not check every page's protection settings", f"{read} of {len(PAGES)} pages opened.")
 
 # 2. the download link and the file behind it
 # Since site #16 (2026-12-10) /download goes to the download-by-code page /get/, which hands out the APK

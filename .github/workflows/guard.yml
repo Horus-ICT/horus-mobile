@@ -44,7 +44,7 @@ jobs:
       - name: Check everything
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 tools/test_judge_intel.py && python3 tools/health.py
+        run: python3 tools/test_judge_intel.py && python3 tools/test_judge_headers.py && python3 tools/health.py
       - name: Send the waiting Horus review alerts to the team
         # The site emails critical alerts at once; high alerts wait for an hourly digest, and this call makes sure
         # it goes out even when no phone talks to the site. Nothing is sent from here and nothing comes back but a count.
