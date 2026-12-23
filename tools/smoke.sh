@@ -490,4 +490,29 @@ adb logcat -d -b crash | grep -iE "horusict|FATAL EXCEPTION" -A20 > shots/crash.
 adb logcat -d | grep -iE "horusict|AndroidRuntime|FATAL" > shots/logcat.txt || true
 pidof_out=$(adb shell pidof $P); echo "pid: $pidof_out" >> shots/package.txt
 if grep -q "FATAL EXCEPTION" shots/crash.txt; then echo "FAIL crash" >> shots/assert.txt; FAIL=1; fi
+# The build people get is optimised further than the debug build tested above (Android does not optimise a debuggable
+# app), so it is opened here too before it can be published. On a pull request it has no signature: a copy is signed with
+# the public test key, for this emulator only. On main the officially signed file is used as it is.
+release_opens() {
+  local f=app-release.apk
+  [ -f $f ] || { echo "no app-release.apk"; return 1; }
+  if ! "${BT}apksigner" verify $f >/dev/null 2>&1; then
+    "${BT}zipalign" -f 4 $f /tmp/rel-z.apk && "${BT}apksigner" sign --ks app/horus-test.keystore --ks-pass pass:android --out /tmp/rel-s.apk /tmp/rel-z.apk || return 1
+    f=/tmp/rel-s.apk
+  fi
+  adb uninstall $P; adb logcat -b crash -c
+  adb install $f || return 1
+  adb shell am start -n $A; shot 90-release-welcome 8
+  tapt "Start" || tapt "نبدأ" || tapt "ابدأ" || return 1
+  sleep 3; tapt "Allow" || true
+  shot 91-release-home 4
+  # what other apps hand to it: a message, a web link and an app file each open a different part of the code
+  adb shell "am start -n $A -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Your parcel is waiting, pay at https://egyptpost-pay.top/x'"; shot 92-release-message 5
+  # then 600 random taps and swipes inside the app, the same ones every time
+  adb shell monkey -p $P -s 7 --throttle 80 --pct-syskeys 0 --pct-appswitch 0 --ignore-security-exceptions 600 > shots/release-monkey.txt 2>&1
+  adb shell am start -n $A; shot 93-release-end 4
+  adb logcat -d -b crash | grep -iE "horusict|FATAL EXCEPTION" -A20 > shots/release-crash.txt || true
+  ! grep -q "$P" shots/release-crash.txt && [ -n "$(adb shell pidof $P)" ]
+}
+if release_opens; then echo "PASS release build opens" >> shots/assert.txt; else echo "FAIL release build opens" >> shots/assert.txt; FAIL=1; cat shots/release-crash.txt; fi
 exit $FAIL

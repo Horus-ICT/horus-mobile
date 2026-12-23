@@ -11,7 +11,7 @@ Working rules for every change are in [CLAUDE.md](../CLAUDE.md); read them first
 | | |
 | --- | --- |
 | Language and UI | Kotlin, Jetpack Compose (Material 3), single activity |
-| Android | minSdk 26 (Android 8), target and compile SDK 35 |
+| Android | minSdk 26 (Android 8), target SDK 35, compile SDK 37.1 |
 | Libraries | AndroidX (Compose, Activity, Core), Kotlin coroutines, WorkManager. **No third-party SDKs**: no analytics, no ads, no crash reporter |
 | Design rules | Scans run on the phone; read-only (fix buttons open system settings); every string in English, Arabic (MSA) and Egyptian Arabic; never "you are protected", say "no signs found" |
 | Builds | Flavour dimension `dist`: `direct` (GitHub APK, self-update, optional root tools) and `play` (Google Play, neither) |
@@ -201,7 +201,7 @@ all three languages.
 | Kind | Where | Run |
 | --- | --- | --- |
 | Unit tests | `app/src/test` (and `app/src/testDirect` for `UpdaterTest`) | `gradle testDirectDebugUnitTest` |
-| Emulator journey | `tools/smoke.sh` (API 34, direct debug APK) | CI on every pull request and push |
+| Emulator journey | `tools/smoke.sh` (API 34): the direct debug APK, then the release APK is opened, given a message and 600 random touches before it can be published | CI on every pull request and push |
 | Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
 | QR check | `QrCheckTest`: codes drawn and read back (also inverted), real payload formats; other schemes must never count as links. Smoke: `qr checks=4/4`, a PNG read end to end (`qr LINK`, shot `44-qr-eg`) | Unit tests, CI |
 | App check | `ApkFileTest` (hidden code, app inside app, altered headers; hostile files never crash or accuse), `ApkCheckTest` (danger and suspicious cases must stay so; an ordinary app has no signs). Smoke: the test apps' own APKs are read end to end (`apk danger com.example.fakepay brand=InstaPay`, `apk danger com.gbwhatsapp`, a harmless app built like a dropper, shots `45-apk-eg` and `47-apk-packed-eg`) | Unit tests, CI |
@@ -225,7 +225,7 @@ A change to a security check must add or update a test that fails if the check i
 - A change to documentation only (`docs/**`, any `*.md`) or to the dev environment (`.devcontainer/**`) does not build
   or publish: `build.yml` ignores those paths.
 - Ready-made environment: open the repository in GitHub Codespaces (Code > Codespaces > Create) or in VS Code Dev
-  Containers. `.devcontainer/` installs JDK 17, Gradle 8.11.1 and Android SDK 35 (pinned download, SHA-256 checked),
+  Containers. `.devcontainer/` installs JDK 17, Gradle 9.6.0 and Android SDK 37.1 (pinned download, SHA-256 checked),
   then `gradle testDirectDebugUnitTest` and `gradle assembleDirectDebug` work as in CI. It holds no keys: release
   builds happen only in CI. The emulator test still runs in CI (Codespaces has no hardware acceleration).
 - Never push to `main`. Never touch the release keystore, the intel key or Actions secrets.

@@ -18,7 +18,7 @@ updates:
       libraries:
         patterns: ["*"]
     ignore:
-      # Kotlin, Gradle and the Android plugin only work in matching versions (Kotlin 2.5 needs Gradle 8.14 or newer),
+      # Kotlin, Gradle and the Android plugin only work in matching versions (see build.gradle.kts),
       # so they are raised together by hand. Security updates are not affected by this list.
       - dependency-name: "org.jetbrains.kotlin*"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
