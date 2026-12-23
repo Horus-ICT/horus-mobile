@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Minimalist Geometric Scarab: symbol of vigilance and protection tools -->
+    <path
+        android:pathData="M12,6.5 C15,6.5 17,9 17,12.5 C17,16.5 14.8,19.5 12,19.5 C9.2,19.5 7,16.5 7,12.5 C7,9 9,6.5 12,6.5 Z"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,6.5 L12,19.5 M7.3,11 L16.7,11"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M9.5,6.5 L8,4 M14.5,6.5 L16,4 M7,10 L4,8.5 M17,10 L20,8.5 M7,14.5 L4,16 M17,14.5 L20,16"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

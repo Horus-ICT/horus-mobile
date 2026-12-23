@@ -12,6 +12,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -71,30 +72,39 @@ class MainActivity : ComponentActivity() {
                                 if (App.screen != Screen.HOME) App.splash = false
                                 else { kotlinx.coroutines.delay(400); App.splash = false }
                             }
-                            if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else when (App.screen) {
-                                Screen.HOME -> HomeScreen()
-                                Screen.PROTECT -> com.horusict.shield.ui.ProtectScreen()
-                                Screen.SCANNING -> ScanningScreen()
-                                Screen.RESULT -> ResultScreen()
-                                Screen.LINK -> LinkScreen()
-                                Screen.SETTINGS -> com.horusict.shield.ui.SettingsScreen()
-                                Screen.TOOLS -> com.horusict.shield.ui.ToolsScreen()
-                                Screen.REPORTS -> com.horusict.shield.ui.ReportsScreen()
-                                Screen.ABOUT -> AboutScreen()
-                                Screen.REVIEW -> com.horusict.shield.ui.ReviewScreen()
-                                Screen.LEGAL -> com.horusict.shield.ui.LegalScreen()
-                                Screen.ASK -> com.horusict.shield.ui.AskScreen()
-                                Screen.BANKAPPS -> com.horusict.shield.ui.BankAppsScreen()
-                                Screen.REPAIR -> com.horusict.shield.ui.RepairScreen()
-                                Screen.WHATSAPP -> com.horusict.shield.ui.WhatsAppScreen()
-                                Screen.TRACKERS -> com.horusict.shield.ui.TrackersScreen()
-                                Screen.HELP -> com.horusict.shield.ui.HelpScreen()
-                                Screen.SCAMREPORT -> com.horusict.shield.ui.ScamReportScreen()
-                                Screen.TIMELINE -> com.horusict.shield.ui.TimelineScreen()
-                                Screen.APK -> com.horusict.shield.ui.ApkScreen()
-                                Screen.EYES -> com.horusict.shield.ui.EyesScreen()
-                                Screen.ACCOUNTS -> com.horusict.shield.ui.AccountsScreen()
-                                Screen.SCAMMED -> com.horusict.shield.ui.ScammedScreen()
+                            if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else androidx.compose.animation.AnimatedContent(
+                                targetState = App.screen,
+                                transitionSpec = {
+                                    androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) togetherWith
+                                        androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(130))
+                                },
+                                label = "horus_nav",
+                            ) { target ->
+                                when (target) {
+                                    Screen.HOME -> HomeScreen()
+                                    Screen.PROTECT -> com.horusict.shield.ui.ProtectScreen()
+                                    Screen.SCANNING -> ScanningScreen()
+                                    Screen.RESULT -> ResultScreen()
+                                    Screen.LINK -> LinkScreen()
+                                    Screen.SETTINGS -> com.horusict.shield.ui.SettingsScreen()
+                                    Screen.TOOLS -> com.horusict.shield.ui.ToolsScreen()
+                                    Screen.REPORTS -> com.horusict.shield.ui.ReportsScreen()
+                                    Screen.ABOUT -> AboutScreen()
+                                    Screen.REVIEW -> com.horusict.shield.ui.ReviewScreen()
+                                    Screen.LEGAL -> com.horusict.shield.ui.LegalScreen()
+                                    Screen.ASK -> com.horusict.shield.ui.AskScreen()
+                                    Screen.BANKAPPS -> com.horusict.shield.ui.BankAppsScreen()
+                                    Screen.REPAIR -> com.horusict.shield.ui.RepairScreen()
+                                    Screen.WHATSAPP -> com.horusict.shield.ui.WhatsAppScreen()
+                                    Screen.TRACKERS -> com.horusict.shield.ui.TrackersScreen()
+                                    Screen.HELP -> com.horusict.shield.ui.HelpScreen()
+                                    Screen.SCAMREPORT -> com.horusict.shield.ui.ScamReportScreen()
+                                    Screen.TIMELINE -> com.horusict.shield.ui.TimelineScreen()
+                                    Screen.APK -> com.horusict.shield.ui.ApkScreen()
+                                    Screen.EYES -> com.horusict.shield.ui.EyesScreen()
+                                    Screen.ACCOUNTS -> com.horusict.shield.ui.AccountsScreen()
+                                    Screen.SCAMMED -> com.horusict.shield.ui.ScammedScreen()
+                                }
                             }
                         }
                     }

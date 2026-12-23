@@ -359,8 +359,8 @@ fun BottomBar(current: Tab, onSelect: (Tab) -> Unit) {
                     Box {
                         Ico(when (t) {
                             Tab.SECURITY -> if (sel) R.drawable.ic_home_filled else R.drawable.ic_home
-                            Tab.PROTECT -> R.drawable.ic_shield_pulse
-                            Tab.TOOLS -> R.drawable.ic_grid
+                            Tab.PROTECT -> R.drawable.ic_horus_wing
+                            Tab.TOOLS -> R.drawable.ic_horus_scarab
                             Tab.SETTINGS -> R.drawable.ic_gear
                         }, col, 24.dp)
                         if (t == Tab.PROTECT && com.horusict.shield.Guard.on) {
