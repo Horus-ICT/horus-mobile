@@ -23,6 +23,8 @@ object ApkCheck {
         val certSha1: List<String>,
         val certSubjects: List<String>,
         val sha256: String,
+        /** How the file is built (ApkFile). */
+        val shape: ApkFile.Shape = ApkFile.Shape(),
     )
 
     data class Result(val verdict: String, val signals: List<Signal>, val brand: String?)
@@ -113,6 +115,34 @@ object ApkCheck {
             "يطلب أن يصبح «مسؤول الجهاز»، فيصعب حذفه ويستطيع قفل الهاتف أو مسحه.",
             "بيطلب يبقى «مسؤول الجهاز»، فيبقى صعب يتمسح ويقدر يقفل الموبايل أو يمسحه.",
             "It asks to become a device admin, which makes it hard to remove and lets it lock or wipe the phone.")
+        if (f.accessibility && (P + "FOREGROUND_SERVICE_MEDIA_PROJECTION") in f.perms) warn(
+            "يطلب رؤية شاشتك والتحكم فيها معًا، مثل برامج التحكم عن بُعد. إن طلب منك متصل تثبيته فالأغلب أنها عملية نصب: أغلق المكالمة.",
+            "بيطلب يشوف شاشتك ويتحكم فيها مع بعض، زي برامج التحكم عن بعد. لو حد كلمك وطلب تسطّبه فالأغلب إنه نصب: اقفل المكالمة.",
+            "It asks to see your screen and control it, like remote-control apps. If a caller told you to install it, it is most likely a scam: hang up.")
+
+        // how the file is built. Packing alone is only a note: some honest companies, banks included, protect their code this way
+        val installs = (P + "REQUEST_INSTALL_PACKAGES") in f.perms
+        if (f.shape.hidden) {
+            if (official == null && (f.accessibility || sms || f.notifListener || f.deviceAdmin || installs)) warn(
+                "يخفي معظم الكود الخاص به، فلا يمكن معرفة ما يفعله، ويطلب في الوقت نفسه صلاحيات خطيرة. البرامج الخبيثة تتخفى هكذا كثيرًا.",
+                "مخبّي معظم الكود بتاعه، فمحدش يقدر يعرف بيعمل إيه، وفي نفس الوقت بيطلب صلاحيات خطيرة. البرامج الخبيثة بتستخبى كده كتير.",
+                "It hides most of its code, so what it does cannot be read, and it also asks for dangerous access. Malware often hides this way.")
+            else note(
+                "يخفي معظم الكود الخاص به، فلم نستطع قراءة ما يفعله. بعض الشركات تفعل ذلك لحماية برامجها، والبرامج الخبيثة تفعله أيضًا.",
+                "مخبّي معظم الكود بتاعه، فمقدرناش نقرا بيعمل إيه. فيه شركات بتعمل كده علشان تحمي برامجها، والبرامج الخبيثة بتعمله كمان.",
+                "It hides most of its code, so we could not read what it does. Some companies do this to protect their apps, and malware does it too.")
+        }
+        if (f.shape.carried.isNotEmpty()) {
+            if (installs) warn(
+                "يحمل بداخله تطبيقًا آخر كاملًا ويطلب إذن تثبيت التطبيقات. هكذا تعمل التطبيقات التي تزرع برنامجًا خبيثًا بعد تثبيتها.",
+                "شايل جواه تطبيق تاني كامل وبيطلب إذن يسطّب تطبيقات. دي طريقة التطبيقات اللي بتزرع برنامج خبيث بعد ما تتسطّب.",
+                "It carries another complete app inside and asks to install apps. That is how apps that plant malware after installing work.")
+            else note("يحمل بداخله تطبيقًا آخر كاملًا.", "شايل جواه تطبيق تاني كامل.", "It carries another complete app inside.")
+        }
+        if (f.shape.tampered.isNotEmpty()) warn(
+            "بنية هذا الملف محرّفة بحيث تفشل برامج الفحص في قراءته. أدوات صنع التطبيقات العادية لا تفعل ذلك.",
+            "تركيبة الملف ده متلعوب فيها علشان برامج الفحص متعرفش تقراه. أدوات عمل التطبيقات العادية مش بتعمل كده.",
+            "This file was altered so that checking tools fail to read it. Ordinary app-building tools do not do that.")
         // storage access alone still reaches photos on Android 12 and older
         if (official == null && LoanRules.isLoan(f.label, f.pkg)) LoanRules.reach(f.perms, sdk).takeIf { it.isNotEmpty() }?.let { r -> warn(
             "تطبيق قروض يطلب: ${r.joinToString("، ")}. سياسة Google Play تمنع تطبيقات القروض من ذلك، وقد استُخدم في التشهير بالمقترضين.",

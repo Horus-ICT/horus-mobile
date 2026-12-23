@@ -53,6 +53,28 @@ class ApkCheckTest {
         assertEquals("suspicious", v(facts(perms = setOf("android.permission.RECEIVE_SMS"), notif = true)))
         assertEquals("suspicious", v(facts(admin = true)))
     }
+    private val packed = ApkFile.Shape(10, 9)
+    @Test fun hiddenCodeNeedsPowersToBeSuspicious() {
+        assertEquals("some honest companies protect their code", "none", v(facts().copy(shape = packed)))
+        assertTrue(ApkCheck.judge(facts().copy(shape = packed), intel).signals.isNotEmpty())
+        assertEquals("suspicious", v(facts(acc = true).copy(shape = packed)))
+        assertEquals("suspicious", v(facts(perms = setOf("android.permission.RECEIVE_SMS")).copy(shape = packed)))
+        assertEquals("suspicious", v(facts(perms = setOf("android.permission.REQUEST_INSTALL_PACKAGES")).copy(shape = packed)))
+        assertEquals("a few leftovers", "none", v(facts(acc = true).copy(shape = ApkFile.Shape(44, 6))))
+        assertEquals("a real bank app that protects its code", "none", v(facts(pkg = "com.egyptianbanks.instapay", label = "InstaPay", certs = listOf("AAAA"), perms = setOf("android.permission.READ_SMS")).copy(shape = packed),
+            mapOf("com.egyptianbanks.instapay" to setOf("AAAA"))))
+    }
+    @Test fun dropperAndAlteredFile() {
+        val drop = ApkFile.Shape(carried = listOf("assets/a.apk"))
+        assertEquals("suspicious", v(facts(perms = setOf("android.permission.REQUEST_INSTALL_PACKAGES")).copy(shape = drop)))
+        assertEquals("cannot install it", "none", v(facts().copy(shape = drop)))
+        assertEquals("suspicious", v(facts().copy(shape = ApkFile.Shape(tampered = listOf("AndroidManifest.xml")))))
+    }
+    @Test fun seesAndControlsTheScreen() {
+        val cast = setOf("android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION")
+        assertEquals("suspicious", v(facts(perms = cast, acc = true)))
+        assertEquals("a screen recorder", "none", v(facts(perms = cast)))
+    }
     @Test fun ordinaryAppHasNoSigns() {
         val r = ApkCheck.judge(facts(perms = setOf("android.permission.CAMERA", "android.permission.INTERNET")), intel)
         assertEquals("none", r.verdict)
