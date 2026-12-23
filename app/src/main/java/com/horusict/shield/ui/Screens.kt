@@ -86,7 +86,14 @@ import java.util.Locale
 fun TabScreen(tab: Tab, content: @Composable () -> Unit) {
     Backdrop {
         Box(Modifier.weight(1f).fillMaxWidth()) { content() }
-        BottomBar(tab) { t -> App.screen = when (t) { Tab.SECURITY -> Screen.HOME; Tab.TOOLS -> Screen.TOOLS; Tab.SETTINGS -> Screen.SETTINGS } }
+        BottomBar(tab) { t ->
+            App.screen = when (t) {
+                Tab.SECURITY -> Screen.HOME
+                Tab.PROTECT -> Screen.PROTECT
+                Tab.TOOLS -> Screen.TOOLS
+                Tab.SETTINGS -> Screen.SETTINGS
+            }
+        }
     }
 }
 
@@ -160,6 +167,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
             last == null -> Primary(L.t("أجرِ أول فحص", "اعمل أول فحص", "Run a first scan"), { App.startScan(deep = true) })
             else -> Primary(L.t("افحص موبايلي", "افحص موبايلي", "Scan my phone"), { App.startScan(deep = true) })
         }
+        LiveProtectStrip()
         Text(L.t("ماذا تريد أن تفعل؟", "عايز تعمل إيه؟", "What do you want to do?"), color = C.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
         // at most 4 tiles: the services this person opens most (counted on the phone only), then Studio's order;
         // every service is in the Services tab. "Someone is watching me" has its own row below, so it is never a tile too.
@@ -194,6 +202,36 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
             }
         }
         Spacer(Modifier.height(12.dp))
+    }
+}
+
+/** Compact live-protection status strip on Home: shows active shields at a glance and opens the Protect tab. */
+@Composable
+private fun LiveProtectStrip() {
+    val guardOn = com.horusict.shield.Guard.on
+    val pauseOn = guardOn && com.horusict.shield.Guard.pause
+    val netOn = com.horusict.shield.NetWatch.supported && com.horusict.shield.NetWatch.on
+    val pills = buildList {
+        add(L.t("الحارس", "الحارس", "Guard") to guardOn)
+        add(L.t("وقفة حورس", "وقفة حورس", "Pause") to pauseOn)
+        if (com.horusict.shield.NetWatch.supported) add(L.t("الشبكة", "الشبكة", "Net Watch") to netOn)
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        pills.forEach { (label, on) ->
+            Row(
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    .background(if (on) C.SafeBg else C.Surface)
+                    .border(1.dp, if (on) C.Safe.copy(alpha = 0.4f) else C.Line, RoundedCornerShape(12.dp))
+                    .clickable { App.screen = Screen.PROTECT }
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Dot(if (on) C.Safe else C.Dim, 7.dp)
+                Spacer(Modifier.width(6.dp))
+                Text(label, color = if (on) C.Text else C.Muted, fontSize = 12.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            }
+        }
     }
 }
 

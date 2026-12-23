@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                             }
                             if (App.splash) com.horusict.shield.ui.SplashScreen() else if (App.welcome && App.screen == Screen.HOME) com.horusict.shield.ui.WelcomeScreen() else when (App.screen) {
                                 Screen.HOME -> HomeScreen()
+                                Screen.PROTECT -> com.horusict.shield.ui.ProtectScreen()
                                 Screen.SCANNING -> ScanningScreen()
                                 Screen.RESULT -> ResultScreen()
                                 Screen.LINK -> LinkScreen()

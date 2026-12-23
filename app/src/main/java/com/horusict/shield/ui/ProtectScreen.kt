@@ -1,0 +1,107 @@
+/*
+ * Horus Shield
+ * Copyright (c) 2026 Horus ICT (horusict.com). All rights reserved.
+ * Proprietary and confidential. Unauthorized copying, modification or distribution is prohibited.
+ */
+package com.horusict.shield.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.horusict.shield.App
+import com.horusict.shield.AutoScan
+import com.horusict.shield.Guard
+import com.horusict.shield.L
+import com.horusict.shield.NetWatch
+import com.horusict.shield.R
+
+/**
+ * Dedicated Live Protection tab: elevates Horus Guard, Horus Pause, Network Watch,
+ * Bait File, and the Guard activity log out of Settings into a first-class destination.
+ */
+@Composable
+fun ProtectScreen() = TabScreen(Tab.PROTECT) {
+    val ctx = LocalContext.current
+    val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        App.notifyAllowed = granted || AutoScan.notificationsAllowed(ctx)
+    }
+    val guardOn = Guard.on
+    val pauseOn = guardOn && Guard.pause
+    val netOn = NetWatch.supported && NetWatch.on
+    val activeCount = listOf(guardOn, pauseOn, netOn).count { it }
+    val totalCount = if (NetWatch.supported) 3 else 2
+
+    Column(Modifier.fillMaxSize()) {
+        TopBar(L.t("الحماية الحية", "الحماية الحية", "Live protection"), null)
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            HCard(
+                Modifier.fillMaxWidth(),
+                accent = activeCount > 0,
+                bg = if (activeCount > 0) C.SafeBg else C.Surface,
+                border = if (activeCount > 0) C.Safe.copy(alpha = 0.45f) else C.Line,
+                padding = PaddingValues(16.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
+                            .background(if (activeCount > 0) C.Safe.copy(alpha = 0.18f) else C.IconBg),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Ico(R.drawable.ic_shield_pulse, if (activeCount > 0) C.Safe else C.Muted, 24.dp)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (activeCount > 0) L.t("المراقبة اللحظية تعمل", "المراقبة اللحظية شغالة", "Live monitoring is on")
+                            else L.t("المراقبة اللحظية متوقفة", "المراقبة اللحظية مقفولة", "Live monitoring is off"),
+                            color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            L.t(
+                                "$activeCount من $totalCount دروع تعمل · على هاتفك فقط",
+                                "$activeCount من $totalCount دروع شغالين · على موبايلك بس",
+                                "$activeCount of $totalCount shields on · On-device only",
+                            ),
+                            color = if (activeCount > 0) C.Safe else C.Muted,
+                            fontSize = 13.sp,
+                        )
+                    }
+                }
+            }
+
+            GuardSection {
+                if (android.os.Build.VERSION.SDK_INT >= 33 && !AutoScan.notificationsAllowed(ctx)) {
+                    askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
