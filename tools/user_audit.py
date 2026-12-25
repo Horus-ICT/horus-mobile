@@ -423,8 +423,11 @@ def looks():
 
 
 def first_start():
-    t = time.time(); d.app_start(P, ".MainActivity"); p = Page()
-    while time.time() - t < 30 and not any(x in " ".join(p.texts) for x in ("Next", "التالي")): time.sleep(.3); p = Page()
+    t = time.time(); d.app_start(P, ".MainActivity"); time.sleep(.5); p = Page()
+    while time.time() - t < 60 and not any(x in " ".join(p.texts) for x in ("Next", "التالي")):
+        time.sleep(.5); p = Page()
+        w = [Node(n, None) for n in p.nodes if n.get("text") in ("Wait", "Close app")]   # the emulator itself is slow to start
+        if w: d.click(w[0].x, w[0].y); time.sleep(2); d.app_start(P, ".MainActivity")
     REPORT["times"]["first_open_s"] = round(time.time() - t, 1); shot("welcome")
     c, _ = find("العربية (المصرية)"); d.click(c.x, c.y); time.sleep(1); shot("welcome-eg")
     c, _ = find("التالي"); d.click(c.x, c.y); time.sleep(1.5); shot("permissions")
