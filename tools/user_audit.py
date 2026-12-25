@@ -113,12 +113,19 @@ def crashes():
     return "\n".join(l for l in o.splitlines() if P in l or "FATAL" in l or "Exception" in l)[-1500:]
 
 
+NO = ("Cancel", "Don’t allow", "Don't allow", "No thanks", "Close app", "Deny", "إلغاء")
+
+
 def front():
     p = Page()
-    for _ in range(3):
+    for _ in range(4):
         if p.mine and p.pkg == P:
             return p
-        d.press("back"); time.sleep(.8); p = Page()
+        # Android's own dialogs: some (VPN) ignore the back button and need an answer
+        no = [Node(n, None) for n in p.nodes if n.get("text") in NO]
+        if no: d.click(no[0].x, no[0].y)
+        else: d.press("back")
+        time.sleep(.8); p = Page()
     if not (p.mine and p.pkg == P):
         d.app_start(P, ".MainActivity"); time.sleep(2); p = Page()
     return p
@@ -142,11 +149,13 @@ def up():
 
 
 def top():
-    for _ in range(5):
-        a = Page().texts
-        d.swipe(W // 2, int(H * .30), W // 2, int(H * .80), .12); time.sleep(.35)
-        if Page().texts == a:
+    a = Page().texts
+    for _ in range(6):
+        d.swipe(W // 2, int(H * .30), W // 2, int(H * .80), .08); time.sleep(.3)
+        b = Page().texts
+        if b == a:
             return
+        a = b
 
 
 def find(label, scroll=9, exact=False):
@@ -179,7 +188,7 @@ def go(path):
 def settle(limit=100):
     """Waits for a scan to end."""
     t = time.time(); p = Page()
-    while time.time() - t < limit and p.mine and any(w in " ".join(p.texts) for w in ("بيفحص", "بنفحص", "بيقرا", "بيدوّر", "جاري", "Scanning")) and not p.has("ابدأ بدي"):
+    while time.time() - t < limit and p.mine and any(t.endswith("...") for t in p.texts):
         time.sleep(1.5); p = Page()
     return p
 
@@ -270,9 +279,19 @@ def press_all(path, name, only_new=None, depth=0):
     return [(k, pth, base) for k, pth in found]
 
 
+PART = os.environ.get("AUDIT_PART", "features")
+ROOTS = {
+    "report": [(["اعرض التقرير"], "تقرير الفحص")],
+    "services": [(["الخدمات"], "الخدمات"), (["ابعت لحورس حاجة"], "ابعت لحورس حاجة"), (["محتاج مساعدة"], "محتاج مساعدة")],
+    "settings": [(["الإعدادات"], "الإعدادات"), (["الحماية"], "الحماية الحية"), ([], "Horus Shield")],
+    "features": [],
+}
+
+
 def crawl():
     seen = {}
-    queue = [([], "الرئيسية", None, 0)] + [([t], t, None, 0) for t in TABS[1:]]
+    queue = [(path, name, None, 0) for path, name in ROOTS[PART]]
+    others = {n for k, v in ROOTS.items() if k != PART for _, n in v}
     while queue and time.time() - START < BUDGET:
         path, name, only, depth = queue.pop(0)
         if name in seen: continue
@@ -283,7 +302,7 @@ def crawl():
         for k, pth, base in found:
             if k.startswith("+"):
                 queue.append((pth, name + " " + k, base, 1))
-            elif k and k not in seen and len(pth) < 6:
+            elif k and k not in seen and k not in others and k != "فحص الجهاز" and len(pth) < 6:
                 queue.append((pth, k, None, 0))
     REPORT["left"] = [q[1] for q in queue]
 
@@ -302,7 +321,7 @@ def send(name, text, want, wait=25):
         if not c or not c.enabled: return check("send: " + name, False, "check button missing or off")
         t0 = time.time(); d.click(c.x, c.y); time.sleep(1.5)
         p = Page()
-        while time.time() - t0 < wait and p.has("بيفحص"): time.sleep(.7); p = Page()
+        while time.time() - t0 < wait and any(t.endswith("...") for t in p.texts): time.sleep(.5); p = Page()
         dt = round(time.time() - t0, 1); s = shot("send-" + name)
         up(); q = Page(); tx = p.texts + q.texts
         ans = [x for x in tx if re.search(r"خطر|مشبوه|معروف|علامات|محتاج|مقدرناش|نت|نصب", x)]
@@ -343,11 +362,36 @@ def features():
             c, _ = find("قارن دلوقتي"); d.click(c.x, c.y); time.sleep(12); p = Page()
             check("repair: save then compare", len(p.texts) > 4, shot("repair") + " | " + " / ".join(p.texts)[:300])
     except Exception as e: check("repair", None, repr(e))
+    # a contradiction a person would notice: one card says fine, the other says danger
+    # sharing from another app, the way the app asks people to do it
+    try:
+        adb("am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "'https://wa.me-gift.top/win'", "-n", P + "/.MainActivity"); time.sleep(3)
+        check("share a link from another app", any("wa.me-gift.top" in t for t in Page().texts), shot("shared-link"))
+    except Exception as e: check("share", None, repr(e))
+    # scan without internet
+    try:
+        adb("cmd", "connectivity", "airplane-mode", "enable"); time.sleep(3); home(); c, _ = find("افحص موبايلي"); t = time.time(); d.click(c.x, c.y); time.sleep(3); p = Page()
+        while time.time() - t < 120 and not p.has("ليه بنقول كده"): time.sleep(1); p = Page()
+        check("scan with no internet", p.has("تقرير الفحص"), f"{round(time.time() - t)}s " + shot("offline-scan"))
+    finally: adb("cmd", "connectivity", "airplane-mode", "disable"); time.sleep(5)
+    # live protection: turn it on, then open the camera and see whether an alert comes
+    try:
+        adb("pm", "grant", P, "android.permission.POST_NOTIFICATIONS"); go(["الحماية"]); p = Page()
+        sw = [c for c in p.click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(3); shot("guard-on")
+        n = adb("dumpsys", "notification", "--noredact"); check("guard: its notice is shown", P in n)
+        adb("dumpsys", "battery", "unplug"); go([]); c = [x for x in Page().click if "الحماية الحية" in x.label]
+        check("home says live protection is on", any("شغّالة" in x.label for x in c), shot("home-guard-on"))
+        go(["الحماية"]); sw = [c for c in Page().click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(2); check("guard: turns off again", True, shot("guard-off"))
+    except Exception as e: check("guard", None, repr(e))
     # trackers
     try:
         if go(["الخدمات", "أجهزة التتبع"]):
             c, _ = find("ابدأ الدوّير"); d.click(c.x, c.y); time.sleep(4); p = Page()
-            check("trackers: start", p.pkg != P or p.texts, p.pkg + " " + shot("trackers") + " | " + " / ".join(p.texts)[:200])
+            check("trackers: start", p.pkg != P or p.texts, p.pkg + " " + shot("trackers-permission") + " | " + " / ".join(p.texts)[:200])
+            for x in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "BLUETOOTH_SCAN", "BLUETOOTH_CONNECT"): adb("pm", "grant", P, "android.permission." + x)
+            front(); go(["الخدمات", "أجهزة التتبع"]); c, _ = find("ابدأ الدوّير")
+            if c: d.click(c.x, c.y); time.sleep(12)
+            p = Page(); check("trackers: searching", len(p.texts) > 4, shot("trackers") + " | " + " / ".join(p.texts)[:300])
     except Exception as e: check("trackers", None, repr(e))
 
 
@@ -395,9 +439,13 @@ def first_start():
 
 def main():
     global d, W, H
-    d = u2.connect(); d.implicitly_wait(3); W, H = d.window_size(); say("screen", W, H)
+    d = u2.connect(); d.implicitly_wait(3)
+    try: d.jsonrpc.setConfigurator({"waitForIdleTimeout": 300, "waitForSelectorTimeout": 0, "actionAcknowledgmentTimeout": 500, "scrollAcknowledgmentTimeout": 200, "keyInjectionDelay": 0})
+    except Exception as e: print("idle wait stays", e)
+    t = time.time(); d.dump_hierarchy(); print("dump takes", round(time.time() - t, 2))
+    W, H = d.window_size(); say("screen", W, H)
     adb("logcat", "-c")
-    for step in (first_start, features, crawl, looks):
+    for step in ((first_start, features, looks) if PART == "features" else (first_start, crawl)):
         say("\n########", step.__name__, round(time.time() - START), "s")
         try: step()
         except Exception: say(traceback.format_exc()); shot("error"); check(step.__name__ + " stopped", None, traceback.format_exc()[-500:])

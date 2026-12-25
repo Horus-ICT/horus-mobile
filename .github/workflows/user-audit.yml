@@ -13,9 +13,11 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
-    permissions:
-      contents: write   # the results pre-release
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [features, report, services, settings]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +34,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          AUDIT_PART: ${{ matrix.part }}
         with:
           api-level: 34
           arch: x86_64
@@ -41,11 +45,26 @@ jobs:
           script: |
             adb install HorusShield.apk
             python3 tools/user_audit.py || true
-      - name: Results
-        if: always()
-        env:
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: audit-${{ matrix.part }}
+          path: audit/
+
+  results:
+    needs: audit
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # the results pre-release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: all
+      - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          cp version.json audit/ || true; (cd audit && zip -qr ../audit.zip .)
+          (cd all && zip -qr ../audit.zip .)
           gh release delete user-audit -y --cleanup-tag || true
-          gh release create user-audit --prerelease --title "User audit #${{ github.run_number }}" --notes "Every button of the published app, pressed on an emulator. Not for users." audit.zip audit/report.txt audit/report.json
+          gh release create user-audit --prerelease --title "User audit #${{ github.run_number }}" --notes "Every button of the published app, pressed on an emulator. Not for users." audit.zip
