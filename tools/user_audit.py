@@ -13,7 +13,7 @@ OUT = "audit"
 START = time.time()
 BUDGET = int(os.environ.get("AUDIT_MINUTES", "70")) * 60
 # pressed by nobody here: these send something to Horus, or change the language/theme the run depends on (tested apart)
-SKIP = re.compile(r"ابعت البلاغ|موافق، شغّل مراجعة|امسح بياناتي من عند|^English$|الفصحى|المصرية|^فاتح|^غامق|خروج سريع")
+SKIP = re.compile(r"ابعت البلاغ|موافق، شغّل مراجعة|امسح بياناتي من عند|^English$|الفصحى|المصرية|^فاتح|^داكن|خروج سريع")
 DIGITS = re.compile(r"[0-9٠-٩]+")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(f"{OUT}/report.txt", "w", encoding="utf-8")
@@ -362,7 +362,7 @@ def looks():
     adb("settings", "put", "system", "font_scale", "1.0"); time.sleep(4)
     try:
         go(["الإعدادات", "المظهر"]); c, _ = find("فاتح"); d.click(c.x, c.y); time.sleep(1.5); tour("light")
-        go(["الإعدادات", "المظهر"]); c, _ = find("غامق"); d.click(c.x, c.y); time.sleep(1)
+        go(["الإعدادات", "المظهر"]); c, _ = find("داكن"); d.click(c.x, c.y); time.sleep(1)
     except Exception as e: check("theme", None, repr(e))
     try:
         home(); d.set_orientation("l"); time.sleep(3); check("sideways", bool(Page().texts), shot("landscape")); d.set_orientation("n"); time.sleep(2)
