@@ -312,7 +312,10 @@ def say_text(t):
     e.set_text(t); time.sleep(.5)
 
 
-def send(name, text, want, wait=25):
+CALM = "ملقيناش علامات نصب"   # may be said about a real message only
+
+
+def send(name, text, want, wait=25, calm=False):
     """Types into 'ابعت لحورس حاجة' and reads the answer."""
     try:
         if go(["ابعت لحورس حاجة"]) is None: return check("send: " + name, False, "page not opened")
@@ -325,6 +328,7 @@ def send(name, text, want, wait=25):
         dt = round(time.time() - t0, 1); s = shot("send-" + name)
         up(); q = Page(); tx = p.texts + q.texts
         ans = [x for x in tx if re.search(r"خطر|مشبوه|معروف|علامات|محتاج|مقدرناش|نت|نصب", x)]
+        if not calm: check("no false comfort: " + name, not any(CALM in x for x in tx), s)
         check("send: " + name, any(re.search(want, x) for x in tx), f"{dt}s {s} | " + " / ".join(ans[:5]))
     except Exception as e: check("send: " + name, None, repr(e))
 
@@ -333,27 +337,29 @@ def features():
     for a in [("fake bank link", "http://nbe-eg.verify-account.top/login", "خطر"),
               ("real bank link", "https://www.nbe.com.eg", "معروف|مفيش علامات|ملقيناش|رسمي"),
               ("scam message", "عزيزي العميل حسابك في انستاباي هيتقفل، ابعت الكود اللي وصلك دلوقتي على 01012345678", "خطر"),
-              ("friend's message", "ازيك يا احمد هنتقابل بكرة الساعة خمسة عند البيت", "ملقيناش|مفيش علامات"),
+              ("friend's message", "ازيك يا احمد هنتقابل بكرة الساعة خمسة عند البيت", "ملقيناش|مفيش علامات", 25, True),
               ("message with a link", "شحنتك متوقفة ادفع 15 جنيه من هنا http://egyptpost-pay.top/x", "خطر|مشبوه"),
-              ("phone number alone", "01012345678", "ملقيناش|مفيش|رقم"),
+              ("phone number alone", "01012345678", "ده رقم بس"),
               ("short link", "https://bit.ly/3xyzabc", "."),
-              ("nonsense", "asdf", ".")]: send(*a)
+              ("a famous name copied", "https://www.roblox.ly/users/1/profile", "خطر|مشبوه"),
+              ("nonsense", "asdf", "الكلام قليل")]: send(*a)
     # no internet
     try:
         adb("cmd", "connectivity", "airplane-mode", "enable"); time.sleep(3)
-        send("fake bank link, no internet", "http://nbe-eg.verify-account.top/login", "خطر|نت|إنترنت", 40)
+        send("fake bank link, no internet", "http://nbe-eg.verify-account.top/login", "خطر|مشبوه|مفيش نت", 40)
+        send("unknown site, no internet", "https://some-shop-example.net/", "مفيش نت", 40)
         send("scam message, no internet", "ابعت الكود اللي وصلك في رسالة", "خطر")
     finally: adb("cmd", "connectivity", "airplane-mode", "disable"); time.sleep(6)
     # ask Horus
     try:
         if go(["محتاج مساعدة", "عندي سؤال"]):
-            for i, qn in enumerate(["ازاي احمي الواتساب", "موبايلي بيسخن ليه", "ازاي اعمل بيتزا"]):
+            for qn, none in [("ازاي احمي الواتساب", False), ("موبايلي بيسخن ليه", True), ("ازاي اعمل بيتزا", True), ("ازاي اقرا التقرير", False)]:
                 before = Page().texts; say_text(qn); b = [c for c in Page().click if not c.edit]
                 e = [c for c in Page().click if c.edit][0]
                 cand = sorted([c for c in b if abs(c.y - e.y) < 120], key=lambda c: abs(c.x - e.x))
                 if cand: d.click(cand[-1].x, cand[-1].y)
                 time.sleep(2); new = [x for x in Page().texts if x not in before and x != qn]
-                check("ask: " + qn, bool(new), shot("ask") + " | " + " / ".join(new)[:300])
+                check("ask: " + qn, bool(new) and any("معنديش إجابة" in x for x in new) == none, shot("ask") + " | " + " / ".join(new)[:300])
     except Exception as e: check("ask", None, repr(e))
     # before and after repair
     try:
@@ -366,7 +372,8 @@ def features():
     # sharing from another app, the way the app asks people to do it
     try:
         adb("am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "--es", "android.intent.extra.TEXT", "'https://wa.me-gift.top/win'", "-n", P + "/.MainActivity"); time.sleep(3)
-        check("share a link from another app", any("wa.me-gift.top" in t for t in Page().texts), shot("shared-link"))
+        p = Page(); f = shot("shared-link"); check("share a link from another app", any("wa.me-gift.top" in t for t in p.texts), f)
+        check("no false comfort: shared link", not p.has(CALM), f)
     except Exception as e: check("share", None, repr(e))
     # scan without internet
     try:
@@ -378,11 +385,27 @@ def features():
     try:
         adb("pm", "grant", P, "android.permission.POST_NOTIFICATIONS"); go(["الحماية"]); p = Page()
         sw = [c for c in p.click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(3); shot("guard-on")
+        check("live protection header follows the switch", Page().has("المراقبة اللحظية شغالة"), shot("guard-header"))
         n = adb("dumpsys", "notification", "--noredact"); check("guard: its notice is shown", P in n)
         adb("dumpsys", "battery", "unplug"); go([]); c = [x for x in Page().click if "الحماية الحية" in x.label]
         check("home says live protection is on", any("شغّالة" in x.label for x in c), shot("home-guard-on"))
         go(["الحماية"]); sw = [c for c in Page().click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(2); check("guard: turns off again", True, shot("guard-off"))
     except Exception as e: check("guard", None, repr(e))
+    # what is written about a scam survives a visit to another page
+    try:
+        go(["محتاج مساعدة", "اتنصب عليّ"]); c, _ = find("حوّلت فلوس"); d.click(c.x, c.y); time.sleep(1)
+        for _ in range(12):
+            e = [c for c in Page().click if c.edit]
+            if e: break
+            up()
+        d.click(e[0].x, e[0].y); time.sleep(.5); d(className="android.widget.EditText")[0].set_text("الساعة تسعة"); adb("input", "keyevent", "111"); time.sleep(.5); top()
+        c, _ = find("بلّغ حورس عن الرقم أو اللينك"); d.click(c.x, c.y); time.sleep(1.5); a = Page().title; d.press("back"); time.sleep(1.5); b = Page().title
+        kept = False
+        for _ in range(12):
+            if any("الساعة تسعة" in x for x in Page().texts): kept = True; break
+            up()
+        check("scam page: back returns to it and the note is kept", kept, f"{a} -> {b} " + shot("scam-note"))
+    except Exception as e: check("scam note", None, repr(e))
     # trackers
     try:
         if go(["الخدمات", "أجهزة التتبع"]):
@@ -416,7 +439,9 @@ def looks():
     p = Page()
     while time.time() - t < 20 and not any(c.label.strip() == TABS[0] for c in p.click): time.sleep(.3); p = Page()
     REPORT["times"]["open_again_s"] = round(time.time() - t, 1)
-    check("after closing: the last report", p.has("اعرض التقرير"), shot("reopened") + " | " + " / ".join(p.texts)[:300])
+    try:
+        c, _ = find("اعرض التقرير"); d.click(c.x, c.y); time.sleep(2); check("after closing: the last report opens", Page().has("تقرير الفحص"), shot("reopened"))
+    except Exception as e: check("after closing: the last report opens", False, repr(e))
     try:
         go(["الخدمات"]); check("after closing: services", True, shot("reopened-services") + " | " + " / ".join(Page().texts)[:300])
     except Exception as e: check("reopen", None, repr(e))
