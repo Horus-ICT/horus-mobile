@@ -1,0 +1,51 @@
+name: User audit
+
+# Uses the published app like a person: presses every button on an emulator and records what each one did.
+# No secrets; nothing is published to users and nothing is sent to Horus. Results: the "user-audit" pre-release.
+on:
+  pull_request:
+    paths: ["tools/user_audit.py", ".github/workflows/user-audit.yml"]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    permissions:
+      contents: write   # the results pre-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version users have
+        run: |
+          B=https://github.com/Horus-ICT/horus-mobile-releases/releases/download/apk
+          curl -sfL $B/version.json -o version.json; curl -sfL $B/HorusShield.apk -o HorusShield.apk
+          echo "$(python3 -c "import json;print(json.load(open('version.json'))['sha256'])")  HorusShield.apk" | sha256sum -c
+          pip install uiautomator2==3.15.4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install HorusShield.apk
+            python3 tools/user_audit.py || true
+      - name: Results
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp version.json audit/ || true; (cd audit && zip -qr ../audit.zip .)
+          gh release delete user-audit -y --cleanup-tag || true
+          gh release create user-audit --prerelease --title "User audit #${{ github.run_number }}" --notes "Every button of the published app, pressed on an emulator. Not for users." audit.zip audit/report.txt audit/report.json
