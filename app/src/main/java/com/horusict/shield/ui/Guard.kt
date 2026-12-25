@@ -428,6 +428,7 @@ fun HelpScreen() {
     Page(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), extra = {
         SmallLink(L.t("خروج سريع", "خروج سريع", "Quick exit"), C.Danger) {
             App.screen = Screen.HOME
+            App.forgetReport()
             ScamNote.clear() // what was typed about a scam does not wait for the next person who opens the app
             ctx.activity()?.finishAndRemoveTask()
             try { ctx.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }

@@ -42,6 +42,21 @@ object Questions {
 
     fun findings(r: ScanResult, q: Question): List<Finding> = r.findings.filter { of(it) == q }
 
+    private fun cause(f: Finding, stalled: Boolean): String = when (val k = f.key.substringBefore(':')) {
+        "android-patch", "android-kev", "android-eol" -> "system-update"
+        "updates-stalled", "app-flaw", "app-flaw-used" -> if (stalled) "app-updates" else f.key
+        else -> f.key
+    }
+
+    /**
+     * Findings that one step closes, together: an old system update shows both as its age and as the flaws it misses, and that is one
+     * door, not two. The first of each group is the most serious (the report is sorted). A sign of compromise is never folded away.
+     */
+    fun causes(fs: List<Finding>): List<List<Finding>> {
+        val stalled = fs.any { it.key == "updates-stalled" }
+        return fs.groupBy { if (it.ioc) "ioc " + it.key else cause(it, stalled) }.values.toList()
+    }
+
     /** FAIL: signs of compromise. WARN: something to check or close. PASS: nothing found, which is not a promise. */
     fun state(fs: List<Finding>): CheckState = when {
         fs.any { it.ioc } -> CheckState.FAIL

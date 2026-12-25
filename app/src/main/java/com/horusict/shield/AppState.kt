@@ -281,6 +281,7 @@ object App {
         lastScore = Prefs.str("lastScore")?.toIntOrNull()
         lastScanAt = Prefs.long("lastScanAt")
         lastVerdict = Prefs.str("lastVerdict")
+        scope.launch { val kept = withContext(Dispatchers.IO) { LastReport.load(ctx) }; if (result == null && screen != Screen.SCANNING) result = kept }
         autoHours = AutoScan.hours()
         rootOn = RootScan.enabled()
         rootUndo = RootScan.undoList()
@@ -315,8 +316,12 @@ object App {
         L.lang = if (code in listOf("en", "ar", "eg")) code else "en"
         Prefs.put("lang", L.lang)
         val d = device; val i = intel
-        if (d != null && i != null) result = Analyzer.analyze(d, i)
+        if (d != null && i != null) { result = Analyzer.analyze(d, i).also { LastReport.save(ctx, it) } }
+        else result = LastReport.load(ctx) // a kept report is in one language; in another it is not shown
     }
+
+    /** Removes the kept report and what was read for it. The score and date of earlier scans stay (History). */
+    fun forgetReport() { result = null; device = null; question = null; LastReport.delete(ctx) }
 
     fun refreshFromPrefs() {
         lastScore = Prefs.str("lastScore")?.toIntOrNull()
@@ -351,6 +356,7 @@ object App {
             val d = withContext(Dispatchers.IO) { Collector.collect(ctx, deep) { } }
             val r = withContext(Dispatchers.Default) { Analyzer.analyze(d, i) }
             device = d; result = r
+            withContext(Dispatchers.IO) { LastReport.save(ctx, r) }
             lastScore = r.score; lastScanAt = r.atMillis; lastVerdict = r.verdict
             Prefs.put("lastScore", r.score.toString()); Prefs.putLong("lastScanAt", r.atMillis); Prefs.put("lastVerdict", r.verdict)
             fixOk = r.findings.none { it.key == f.key }
@@ -372,7 +378,7 @@ object App {
             val r = withContext(Dispatchers.Default) { Analyzer.analyze(d, i) }
             val wait = 1800 - (System.currentTimeMillis() - started)
             if (wait > 0) delay(wait)
-            withContext(Dispatchers.IO) { Collector.saveSnapshot(d, r) }
+            withContext(Dispatchers.IO) { Collector.saveSnapshot(d, r); LastReport.save(ctx, r) }
             device = d; result = r
             lastScore = r.score; lastScanAt = r.atMillis
             Prefs.put("lastScore", r.score.toString()); Prefs.putLong("lastScanAt", r.atMillis)

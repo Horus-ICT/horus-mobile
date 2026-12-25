@@ -43,4 +43,16 @@ class QuestionsTest {
     @Test fun oneSignOfCompromiseIsNeverSoftened() {
         assertEquals(CheckState.FAIL, Questions.state(listOf(f("a"), f("b", ioc = true)))); assertEquals(CheckState.WARN, Questions.state(listOf(f("a")))); assertEquals(CheckState.PASS, Questions.state(emptyList()))
     }
+
+    @Test fun oneCauseIsOneDoor() {
+        fun n(vararg k: String) = Questions.causes(k.map { f(it) }).size
+        assertEquals(1, n("android-patch", "android-kev")); assertEquals(1, n("app-flaw:com.a", "updates-stalled"))
+        assertEquals("two apps to update by hand are two steps", 2, n("app-flaw:com.a", "app-flaw:com.b")); assertEquals(3, n("no-lock", "android-kev", "adb-wifi"))
+    }
+
+    @Test fun nothingIsLostByGrouping() {
+        val all = listOf(f("android-patch"), f("android-kev"), f("no-lock"), f("android-eol", ioc = true))
+        assertEquals(all.toSet(), Questions.causes(all).flatten().toSet())
+        assertEquals("a sign of compromise is always its own row", 3, Questions.causes(all).size)
+    }
 }
