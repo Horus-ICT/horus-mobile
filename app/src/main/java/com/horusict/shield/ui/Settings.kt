@@ -84,7 +84,7 @@ fun SettingsScreen() = TabScreen(Tab.SETTINGS) {
                         AutoScan.choices.filter { it > 0 }.forEach { h -> Choice(autoLabel(h), App.autoHours == h) { App.setAuto(h) } }
                     }
                     val last = Prefs.long("lastAutoScan")
-                    Text(if (last > 0) L.t("آخر فحص تلقائي: ", "آخر فحص تلقائي: ", "Last automatic scan: ") + stampS.format(Date(last)) else L.t("أول فحص تلقائي بعد ${App.autoHours} ساعات.", "أول فحص تلقائي بعد ${App.autoHours} ساعات.", "First automatic scan in ${App.autoHours} hours."),
+                    Text(if (last > 0) L.t("آخر فحص تلقائي: ", "آخر فحص تلقائي: ", "Last automatic scan: ") + stampS.format(Date(last)) else L.t("أول فحص تلقائي بعد ${hoursAr(App.autoHours)}.", "أول فحص تلقائي بعد ${hoursAr(App.autoHours)}.", "First automatic scan in ${App.autoHours} hours."),
                         color = C.Muted, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Hairline(C.Line.copy(alpha = 0.6f))
                 }
@@ -233,7 +233,7 @@ private fun RootSection() {
  * when it is switched on, since an alert nobody sees protects nobody.
  */
 @Composable
-internal fun GuardSection(askNotify: () -> Unit) {
+internal fun GuardSection(onChange: () -> Unit = { }, askNotify: () -> Unit) {
     val ctx = LocalContext.current
     var on by remember { mutableStateOf(Guard.on) }
     var events by remember { mutableStateOf(Guard.events()) }
@@ -242,9 +242,9 @@ internal fun GuardSection(askNotify: () -> Unit) {
     SectionTitle(L.t("حارس حورس", "حارس حورس", "Horus Guard"))
     HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
         ListRow(L.t("المراقبة اللحظية", "المراقبة اللحظية", "Real-time watch"),
-            if (on) L.t("يعمل: ينبهك فورًا", "شغال: بينبهك فورًا", "On: alerts you at once") else L.t("معطّل", "مقفول", "Off"),
-            subColor = if (on) C.Safe else C.Muted, icon = R.drawable.ic_shield_pulse) {
-            GoldSwitch(on) { v -> if (v) { Guard.start(ctx); askNotify() } else Guard.stop(ctx); on = v }
+            if (on && !App.notifyAllowed) L.t("يعمل، لكن التنبيهات مغلقة فلن يصلك شيء", "شغال، بس التنبيهات مقفولة فمش هيوصلك حاجة", "On, but notifications are blocked, so nothing will reach you") else if (on) L.t("يعمل: ينبهك فورًا", "شغال: بينبهك فورًا", "On: alerts you at once") else L.t("معطّل", "مقفول", "Off"),
+            subColor = if (on && !App.notifyAllowed) C.Warn else if (on) C.Safe else C.Muted, icon = R.drawable.ic_shield_pulse) {
+            GoldSwitch(on) { v -> if (v) { Guard.start(ctx); askNotify() } else Guard.stop(ctx); on = v; onChange() }
         }
         Explain(L.t("ينبهك إن اشتغلت الكاميرا أو الميكروفون والهاتف مقفول، أو حصل تطبيق على Accessibility أو قراءة الإشعارات أو صلاحية مسؤول الجهاز، أو ثُبّت تطبيق من خارج المتجر. يستمع فقط ولا يسجّل صوتًا ولا صورة، ويبقى إشعار صغير ظاهرًا ما دام يعمل.",
             "بينبهك لو الكاميرا أو المايك اشتغلوا والموبايل مقفول، أو تطبيق خد Accessibility أو قراية الإشعارات أو صلاحية مسؤول الجهاز، أو اتسطّب تطبيق من برّه المتجر. بيسمع بس ومش بيسجّل صوت ولا صورة، وبيفضل إشعار صغير ظاهر طول ما هو شغال.",
@@ -255,7 +255,7 @@ internal fun GuardSection(askNotify: () -> Unit) {
             ListRow(L.t("وقفة حورس", "وقفة حورس", "Horus Pause"),
                 if (!pause) L.t("معطّلة", "مقفولة", "Off") else if (App.usageAccess) L.t("تعمل: تحذرك قبل أن تضيع أموالك", "شغالة: بتحذرك قبل ما فلوسك تروح", "On: warns you before money is lost") else L.t("يلزم إذن Usage access: اضغط هنا", "محتاجة إذن Usage access: دوس هنا", "Needs Usage access: tap here"),
                 subColor = if (!pause) C.Muted else if (App.usageAccess) C.Safe else C.Warn, icon = R.drawable.ic_warning, onClick = { if (!App.usageAccess) DeepScan.openUsageAccess(ctx) }) {
-                GoldSwitch(pause) { v -> Guard.pause = v; pause = v; if (v && !App.usageAccess) DeepScan.openUsageAccess(ctx) }
+                GoldSwitch(pause) { v -> Guard.pause = v; pause = v; onChange(); if (v && !App.usageAccess) DeepScan.openUsageAccess(ctx) }
             }
             Explain(L.t("تحذرك إن فُتح تطبيق البنك أو المحفظة وأنت في مكالمة، أو فُتح برنامج تحكم عن بعد أثناء المكالمة، أو فتحت البنك بعد أن حصل تطبيق من خارج المتجر على صلاحية خطيرة. لا تعرف من يكلمك ولا تسمع المكالمة ولا ترى ما في تطبيق البنك، ولا توقف التحويل: تحذرك وأنت تقرر.",
                 "بتحذرك لو تطبيق البنك أو المحفظة اتفتح وإنت في مكالمة، أو برنامج تحكم عن بعد اتفتح في المكالمة، أو فتحت البنك بعد ما تطبيق من برّه المتجر خد صلاحية خطيرة. مش بتعرف مين بيكلمك ولا بتسمع المكالمة ولا بتشوف اللي في تطبيق البنك، ومش بتوقف التحويل: بتحذرك وإنت اللي بتقرر.",
@@ -264,15 +264,15 @@ internal fun GuardSection(askNotify: () -> Unit) {
         if (NetWatch.supported) {
             var net by remember { mutableStateOf(NetWatch.on) }
             val vpnOk = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-                if (r.resultCode == android.app.Activity.RESULT_OK) { NetWatch.start(ctx); net = true }
+                if (r.resultCode == android.app.Activity.RESULT_OK) { NetWatch.start(ctx); net = true; onChange() }
             }
             Hairline(C.Line.copy(alpha = 0.6f))
             ListRow(L.t("مراقبة الاتصالات", "مراقبة الاتصالات", "Network watch"),
                 if (net) L.t("يعمل: ينبهك إن اتصل تطبيق بخادم تجسس معروف", "شغال: بينبهك لو تطبيق كلّم سيرفر تجسس معروف", "On: alerts you if an app contacts a known spyware server") else L.t("معطّل", "مقفول", "Off"),
                 subColor = if (net) C.Safe else C.Muted, icon = R.drawable.ic_globe) {
                 GoldSwitch(net) { v ->
-                    if (!v) { NetWatch.stop(ctx); net = false }
-                    else { val i = NetWatch.consent(ctx); if (i == null) { NetWatch.start(ctx); net = true } else vpnOk.launch(i) }
+                    if (!v) { NetWatch.stop(ctx); net = false; onChange() }
+                    else { val i = NetWatch.consent(ctx); if (i == null) { NetWatch.start(ctx); net = true; onChange() } else vpnOk.launch(i) }
                 }
             }
             Explain(L.t("يعمل كـ VPN داخل الهاتف لا يخرج منه: لا يمر به إلا سؤال \"ما عنوان هذا الموقع؟\"، ويقارن الاسم بقائمة خوادم التجسس، ولا يحفظ إلا ما يطابق القائمة. لا يحجب شيئًا إلا إن شغّلت الحجب. لا يعمل مع VPN آخر، ولا يرى شيئًا إن كان Private DNS مفعّلًا.",

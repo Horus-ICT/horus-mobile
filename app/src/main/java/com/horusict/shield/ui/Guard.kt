@@ -101,7 +101,7 @@ private fun Step(n: Int, title: String, body: String, action: (@Composable Colum
             Text(n.toString(), color = C.Gold, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(30.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(body, color = C.Text2, fontSize = 13.sp)
+                Text(codes(body), color = C.Text2, fontSize = 13.sp)
                 action?.invoke(this)
             }
         }
@@ -301,12 +301,13 @@ private fun WitnessSection() {
 private fun Tick(on: Boolean, onClick: () -> Unit) = ActionText(if (on) L.t("✓ تم", "✓ تمام", "✓ Done") else L.t("علّم أنه تم", "علّم إنه اتعمل", "Mark as done"), if (on) C.Safe else C.GoldLight, onClick)
 
 // ------------------------------------------------------------------ 3. WHATSAPP AND CALLS
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WhatsAppScreen() {
     val ctx = LocalContext.current
     var done by remember { mutableStateOf((Prefs.str("waDone") ?: "").split(',').filter { it.isNotEmpty() }.toSet()) }
     fun tick(k: String) { done = if (k in done) done - k else done + k; Prefs.put("waDone", done.joinToString(",")) }
-    Page(L.t("سرقة واتساب وتحويل المكالمات", "سرقة واتساب وتحويل المكالمات", "WhatsApp theft and call forwarding")) {
+    Page(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls")) {
         Intro(L.t("أشهر طريقة لسرقة واتساب في مصر: يحوّل المحتال مكالماتك إلى رقمه، ثم يطلب رمز واتساب بمكالمة صوتية فيصله هو. هذه الخطوات تكشف ذلك وتمنعه.",
             "أشهر طريقة لسرقة واتساب في مصر: النصاب بيحوّل مكالماتك على رقمه، وبعدين يطلب كود واتساب بمكالمة صوتية فيوصله هو. الخطوات دي بتكشف ده وبتمنعه.",
             "The most common way WhatsApp accounts are stolen: the scammer forwards your calls to their number, then asks WhatsApp to send your code by voice call, which reaches them. These steps find and stop that."))
@@ -314,12 +315,13 @@ fun WhatsAppScreen() {
         Step(1, L.t("افحص التحويل", "اكشف التحويل", "Check forwarding"),
             L.t("يفتح الاتصال بالرمز *#21#، فاضغط اتصال. يجب أن يكون الرد أن التحويل غير مفعّل. ثم جرّب *#67# و*#61# و*#62# (عند الانشغال، عدم الرد، عدم الوصول).", "هيفتح الاتصال بالكود *#21#، دوس اتصال. لازم الرد يقول إن التحويل مش مفعّل. وبعدين جرّب *#67# و*#61# و*#62# (لما تكون مشغول، أو مبتردّش، أو مقفول).",
                 "Opens the dialer with *#21#: press call. The answer should say forwarding is not active. Then try *#67#, *#61# and *#62# (when busy, unanswered, unreachable).")) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
-                listOf("*#21#", "*#67#", "*#61#", "*#62#").forEach { c -> Choice(c, false) { dial(ctx, c) } }
+            // wraps: four codes do not fit one line on a small phone
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+                listOf("*#21#", "*#67#", "*#61#", "*#62#").forEach { c -> Choice(codes(c), false) { dial(ctx, c) } }
             }
         }
         Step(2, L.t("ألغِ أي تحويل", "الغِ أي تحويل", "Cancel all forwarding"), L.t("إن وجدت تحويلًا لم تضبطه أنت، فاتصل بالرمز ##002# لإلغاء كل أنواع التحويل.", "لو لقيت تحويل إنت مش عامله، اتصل بالكود ##002# يلغي كل أنواع التحويل.", "If you find forwarding you did not set, dial ##002# to cancel every kind of forwarding.")) {
-            Choice("##002#", false) { dial(ctx, "##002#") }
+            Choice(codes("##002#"), false) { dial(ctx, "##002#") }
         }
         SectionTitle("WhatsApp")
         Step(3, L.t("الأجهزة المرتبطة", "الأجهزة المربوطة", "Linked devices"),
@@ -349,6 +351,7 @@ fun TrackersScreen() {
     val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.all { it }) Trackers.start(ctx) else Trackers.problem = "perm" }
     DisposableEffect(Unit) { onDispose { Trackers.stop(ctx) } }
+    var forgot by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Trackers.scanning) { while (Trackers.scanning) { now = System.currentTimeMillis(); delay(1000) } }
     Page(L.t("أجهزة التتبع بالبلوتوث", "أجهزة التتبع بالبلوتوث", "Bluetooth trackers")) {
@@ -408,7 +411,8 @@ fun TrackersScreen() {
         Text(L.t("بحث واحد يوضح ما هو قريب منك الآن فقط. ابحث مرة أخرى بعد أن تنتقل إلى مكان آخر: إن ظهر الجهاز نفسه في أكثر من مكان، فسيخبرك Horus Shield أنه قد يتحرك معك. لذلك يحفظ الهاتف مكانًا تقريبيًا (نحو 100 متر) لكل جهاز تتبع، على الهاتف فقط ولمدة 24 ساعة، ولا يُرسل إلى أي جهة.",
             "دوّير واحد بيقولك اللي قريب منك دلوقتي بس. دوّر تاني بعد ما تروح مكان تاني: لو نفس الجهاز ظهر في أكتر من مكان، Horus Shield هيقولك إنه ممكن يكون بيتحرك معاك. علشان كده الموبايل بيحفظ مكان تقريبي (حوالي 100 متر) لكل جهاز تتبع، على الموبايل بس ولمدة 24 ساعة، ومش بيتبعت لأي حد.",
             "One search only shows what is near you now. Search again after you move somewhere else: if the same tracker shows up in more than one place, Horus Shield tells you it may be moving with you. For that the phone keeps a rough place (about 100 m) for each tracker, on the phone only and for 24 hours, and never sends it anywhere."), color = C.Text2, fontSize = 13.sp)
-        ActionText(L.t("امسح الأماكن المحفوظة", "امسح الأماكن المتحفظة", "Clear saved places"), C.Muted) { Trackers.forget() }
+        ActionText(L.t("امسح الأماكن المحفوظة", "امسح الأماكن المتحفظة", "Clear saved places"), C.Muted) { Trackers.forget(); forgot = true }
+        if (forgot) Text(L.t("مُسحت الأماكن المحفوظة.", "اتمسحت الأماكن المتحفظة.", "Saved places were cleared."), color = C.Safe, fontSize = 13.sp)
         Text(L.t("ظهور جهاز من شبكة Apple Find My طبيعي إن كان بجانبك شخص لديه آيفون أو سماعات AirPods. لكن إن ظهر الجهاز نفسه وبقي قريبًا جدًا منك في أماكن مختلفة، أو بقي معك بعد ابتعادك عن الناس، فابحث في حقيبتك وملابسك وسيارتك: اقترب حتى تصبح الإشارة «قريب جدًا منك».",
             "ظهور جهاز من شبكة Apple Find My طبيعي لو جنبك حد معاه آيفون أو سماعات AirPods. لكن لو نفس الجهاز ظهر وفضل قريب منك جدًا في أماكن مختلفة، أو فضل معاك بعد ما بعدت عن الناس، دوّر في شنطتك وهدومك وعربيتك: قرّب لحد ما الإشارة تبقى «قريب منك جدًا».",
             "An Apple Find My device is normal if someone near you has an iPhone or AirPods. But if the same device stays very close to you in different places, or stays with you after you move away from people, search your bag, clothes and car: move until the signal says \"Very close to you\"."), color = C.Text2, fontSize = 13.sp)
@@ -424,6 +428,7 @@ fun HelpScreen() {
     Page(L.t("أحدهم يراقبني", "حد بيراقبني", "Someone is watching me"), extra = {
         SmallLink(L.t("خروج سريع", "خروج سريع", "Quick exit"), C.Danger) {
             App.screen = Screen.HOME
+            ScamNote.clear() // what was typed about a scam does not wait for the next person who opens the app
             ctx.activity()?.finishAndRemoveTask()
             try { ctx.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
         }

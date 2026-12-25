@@ -409,6 +409,7 @@ fun AboutScreen() {
                 if (intel != null) Text(L.t("${intel.stalkerware.size} برنامج تجسس، ${intel.c2Domains.size} نطاق تحكم، ${intel.malwareUrls.size} رابط خبيث، ${intel.kev.size} ثغرة أندرويد مستغلة", "${intel.stalkerware.size} برنامج تجسس، ${intel.c2Domains.size} دومين تحكم، ${intel.malwareUrls.size} لينك خبيث، ${intel.kev.size} ثغرة أندرويد مستغلة",
                     "${intel.stalkerware.size} stalkerware apps, ${intel.c2Domains.size} command domains, ${intel.malwareUrls.size} malware links, ${intel.kev.size} exploited Android flaws"), color = C.Muted, fontSize = 12.sp)
                 Secondary(if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else L.t("حدّث الآن", "حدّث دلوقتي", "Update now"), { App.updateIntel() }, Modifier.fillMaxWidth(), enabled = !App.intelBusy)
+                if (App.intelMsg.isNotEmpty() && !App.intelBusy) Text(App.intelMsg, color = C.Text2, fontSize = 13.sp)
                 if (App.intelMsg.isNotEmpty()) Text(App.intelMsg, color = C.GoldLight, fontSize = 13.sp)
                 Text(L.t("لا يُقبل الملف إلا إذا طابق توقيعه الرقمي مفتاح Horus Shield، فلا يستطيع أحد إرسال قاعدة مزيفة.", "الملف بيتقبل بس لو توقيعه الرقمي مطابق لمفتاح Horus Shield، فمحدش يقدر يبعت قاعدة مزيفة.", "A pack is accepted only if its digital signature matches the Horus Shield key, so nobody can push a fake one."), color = C.Dim, fontSize = 12.sp)
             }

@@ -328,6 +328,12 @@ object Intel {
     /** Whether an automatic update should download now. A user tapping Update always downloads. No Android calls. */
     internal fun dueForUpdate(ageDays: Int, metered: Boolean): Boolean = ageDays >= (if (metered) METERED_DAYS else 1)
 
+    /** The phone has a network that says it reaches the internet. Unknown counts as yes, so a site is never excused by mistake. */
+    fun connected(ctx: Context): Boolean = try {
+        val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    } catch (e: Exception) { true }
+
     /** True on mobile data, a hotspot or any network the user may pay for by the byte; true when unknown, to be careful. */
     fun metered(ctx: Context): Boolean = try {
         (ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered

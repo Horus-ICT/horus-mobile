@@ -39,7 +39,7 @@ import org.json.JSONObject
  * (assets/askhorus.json, the same guide as on horusict.com). Nothing typed here leaves the phone.
  */
 object AskKB {
-    class Item(val id: String, val hide: Boolean, val opt: List<String>, val q: Map<String, String>, val a: Map<String, List<String>>, val listy: Boolean, val words: Set<String>, val title: Set<String>)
+    class Item(val id: String, val hide: Boolean, val opt: List<String>, val q: Map<String, String>, val a: Map<String, List<String>>, val listy: Boolean, val words: Set<String>, val title: Set<String>, val questions: List<Set<String>>)
 
     var items: List<Item> = emptyList(); private set
     var starters: List<String> = emptyList(); private set
@@ -48,8 +48,11 @@ object AskKB {
 
     fun load(ctx: Context) {
         if (items.isNotEmpty()) return
-        try {
-            val o = JSONObject(ctx.assets.open("askhorus.json").bufferedReader().use { it.readText() })
+        try { read(ctx.assets.open("askhorus.json").bufferedReader().use { it.readText() }) } catch (e: Exception) { }
+    }
+
+    internal fun read(json: String) {
+            val o = JSONObject(json)
             starters = o.getJSONArray("starters").let { a -> List(a.length()) { a.getString(it) } }
             val arr = o.getJSONArray("items")
             items = List(arr.length()) { i ->
@@ -66,20 +69,24 @@ object AskKB {
                 val opt = it.optJSONArray("opt")?.let { x -> List(x.length()) { k -> x.getString(k) } } ?: emptyList()
                 val words = toks(it.optString("k") + " " + qm.values.joinToString(" ")).map(::stem).toSet()
                 val title = toks(qm.values.joinToString(" ")).map(::stem).toSet()
-                Item(it.getString("id"), it.optInt("hide") == 1, opt, qm, am, listy, words, title)
+                Item(it.getString("id"), it.optInt("hide") == 1, opt, qm, am, listy, words, title, qm.values.map { v -> norm(v).split(" ").toSet() })
             }
             byId = items.associateBy { it.id }
             val d = HashMap<String, Int>()
             items.filter { !it.hide }.forEach { it.words.forEach { w -> d[w] = (d[w] ?: 0) + 1 } }
             df = d
-        } catch (e: Exception) { }
     }
 
     fun get(id: String) = byId[id]
 
     private val stop = setOf("the","a","an","is","my","i","to","it","do","how","what","of","and","in","on","me","can","for","with",
         "في","من","على","عن","ان","او","و","هل","انا","ده","دي","هو","هي","ما","اللي","الى","الي","لو","مع","كده","عايز","عاوز",
-        "app","apps","horus","shield","برنامج","البرنامج","تطبيق","التطبيق","حورس")
+        "app","apps","horus","shield","برنامج","البرنامج","تطبيق","التطبيق","حورس",
+        // words any question can hold. Left in, "ازاي اعمل بيتزا" matched "how do I ..." topics and got a security answer
+        "ازاي","ايه","اي","اعمل","اعملها","بيعمل","يعمل","تعمل","عمل","ليه","امتي","فين","مين","كيف","ماذا","لماذا","متي","اين","اقدر","ممكن","محتاج",
+        "موبايل","موبايلي","الموبايل","تليفون","تليفوني","التليفون","هاتف","هاتفي","الهاتف","بتاع","بتاعي","بتاعتي","عندي","حاجه","يعني","لقي","طب","انت",
+        "احنا","كل","كان","لسه","اعرف","منين","عايزه","بكره",
+        "phone","why","where","when","does","are","you","your","some","this","that","get","will","should","could","would","there","have","has","mean")
 
     fun norm(s: String): String = s.lowercase()
         .replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
@@ -91,7 +98,7 @@ object AskKB {
     private fun stem(w0: String): String {
         var w = w0
         if (w.isNotEmpty() && w[0] in 'ء'..'ي') {
-            w = w.replace(Regex("^(وال|بال|كال|فال|لل|ال)"), "").replace(Regex("^(و|ف|ب)(?=..)"), "")
+            w = w.replace(Regex("^(وال|بال|كال|فال|لل|ال)"), "").replace(Regex("^(و|ف|ب)(?=.{4})"), "")
             w = w.replace(Regex("(ات|ين|ون|ها|هم|ني|ك)$"), "")
         } else w = w.replace(Regex("(ing|ed|es|s)$"), "")
         return w
@@ -99,27 +106,38 @@ object AskKB {
 
     private fun idf(w: String): Double { val n = items.count { !it.hide }.toDouble(); return Math.log(1 + n / (df[w] ?: 1)) }
 
+    /**
+     * The best topics for a question, or nothing. A wrong answer here is worse than "I have no answer": so common words do
+     * not count, the match must cover at least a third of what was asked, and one half-similar word alone is not a match.
+     */
     fun search(text: String): List<Item> {
+        val raw = norm(text).split(" ").filter { it.isNotEmpty() }.toSet()
         val qt = toks(text).map(::stem).filter { it.isNotEmpty() }
-        if (qt.isEmpty()) return emptyList()
-        return items.filter { !it.hide }.map { e ->
-            var s = 0.0
+        val shown = items.filter { !it.hide }
+        // only common words ("البرنامج بيعمل ايه"): it has to be nearly the same question
+        if (qt.isEmpty()) return shown.map { e -> e to e.questions.maxOf { v -> raw.count { it in v }.toDouble() / (raw + v).size } }
+            .filter { it.second >= 0.5 }.sortedByDescending { it.second }.map { it.first }
+        return shown.mapNotNull { e ->
+            var s = 0.0; var hits = 0; var exact = 0
             for (q in qt) {
                 var best = 0.0
                 for (w in e.words) {
                     var m = when {
                         w == q -> 3.0
                         q.length > 3 && w.length > 3 && (w.startsWith(q) || q.startsWith(w)) -> 2.0
-                        q.length > 3 && w.length > 3 && (w.contains(q) || q.contains(w)) -> 1.0
                         else -> 0.0
                     }
                     if (m > 0) { m *= idf(w); if (w in e.title) m *= 1.3 }
                     if (m > best) best = m
                 }
                 s += best
+                if (best > 0) hits++
+                if (q in e.words) exact++
             }
-            e to s
-        }.filter { it.second >= 3.2 }.sortedByDescending { it.second }.map { it.first }
+            if (s < 3.2 || hits * 3 < qt.size || (exact == 0 && hits < 2)) null
+            // the topic whose own question is worded most like this one comes first
+            else e to s + 0.6 * e.questions.maxOf { v -> raw.count { it in v } }
+        }.sortedByDescending { it.second }.map { it.first }
     }
 
     /** The guide topic that explains a report finding, by its key. */
