@@ -376,9 +376,10 @@ class MainActivity : ComponentActivity() {
         App.linkResult = null
         App.qr = null; App.qrMsg = ""
         App.linkTapped = false; App.linkLookAlike = null
-        App.checkMessage(t)
-        App.linkText = (App.msgResult?.link ?: "").take(2048)
-        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "shared " + App.msgResult?.verdict + " " + App.msgResult?.kinds?.joinToString(",") + " link=" + (App.msgResult?.link != null))
+        // a link shared alone is not a message: no words to judge, so no verdict shows before the link is checked
+        if (Sent.kind(t).words) App.checkMessage(t) else { App.msgText = ""; App.msgResult = null }
+        App.linkText = (App.msgResult?.link ?: UrlCheck.extract(t) ?: "").take(2048)
+        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "shared " + App.msgResult?.verdict + " " + App.msgResult?.kinds?.joinToString(",") + " link=" + App.linkText.isNotEmpty())
         App.screen = Screen.LINK
         i.action = Intent.ACTION_MAIN
     }

@@ -16,4 +16,23 @@ object Sent {
         // a stray word or a quote mark around a link is not a message
         return Kind(link = true, words = t.replace(link, " ").count { it.isLetterOrDigit() } >= 4)
     }
+
+    /** What "nothing found in the words" is worth. */
+    enum class Quiet {
+        /** the words were a real message and asked for nothing dangerous */ CLEAR,
+        /** there is a link: the words prove nothing, the link's own check decides */ LINK,
+        /** only a phone number: there is nothing to read */ NUMBER,
+        /** a word or two, or no words at all */ SHORT,
+    }
+
+    /** Only [Quiet.CLEAR] may be shown as "no scam signs". A link, a bare number or a stray word never is. */
+    fun quiet(text: String): Quiet {
+        if (UrlCheck.extract(text.trim()) != null) return Quiet.LINK
+        val words = text.split(Regex("\\s+")).count { w -> w.count { it.isLetter() } >= 2 }
+        return when {
+            words >= 3 -> Quiet.CLEAR
+            words == 0 && text.count { it.isDigit() } >= 5 -> Quiet.NUMBER
+            else -> Quiet.SHORT
+        }
+    }
 }

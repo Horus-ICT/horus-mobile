@@ -25,6 +25,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +40,7 @@ import com.horusict.shield.App
 import com.horusict.shield.AutoScan
 import com.horusict.shield.Guard
 import com.horusict.shield.L
+import com.horusict.shield.Live
 import com.horusict.shield.NetWatch
 import com.horusict.shield.R
 
@@ -49,10 +54,11 @@ fun ProtectScreen() = TabScreen(Tab.PROTECT) {
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         App.notifyAllowed = granted || AutoScan.notificationsAllowed(ctx)
     }
-    val guardOn = Guard.on
-    val pauseOn = guardOn && Guard.pause
-    val netOn = NetWatch.supported && NetWatch.on
-    val activeCount = listOf(guardOn, pauseOn, netOn).count { it }
+    // the switches live in plain storage, so every change below asks this header to read them again
+    var rev by remember { mutableIntStateOf(0) }
+    val live = remember(rev, App.notifyAllowed, App.usageAccess) { Live.State(Guard.on, Guard.pause, NetWatch.supported && NetWatch.on, App.notifyAllowed, App.usageAccess) }
+    val activeCount = Live.working(live)
+    val muted = Live.muted(live)
     val totalCount = if (NetWatch.supported) 3 else 2
 
     Column(Modifier.fillMaxSize()) {
@@ -79,7 +85,8 @@ fun ProtectScreen() = TabScreen(Tab.PROTECT) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (activeCount > 0) L.t("المراقبة اللحظية تعمل", "المراقبة اللحظية شغالة", "Live monitoring is on")
+                            if (muted) L.t("التنبيهات مغلقة: لن يصلك أي تحذير", "التنبيهات مقفولة: مش هيوصلك أي تحذير", "Notifications are blocked: no warning will reach you")
+                            else if (activeCount > 0) L.t("المراقبة اللحظية تعمل", "المراقبة اللحظية شغالة", "Live monitoring is on")
                             else L.t("المراقبة اللحظية متوقفة", "المراقبة اللحظية مقفولة", "Live monitoring is off"),
                             color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                         )
@@ -92,11 +99,14 @@ fun ProtectScreen() = TabScreen(Tab.PROTECT) {
                             color = if (activeCount > 0) C.Safe else C.Muted,
                             fontSize = 13.sp,
                         )
+                        if (muted) ActionText(L.t("افتح إعدادات الإشعارات", "افتح إعدادات الإشعارات", "Open notification settings"), C.Warn) {
+                            try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                        }
                     }
                 }
             }
 
-            GuardSection {
+            GuardSection(onChange = { rev++ }) {
                 if (android.os.Build.VERSION.SDK_INT >= 33 && !AutoScan.notificationsAllowed(ctx)) {
                     askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                 }

@@ -368,7 +368,7 @@ object UrlCheck {
     } catch (e: Exception) { null }
 
     /** Blocking: call from a background thread. */
-    fun check(input: String, intel: IntelData, online: Boolean = true): UrlResult {
+    fun check(input: String, intel: IntelData, online: Boolean = true, connected: () -> Boolean = { true }): UrlResult {
         val text = input.take(4000)
         var u = (extract(text) ?: text).trim().trim('"', '\'').take(2048)
         if (u.isEmpty()) return UrlResult(false, "badurl")
@@ -508,10 +508,13 @@ object UrlCheck {
         if (chain.size > 1 && registrable(first.host.lowercase()) != freg) sig("note", "يحوّلك الرابط إلى موقع آخر: $fh", "اللينك بيحوّلك لموقع تاني: $fh", "The link redirects you to another site: $fh")
         if (chain.size >= 5) sig("warn", "يمر الرابط بـ ${chain.size - 1} تحويلات قبل أن يصل، وهذا أسلوب لإخفاء الوجهة.", "اللينك بيعدّي على ${chain.size - 1} تحويلات قبل ما يوصل، وده أسلوب لتخبية الوجهة.", "The link goes through ${chain.size - 1} redirects, a way to hide where it ends up.")
         if (reach == "local") sig("warn", "يشير الرابط إلى جهاز على شبكتك المحلية أو على الهاتف نفسه، لذا لم يتصل به Horus Shield. لا تفتحه إلا إن كنت تعرف هذا الجهاز.", "اللينك بيشاور على جهاز على شبكتك أو على الموبايل نفسه، علشان كده Horus Shield متصلش بيه. متفتحهوش غير لو عارف الجهاز ده.", "The link points to a device on your local network or to the phone itself, so Horus Shield did not connect to it. Only open it if you know that device.")
+        // no internet is said as that: "the site did not answer" would blame the site
+        if (reach == "unreachable" && !connected()) reach = "offline"
+        if (reach == "offline") sig("note", "لا يوجد اتصال بالإنترنت، فلم نتتبع الرابط ولم نعرف عمر الموقع.", "مفيش نت، فماتتبعناش اللينك ومعرفناش عمر الموقع.", "There is no internet connection, so the link was not followed and the site's age is not known.")
         if (reach == "unreachable") sig("note", "لم يستجب الموقع. ربما أُغلق، فصفحات الاحتيال تُغلق بسرعة.", "الموقع مردّش. ممكن يكون اتقفل، وصفحات النصب بتتقفل بسرعة.", "The site did not answer. It may be down; scam pages are taken down quickly.")
 
         var age: Int? = null
-        if (online && !fIp && reach != "local") {
+        if (online && !fIp && reach != "local" && reach != "offline") {
             age = domainAge(freg)
             if (age != null) {
                 if (age < 30) sig("warn", "سُجّل النطاق $freg منذ $age يوم فقط، ومواقع الاحتيال عادةً حديثة جدًا.", "الدومين $freg اتسجّل من $age يوم بس. مواقع النصب بتبقى جديدة جدًا.", "The domain $freg was registered only $age days ago. Scam sites are usually brand new.")

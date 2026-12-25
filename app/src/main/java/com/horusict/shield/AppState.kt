@@ -24,7 +24,7 @@ object App {
     lateinit var ctx: Context
 
     var screen by mutableStateOf(Screen.HOME)
-    private val origins = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS, Screen.RESULT, Screen.QUESTION, Screen.LINK, Screen.HELPME)
+    private val origins = setOf(Screen.HOME, Screen.PROTECT, Screen.TOOLS, Screen.SETTINGS, Screen.RESULT, Screen.QUESTION, Screen.LINK, Screen.HELPME, Screen.SCAMMED)
     private val openedFrom = HashMap<Screen, Screen>()
     /** where the back arrow of the current screen returns to: the page it was opened from */
     val back: Screen get() = openedFrom[screen] ?: Screen.TOOLS
@@ -392,7 +392,7 @@ object App {
         linkResult = null
         scope.launch {
             val i = intel ?: withContext(Dispatchers.IO) { Intel.get(ctx) }.also { intel = it }
-            var r = withContext(Dispatchers.IO) { UrlCheck.check(text, i) }
+            var r = withContext(Dispatchers.IO) { UrlCheck.check(text, i, connected = { Intel.connected(ctx) }) }
             if (r.ok && r.domain.isNotEmpty() && ScamReports.reportedDomain(r.domain)) r = r.copy(
                 verdict = if (r.verdict == "danger") "danger" else "suspicious",
                 signals = listOf(Signal("bad", L.t("أنت أبلغت عن هذا الموقع من قبل على أنه احتيال.", "إنت بلّغت عن الموقع ده قبل كده إنه نصب.", "You reported this site as a scam before."))) + r.signals,

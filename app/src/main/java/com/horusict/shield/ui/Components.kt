@@ -37,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -267,7 +269,8 @@ fun ListRow(title: String, sub: String? = null, subColor: Color = C.Muted, icon:
                 Text(title, color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 if (sub != null) Text(sub, color = subColor, fontSize = 13.sp)
             }
-            trailing?.invoke(this)
+            // a switch in the row is announced by the row's title
+            if (trailing != null) androidx.compose.runtime.CompositionLocalProvider(LocalRowTitle provides title) { trailing() }
             if (onClick != null) { Spacer(Modifier.width(6.dp)); Ico(if (L.ar) R.drawable.ic_chev_left else R.drawable.ic_chev_right, C.Dim, 18.dp) }
         }
         if (!last) Hairline(C.Line.copy(alpha = 0.6f))
@@ -275,13 +278,17 @@ fun ListRow(title: String, sub: String? = null, subColor: Color = C.Muted, icon:
 }
 
 /** Toggle drawn to match the Neo-Pharaonic palette (on = Nile Faience, off = theme-aware track) with 48dp hit target & Role.Switch. */
+private val LocalRowTitle = androidx.compose.runtime.compositionLocalOf { "" }
+
 @Composable
 fun GoldSwitch(on: Boolean, onChange: (Boolean) -> Unit) {
+    val name = LocalRowTitle.current
     val offTrack = if (C.light) C.Line else Color(0xFF33415C)
     val thumb = if (C.light) Color.White else Color(0xFFFFF8E6)
     Box(
         Modifier.heightIn(min = 48.dp)
-            .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+            .toggleable(value = on, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange)
+            .semantics { if (name.isNotEmpty()) contentDescription = name },
         contentAlignment = Alignment.Center,
     ) {
         Box(
