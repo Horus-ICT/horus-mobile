@@ -48,6 +48,8 @@ object UrlCheck {
         b("Microsoft", "microsoft|office-?365|outlook-?(login|web)|onedrive", "microsoft.com", "live.com", "office.com", "microsoftonline.com", "outlook.com", "office365.com", "sharepoint.com", "windows.net", "azure.com", "msn.com", "microsoft", "office365.us", "office.net"),
         b("Apple", "apple-?id|(^|[.\\-])icloud", "apple.com", "icloud.com", "icloud-content.com", "apple-dns.net"),
         b("Netflix", "netf[l1]ix", "netflix.com"),
+        // the name alone on another ending (roblox.ly, roblox.com.et) steals children's accounts; fan sites (robloxden.com) are left alone
+        b("Roblox", "^(www[.])?roblox[.]", "roblox.com", "roblox.cn", "roblox.qq.com"),
         b("DHL / Aramex / Bosta", "(^|[.\\-])dhl([.\\-]|$)|aramex|(^|[.\\-])bosta([.\\-]|$)", "dhl.com", "dhl.de", "aramex.com", "bosta.co"),
     )
     private val shorteners = listOf("bit.ly", "tinyurl.com", "t.co", "cutt.ly", "is.gd", "rb.gy", "shorturl.at", "goo.su", "ow.ly", "buff.ly", "t.ly", "tiny.cc", "rebrand.ly", "s.id", "v.gd", "lnkd.in", "goo.gl", "linktr.ee", "clck.ru", "surl.li", "urlz.fr", "qrfy.com", "qr.codes", "encurtador.dev", "shorturl.gg", "u.to")
@@ -55,7 +57,8 @@ object UrlCheck {
         "azurefd.net", "azurewebsites.net", "azurestaticapps.net", "gitbook.io", "gitlab.io", "framer.website", "framer.app", "bolt.host", "craftum.io",
         "dpdns.org", "ccwu.cc", "onrender.com", "fly.dev", "surge.sh", "carrd.co", "mystrikingly.com", "wordpress.com", "jimdosite.com", "weeblysite.com",
         "ipfs.io", "dweb.link", "w3s.link", "on-fleek.app", "4everland.app", "tilda.ws", "webnode.page", "site123.me", "softr.app", "typedream.app", "firebasestorage.app",
-        "serv00.net", "jimdofree.com", "appspot.com", "hs-sites.com", "hs-sites-eu1.com", "webcindario.com", "genial.ly", "cloudapp.azure.com", "tw1.ru", "pp.ru", "ucoz.net", "narod.ru")
+        "serv00.net", "jimdofree.com", "appspot.com", "hs-sites.com", "hs-sites-eu1.com", "webcindario.com", "genial.ly", "cloudapp.azure.com", "tw1.ru", "pp.ru", "ucoz.net", "narod.ru",
+        "backblazeb2.com", "zapier.app", "cprapid.com", "cpanel.site")
     /** Sites people in Egypt use every day; used with the Tranco list to call a site "well known". */
     private val wellKnown = listOf("google.com", "google.com.eg", "youtube.com", "facebook.com", "instagram.com", "whatsapp.com", "wikipedia.org",
         "microsoft.com", "live.com", "office.com", "apple.com", "amazon.com", "amazon.eg", "x.com", "twitter.com", "linkedin.com", "tiktok.com",
@@ -409,6 +412,7 @@ object UrlCheck {
         }
 
         var brandHit = false
+        var listed = false
         val seen = HashSet<String>()
         for (link in chain) {
             val x = URL(link)
@@ -426,8 +430,10 @@ object UrlCheck {
             // a platform's own address (bit.ly, pages.dev) is not phishing even when a list carries it; its users' pages are checked by name
             val platform = h.removePrefix("www.").let { a -> a in shorteners || a in sharedHosts || a in freeHosts || a in userContent || a in wellKnown }
             val famousApex = h.removePrefix("www.") == reg && (under(reg, wellKnown) || intel.popular?.has(reg) == true)
-            if (!isIp && !platform && (!under(h, officialDomains) || under(h, freeHosts) || under(h, sharedHosts)) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true)
+            if (!isIp && !platform && (!under(h, officialDomains) || under(h, freeHosts) || under(h, sharedHosts)) && intel.phishing?.let { b -> b.has(h) || (reg != h && !under(reg, sharedHosts) && !under(reg, freeHosts) && b.has(reg)) } == true) {
+                listed = true
                 sig(if (famousApex) "note" else "bad", "النطاق $h مسجّل في قوائم مواقع التصيّد النشطة التي يستخدمها Horus Shield.", "الدومين $h متسجل في قوايم مواقع التصيّد الشغالة اللي Horus Shield بيستخدمها.", "The domain $h is on the active phishing lists Horus Shield uses.")
+            }
             if (isIp) intel.c2Ips[h]?.let { sig("bad", "العنوان $h مسجّل كخادم تحكم لبرمجية خبيثة ($it).", "العنوان $h متسجل كسيرفر تحكم لبرمجية خبيثة ($it).", "The address $h is listed as a malware command server ($it).") }
             if (intel.malwareUrls.isNotEmpty()) {
                 val bare = link.replace(Regex("^https?://", RegexOption.IGNORE_CASE), "").trimEnd('/').lowercase()
@@ -566,7 +572,8 @@ object UrlCheck {
         val verdict = when {
             bad > 0 || (brandHit && (warn >= 2 || notes >= 1)) -> "danger"
             warn > 0 -> "suspicious"
-            official || (popular && (age == null || age >= 365)) -> "trusted"
+            // fame does not outweigh a phishing list: such a site may be hacked, or famous because of the scam
+            official || (popular && !listed && (age == null || age >= 365)) -> "trusted"
             else -> "unknown"
         }
         // "hint" is shown last and never counts above

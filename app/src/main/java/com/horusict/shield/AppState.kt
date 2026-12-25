@@ -69,6 +69,8 @@ object App {
     var notifyAllowed by mutableStateOf(true)
 
     var linkText by mutableStateOf("")
+    /** goes up when another app hands something over, so the page starts from its top and the answer is on screen */
+    var arrived by mutableIntStateOf(0)
     var linkBusy by mutableStateOf(false)
     var linkResult: UrlResult? by mutableStateOf(null)
     /** set when the link arrived because the user tapped it in another app (Horus Shield chosen as the browser) */

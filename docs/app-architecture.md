@@ -216,6 +216,7 @@ all three languages.
 | Doors | `DoorsTest`: the Google Messages build broken in the December 2026 write-up is found and the fixed ones are not; a phone that updates itself gets no finding | Unit tests |
 | First-start permissions | `PermsTest`: only what was ticked is asked for, the Play build never offers installing updates, the person's own VPN is left alone. Smoke: the release build is opened, everything is ticked, and Android's own records are read to confirm each one | Unit tests, smoke |
 | Send something to Horus | `SentTest`: a link alone, a message alone, and a message with a link are told apart | Unit tests, smoke |
+| "A well-known site" | `TrustedLinkTest`: never said about a site on a phishing list, a copied brand name (roblox.ly) or a page anyone can publish | Unit tests, `link-eval` |
 | Honest wording | `SentTest` (a link, a number or a stray word never gets "no scam signs"), `LiveTest` (a watch whose warnings are blocked is not counted as working), `OfflineLinkTest`, `CodesTest` (dial codes read left to right in Arabic) | Unit tests |
 | Ask Horus | `AskSearchTest`: real questions in Egyptian, Arabic and English find their topic, unrelated ones find nothing, and the guide never says "protected" | Unit tests |
 | Kept report | `LastReportTest`: comes back exactly as it was or not at all | Unit tests |
