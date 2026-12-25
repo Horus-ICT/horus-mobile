@@ -149,7 +149,9 @@ fun LinkScreen() {
     val msgOnly = m != null && m.link == null && q == null && App.linkText.isBlank()
     Backdrop {
         TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("أرسل إلى حورس", "ابعت لحورس حاجة", "Send to Horus"), { App.screen = App.back })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val scroll = rememberScrollState()
+        androidx.compose.runtime.LaunchedEffect(App.arrived) { scroll.scrollTo(0) }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (msgOnly && m != null) MessageCard(m)
             if (q != null) QrCard(q)
             if (App.qrMsg.isNotEmpty()) Text(App.qrMsg, color = C.Warn, fontSize = 14.sp)

@@ -288,7 +288,7 @@ class MainActivity : ComponentActivity() {
                 val f = java.io.File(cacheDir, "qr-test.png")
                 f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
                 App.checkQr(android.net.Uri.fromFile(f), run = false)
-                App.screen = Screen.LINK
+                App.arrived++; App.screen = Screen.LINK
             }
             // app check end to end: an installed test app's own APK file is read like a shared file
             i.getStringExtra("horus_apkof")?.let { p ->
@@ -345,7 +345,7 @@ class MainActivity : ComponentActivity() {
             if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "tapped " + (App.linkLookAlike?.let { "lookalike ${it.host} as ${it.official}" } ?: "clean"))
             // no bank look-alike: run the full check at once, so the user never sees a "fine" that only covered banks
             if (App.linkLookAlike == null) App.checkLink(link)
-            App.screen = Screen.LINK
+            App.arrived++; App.screen = Screen.LINK
             i.action = Intent.ACTION_MAIN
             return
         }
@@ -364,7 +364,7 @@ class MainActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             val img = (if (android.os.Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java) else i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)) ?: return
             App.checkQr(img, run = false)
-            App.screen = Screen.LINK
+            App.arrived++; App.screen = Screen.LINK
             i.action = Intent.ACTION_MAIN
             return
         }
@@ -380,7 +380,7 @@ class MainActivity : ComponentActivity() {
         if (Sent.kind(t).words) App.checkMessage(t) else { App.msgText = ""; App.msgResult = null }
         App.linkText = (App.msgResult?.link ?: UrlCheck.extract(t) ?: "").take(2048)
         if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "shared " + App.msgResult?.verdict + " " + App.msgResult?.kinds?.joinToString(",") + " link=" + App.linkText.isNotEmpty())
-        App.screen = Screen.LINK
+        App.arrived++; App.screen = Screen.LINK
         i.action = Intent.ACTION_MAIN
     }
 }

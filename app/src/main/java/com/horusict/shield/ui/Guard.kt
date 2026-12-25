@@ -307,7 +307,7 @@ fun WhatsAppScreen() {
     val ctx = LocalContext.current
     var done by remember { mutableStateOf((Prefs.str("waDone") ?: "").split(',').filter { it.isNotEmpty() }.toSet()) }
     fun tick(k: String) { done = if (k in done) done - k else done + k; Prefs.put("waDone", done.joinToString(",")) }
-    Page(L.t("سرقة واتساب وتحويل المكالمات", "سرقة واتساب وتحويل المكالمات", "WhatsApp theft and call forwarding")) {
+    Page(L.t("واتساب والمكالمات", "واتساب والمكالمات", "WhatsApp and calls")) {
         Intro(L.t("أشهر طريقة لسرقة واتساب في مصر: يحوّل المحتال مكالماتك إلى رقمه، ثم يطلب رمز واتساب بمكالمة صوتية فيصله هو. هذه الخطوات تكشف ذلك وتمنعه.",
             "أشهر طريقة لسرقة واتساب في مصر: النصاب بيحوّل مكالماتك على رقمه، وبعدين يطلب كود واتساب بمكالمة صوتية فيوصله هو. الخطوات دي بتكشف ده وبتمنعه.",
             "The most common way WhatsApp accounts are stolen: the scammer forwards your calls to their number, then asks WhatsApp to send your code by voice call, which reaches them. These steps find and stop that."))
