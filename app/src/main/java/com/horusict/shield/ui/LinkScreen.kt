@@ -73,6 +73,7 @@ import com.horusict.shield.MsgCheck
 import com.horusict.shield.R
 import com.horusict.shield.ScanResult
 import com.horusict.shield.Screen
+import com.horusict.shield.Sent
 import com.horusict.shield.Studio
 import com.horusict.shield.Updater
 import java.text.SimpleDateFormat
@@ -147,8 +148,10 @@ fun LinkScreen() {
     // a shared message without a link: only its words are checked, so the link field is not shown
     val msgOnly = m != null && m.link == null && q == null && App.linkText.isBlank()
     Backdrop {
-        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("أرسل إلى حورس", "ابعت لحورس حاجة", "Send Horus something"), { App.screen = App.back })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TopBar(if (msgOnly) L.t("فحص الرسالة", "فحص الرسالة", "Message check") else L.t("أرسل إلى حورس", "ابعت لحورس حاجة", "Send to Horus"), { App.screen = App.back })
+        val scroll = rememberScrollState()
+        androidx.compose.runtime.LaunchedEffect(App.arrived) { scroll.scrollTo(0) }
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (msgOnly && m != null) MessageCard(m)
             if (q != null) QrCard(q)
             if (App.qrMsg.isNotEmpty()) Text(App.qrMsg, color = C.Warn, fontSize = 14.sp)
@@ -193,7 +196,9 @@ fun LinkScreen() {
             Primary(if (App.linkBusy) L.t("جارٍ الفحص...", "بيفحص...", "Checking...") else L.t("افحص", "افحص", "Check"), { App.checkSent(text) }, enabled = !App.linkBusy && text.isNotBlank())
             // the words of a shared message, under the button so the link check stays where it was
             // always shown for a shared message, so the person knows its words were read too
-            if (m != null) MessageCard(m)
+            // with a link in it, a quiet message goes under the link's result: the link is what decides
+            val after = m != null && m.verdict == "none" && Sent.quiet(App.msgText) == Sent.Quiet.LINK
+            if (m != null && !after) MessageCard(m)
             if (App.linkBusy) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), color = C.Teal, strokeWidth = 2.dp)
                 Spacer(Modifier.width(10.dp))
@@ -208,7 +213,7 @@ fun LinkScreen() {
                             Ico(if (r.verdict == "trusted") R.drawable.ic_shield_check else R.drawable.ic_warning, vc, 40.dp)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(when (r.verdict) { "danger" -> L.t("خطر: لا تفتح هذا الرابط", "خطر: متفتحش اللينك ده", "Danger: do not open this link"); "suspicious" -> L.t("مشبوه: لا تُدخل فيه أي بيانات", "مشبوه: متكتبش فيه أي بيانات", "Suspicious: type nothing into it"); "trusted" -> L.t("موقع معروف", "موقع معروف", "A well-known site"); else -> L.t("موقع غير معروف: لا نستطيع ضمانه", "موقع مش معروف: مش هنقدر نضمنه", "Unknown site: we cannot vouch for it") },
+                                Text(when (r.verdict) { "danger" -> L.t("خطر: لا تفتح هذا الرابط", "خطر: متفتحش اللينك ده", "Danger: do not open this link"); "suspicious" -> L.t("مشبوه: لا تُدخل فيه أي بيانات", "مشبوه: متكتبش فيه أي بيانات", "Suspicious: type nothing into it"); "trusted" -> L.t("موقع معروف", "موقع معروف", "A well-known site"); else -> if (r.reach == "offline") L.t("لا يوجد إنترنت: الفحص ناقص", "مفيش نت: الفحص ناقص", "No internet: the check is incomplete") else L.t("موقع غير معروف: لا نستطيع ضمانه", "موقع مش معروف: مش هنقدر نضمنه", "Unknown site: we cannot vouch for it") },
                                     color = vc, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                                 r.ageDays?.let { Text(L.t("النطاق ", "الدومين ", "Domain ") + ageText(it), color = C.Muted, fontSize = 13.sp) }
                             }
@@ -219,7 +224,8 @@ fun LinkScreen() {
                         Text(meta, color = C.Muted, fontSize = 12.sp)
                         if (r.verdict == "trusted") Text(L.t("موقع رسمي أو من أشهر المواقع، وعمره أكثر من سنة، ولا توجد عليه علامات خطر. ومع ذلك تأكد من أن العنوان هو الذي تقصده.", "موقع رسمي أو من أشهر المواقع، وعمره أكتر من سنة، ومفيش عليه علامات خطر. برضه اتأكد إن العنوان هو اللي إنت قاصده.",
                             "An official or very popular site, over a year old, with no danger signs. Still check that the address is the one you mean."), color = C.Text2, fontSize = 13.sp)
-                        if (r.verdict == "unknown") Text(L.t("لم نجد عليه علامات احتيال، لكنه ليس موقعًا معروفًا لنا، وصفحات الاحتيال الجديدة لا تظهر في أي قائمة في أيامها الأولى. لا تكتب فيه كلمة مرور ولا رمز تحقق ولا بيانات بطاقة إلا إن كنت متأكدًا أنه موقع الجهة نفسها، والأفضل أن تدخل إليها من تطبيقها الرسمي.",
+                        if (r.reach == "offline") Text(L.t("فُحص شكل الرابط والقوائم المحفوظة على هاتفك فقط. اتصل بالإنترنت وأعد الفحص قبل أن تفتحه.", "اتفحص شكل اللينك والقوايم اللي على موبايلك بس. افتح النت وافحصه تاني قبل ما تفتحه.", "Only the link's shape and the lists on your phone were checked. Connect to the internet and check again before you open it."), color = C.Text2, fontSize = 13.sp)
+                        else if (r.verdict == "unknown") Text(L.t("لم نجد عليه علامات احتيال، لكنه ليس موقعًا معروفًا لنا، وصفحات الاحتيال الجديدة لا تظهر في أي قائمة في أيامها الأولى. لا تكتب فيه كلمة مرور ولا رمز تحقق ولا بيانات بطاقة إلا إن كنت متأكدًا أنه موقع الجهة نفسها، والأفضل أن تدخل إليها من تطبيقها الرسمي.",
                             "ملقيناش عليه علامات نصب، بس هو مش موقع معروف لينا، وصفحات النصب الجديدة مش بتبقى في أي قايمة في أول أيامها. متكتبش فيه باسورد ولا كود ولا بيانات كارت غير لو متأكد إنه موقع الجهة نفسها، والأحسن تدخل من التطبيق الرسمي بتاعها.",
                             "We found no scam signs, but it is not a site we know, and new scam pages are on no list in their first days. Do not type a password, a code or card details unless you are sure it is that organisation's own site; better, use its official app."), color = C.Text2, fontSize = 13.sp)
                         if (r.pageRead) Text(L.t("قرأ Horus Shield نص الصفحة دون تشغيلها ليعرف ما تطلبه منك.", "Horus Shield قرا نص الصفحة من غير ما يشغّلها علشان يعرف هي طالبة منك إيه.", "Horus Shield read the page's text, without running it, to see what it asks you for."), color = C.Muted, fontSize = 12.sp)
@@ -242,6 +248,7 @@ fun LinkScreen() {
                         Primary(L.t("أبلغ عن هذا الرابط", "بلّغ عن اللينك ده", "Report this link"), { App.reportFrom("link", com.horusict.shield.UrlCheck.extract(text) ?: text.trim()) })
                 }
             }
+            if (m != null && after) MessageCard(m)
             }
             SectionTitle(L.t("أو اختر ملفًا", "أو اختار ملف", "Or choose a file"))
             HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) {
@@ -294,6 +301,18 @@ private fun QrCard(q: QrCheck.Payload) {
 /** What the words of a shared message ask for. Never says the message is safe: only that no signs were found. */
 @Composable
 private fun MessageCard(m: MsgCheck.Result) {
+    // "nothing found" is only said about a real message; about a link, a number or a stray word it would be false comfort
+    if (m.verdict == "none") when (Sent.quiet(App.msgText)) {
+        Sent.Quiet.CLEAR -> { }
+        Sent.Quiet.LINK -> return Neutral(L.t("الحكم للرابط، لا للكلام", "الحكم للينك مش للكلام", "The link decides, not the words"),
+            L.t("قُرئ كلام الرسالة وليس فيه طلب رمز أو كلمة مرور، لكن هذا لا يعني أن الرابط سليم. نتيجة فحص الرابط هي المهمة.", "قرينا كلام الرسالة ومفيهوش طلب كود أو باسورد، بس ده مش معناه إن اللينك سليم. نتيجة فحص اللينك هي المهمة.",
+                "The words were read and ask for no code or password, but that does not mean the link is safe. The link's own check is what matters."))
+        Sent.Quiet.NUMBER -> return Neutral(L.t("هذا رقم فقط، ولا يمكن الحكم عليه", "ده رقم بس، ومينفعش نحكم عليه", "This is only a number, so it cannot be judged"),
+            L.t("ليس في قائمة الأرقام المبلَّغ عنها، وهذا لا يعني أنه آمن. الصق نص الرسالة نفسها ليقرأه حورس.", "مش في قايمة الأرقام المتبلّغ عنها، وده مش معناه إنه أمان. الزق كلام الرسالة نفسها وحورس يقراه.",
+                "It is not on the list of reported numbers, which does not mean it is safe. Paste the message itself and Horus will read it."))
+        Sent.Quiet.SHORT -> return Neutral(L.t("الكلام قليل ولا يكفي للحكم", "الكلام قليل ومايكفيش نحكم", "Too few words to judge"),
+            L.t("الصق الرسالة كاملة كما وصلتك، أو الرابط كاملًا.", "الزق الرسالة كاملة زي ما جاتلك، أو اللينك كامل.", "Paste the whole message as you received it, or the whole link."))
+    }
     val vc = when (m.verdict) { "danger" -> C.Danger; "suspicious" -> C.Warn; else -> C.Muted }
     HCard(Modifier.fillMaxWidth(), border = vc.copy(alpha = 0.6f), bg = if (m.verdict == "danger") C.DangerBg else null, padding = PaddingValues(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -316,4 +335,11 @@ private fun MessageCard(m: MsgCheck.Result) {
             if (l != null) App.reportFrom("link", l) else { App.reportMsg = ""; App.screen = Screen.SCAMREPORT }
         }
     }
+}
+
+/** What Horus cannot judge, said plainly: no shield, no colour, no "nothing found". */
+@Composable
+private fun Neutral(title: String, text: String) = HCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp)) {
+    Text(title, color = C.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    Text(text, color = C.Text2, fontSize = 13.sp)
 }

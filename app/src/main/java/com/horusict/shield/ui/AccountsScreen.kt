@@ -52,7 +52,7 @@ fun AccountsScreen() {
                     Item.GOOGLE -> ActionText(L.t("افتح صفحة Google", "افتح صفحة Google", "Open Google's page")) { openUrl(ctx, "https://myaccount.google.com/device-activity") }
                     Item.LOCATION -> ActionText(L.t("افتح صفحة Google", "افتح صفحة Google", "Open Google's page")) { openUrl(ctx, "https://myaccount.google.com/people-and-sharing") }
                     Item.GOOGLE_APPS -> ActionText(L.t("افتح صفحة Google", "افتح صفحة Google", "Open Google's page")) { openUrl(ctx, "https://myaccount.google.com/connections") }
-                    Item.FORWARDING -> ActionText(if (i in bad) L.t("اطلب ##002#", "اطلب ##002#", "Dial ##002#") else L.t("اطلب *#21#", "اطلب *#21#", "Dial *#21#")) { dial(ctx, if (i in bad) "##002#" else "*#21#") }
+                    Item.FORWARDING -> ActionText(codes(if (i in bad) L.t("اطلب ##002#", "اطلب ##002#", "Dial ##002#") else L.t("اطلب *#21#", "اطلب *#21#", "Dial *#21#"))) { dial(ctx, if (i in bad) "##002#" else "*#21#") }
                     Item.TELEGRAM -> ActionText(L.t("افتح تيليجرام", "افتح تليجرام", "Open Telegram")) { try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("tg://settings/devices")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { } }
                     Item.FACEBOOK -> { }
                 }

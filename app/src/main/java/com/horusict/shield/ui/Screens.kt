@@ -164,7 +164,8 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
         }
         HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { SendRow(); HelpMeRow(last = true, danger = danger) }
         ProtectRow()
-        // after a restart the last report is no longer in memory; the earlier results still are on the phone
+        if (r != null && !danger) ActionText(L.t("افتح آخر تقرير", "افتح آخر تقرير", "Open the last report")) { App.screen = Screen.RESULT }
+        // no kept report (deleted, or in another language); the earlier results still are on the phone
         if (r == null && last != null) ActionText(L.t("الفحوصات السابقة", "الفحوصات اللي فاتت", "Earlier scans")) { App.go(Screen.REPORTS) }
         Spacer(Modifier.height(12.dp))
     }
@@ -409,6 +410,7 @@ fun AboutScreen() {
                 if (intel != null) Text(L.t("${intel.stalkerware.size} برنامج تجسس، ${intel.c2Domains.size} نطاق تحكم، ${intel.malwareUrls.size} رابط خبيث، ${intel.kev.size} ثغرة أندرويد مستغلة", "${intel.stalkerware.size} برنامج تجسس، ${intel.c2Domains.size} دومين تحكم، ${intel.malwareUrls.size} لينك خبيث، ${intel.kev.size} ثغرة أندرويد مستغلة",
                     "${intel.stalkerware.size} stalkerware apps, ${intel.c2Domains.size} command domains, ${intel.malwareUrls.size} malware links, ${intel.kev.size} exploited Android flaws"), color = C.Muted, fontSize = 12.sp)
                 Secondary(if (App.intelBusy) L.t("جارٍ التحديث...", "بيحدّث...", "Updating...") else L.t("حدّث الآن", "حدّث دلوقتي", "Update now"), { App.updateIntel() }, Modifier.fillMaxWidth(), enabled = !App.intelBusy)
+                if (App.intelMsg.isNotEmpty() && !App.intelBusy) Text(App.intelMsg, color = C.Text2, fontSize = 13.sp)
                 if (App.intelMsg.isNotEmpty()) Text(App.intelMsg, color = C.GoldLight, fontSize = 13.sp)
                 Text(L.t("لا يُقبل الملف إلا إذا طابق توقيعه الرقمي مفتاح Horus Shield، فلا يستطيع أحد إرسال قاعدة مزيفة.", "الملف بيتقبل بس لو توقيعه الرقمي مطابق لمفتاح Horus Shield، فمحدش يقدر يبعت قاعدة مزيفة.", "A pack is accepted only if its digital signature matches the Horus Shield key, so nobody can push a fake one."), color = C.Dim, fontSize = 12.sp)
             }

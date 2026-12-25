@@ -317,6 +317,9 @@ adb shell am start -a android.intent.action.SEND -t text/plain --es android.inte
 shot 43-message-scam-eg 4
 adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'تم خصم 350.00 جنيه من بطاقتك المنتهية بـ 4417 لدى كارفور. للاستفسار 19623'" -n $A --es horus_lang en
 shot 43b-message-ok-en 4
+# a link shared alone is not a message: no verdict about "the message" shows before the link is checked
+adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "https://c1beg-online.com/login" -n $A --es horus_lang eg
+shot 43c-link-alone-eg 3
 adb shell am start -n $A --es horus_lang eg --es horus_screen scammed
 sleep 3
 tapt "حوّلت فلوس"
@@ -416,6 +419,12 @@ adb shell am start -n $A --es horus_lang en --ez horus_autoscan true
 shot 37-result-fakes 20
 adb shell input swipe 160 560 160 120 400
 shot 37b-result-fakes 2
+# the app is closed for good: the last report is still there when it opens again
+adb shell am force-stop $P; adb shell am start -n $A --es horus_lang en --es horus_screen home; sleep 6
+tapt "See what to do" || tapt "Open the last report" || true
+shot 37c-report-kept 3
+adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+if grep -q "Scan report" /tmp/ui.xml; then echo "report-kept after restart" >> shots/features.txt; fi
 adb uninstall com.example.fakepay || true
 adb uninstall com.egyptianbanks.instapay || true
 adb uninstall com.gbwhatsapp || true
@@ -517,6 +526,8 @@ need "tapped clean"
 need "shared danger secret"
 # where a stranger could get in: the system's line is always there, and the SMS app and WebView were read with a version
 need "sent link=false words=true"
+need "shared null null link=true"
+need "report-kept after restart"
 need "door [A-Z]* Android"
 for x in spy money doors all; do need "report-question $x shown"; done
 need "question SPY [A-Z]* [0-9]"

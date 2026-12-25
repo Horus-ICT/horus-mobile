@@ -22,4 +22,12 @@ class SentTest {
         for (t in listOf("حسابك هيتقفل ادخل على https://nbe-eg.top/x", "Parcel waiting: egyptpost-pay.top/x pay now")) assertEquals(t, "linkwords", k(t))
     }
     @Test fun nothing() = assertEquals("", k("  "))
+
+    /** "No scam signs" is said about a real message only: never about a link, a number or a stray word. */
+    @Test fun reassuranceNeedsARealMessage() {
+        for (t in listOf("https://nbe-eg.verify-account.top/login", "حسابك هيتقفل ادخل على https://nbe-eg.top/x", "cibeg.com")) assertEquals(t, Sent.Quiet.LINK, Sent.quiet(t))
+        for (t in listOf("01012345678", "+20 101 234 5678", "٠١٠١٢٣٤٥٦٧٨")) assertEquals(t, Sent.Quiet.NUMBER, Sent.quiet(t))
+        for (t in listOf("asdf", "اهلا", "؟؟", "123")) assertEquals(t, Sent.Quiet.SHORT, Sent.quiet(t))
+        for (t in listOf("تم خصم 350.00 جنيه من بطاقتك", "see you at the club tomorrow")) assertEquals(t, Sent.Quiet.CLEAR, Sent.quiet(t))
+    }
 }

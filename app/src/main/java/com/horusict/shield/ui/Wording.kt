@@ -127,6 +127,13 @@ fun arCount(n: Long, one: String, two: String, few: String, many: String): Strin
     else -> "$n $many"
 }
 
+/** "6 ساعات" but "12 ساعة": Arabic counts change after ten. */
+fun hoursAr(h: Int): String = arCount(h.toLong(), "ساعة", "ساعتين", "ساعات", "ساعة")
+
+private val dialCode = Regex("[*#]{1,2}[0-9]+#")
+/** Phone codes read left to right; inside Arabic text they would otherwise show with the signs swapped (#21#*). */
+fun codes(s: String): String = dialCode.replace(s) { "\u2066" + it.value + "\u2069" }
+
 fun agoLabel(at: Long): String {
     val m = ((System.currentTimeMillis() - at) / 60000).coerceAtLeast(0)
     val h = m / 60; val d = m / 1440
