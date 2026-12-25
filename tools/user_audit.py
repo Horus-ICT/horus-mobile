@@ -13,7 +13,7 @@ OUT = "audit"
 START = time.time()
 BUDGET = int(os.environ.get("AUDIT_MINUTES", "70")) * 60
 # pressed by nobody here: these send something to Horus, or change the language/theme the run depends on (tested apart)
-SKIP = re.compile(r"ابعت البلاغ|موافق، شغّل مراجعة|امسح بياناتي من عند|^English$|الفصحى|المصرية|^فاتح|^داكن|خروج سريع")
+SKIP = re.compile(r"ابعت البلاغ|موافق، شغّل مراجعة|امسح بياناتي من عند|^English$|الفصحى|المصرية|^فاتح|^داكن|خروج سريع|امسح التقرير")
 DIGITS = re.compile(r"[0-9٠-٩]+")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(f"{OUT}/report.txt", "w", encoding="utf-8")
@@ -354,11 +354,11 @@ def features():
     try:
         if go(["محتاج مساعدة", "عندي سؤال"]):
             for qn, none in [("ازاي احمي الواتساب", False), ("موبايلي بيسخن ليه", True), ("ازاي اعمل بيتزا", True), ("ازاي اقرا التقرير", False)]:
-                before = Page().texts; say_text(qn); b = [c for c in Page().click if not c.edit]
+                say_text(qn); b = [c for c in Page().click if not c.edit]
                 e = [c for c in Page().click if c.edit][0]
                 cand = sorted([c for c in b if abs(c.y - e.y) < 120], key=lambda c: abs(c.x - e.x))
                 if cand: d.click(cand[-1].x, cand[-1].y)
-                time.sleep(2); new = [x for x in Page().texts if x not in before and x != qn]
+                time.sleep(2); tx = Page().texts; at = max([i for i, x in enumerate(tx) if x == qn], default=-1); new = tx[at + 1:]   # what came after the question
                 check("ask: " + qn, bool(new) and any("معنديش إجابة" in x for x in new) == none, shot("ask") + " | " + " / ".join(new)[:300])
     except Exception as e: check("ask", None, repr(e))
     # before and after repair
@@ -383,11 +383,11 @@ def features():
     finally: adb("cmd", "connectivity", "airplane-mode", "disable"); time.sleep(5)
     # live protection: turn it on, then open the camera and see whether an alert comes
     try:
-        adb("pm", "grant", P, "android.permission.POST_NOTIFICATIONS"); go(["الحماية"]); p = Page()
+        adb("pm", "grant", P, "android.permission.POST_NOTIFICATIONS"); d.press("home"); time.sleep(1); d.app_start(P, ".MainActivity"); time.sleep(2); go(["الحماية"]); p = Page()
         sw = [c for c in p.click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(3); shot("guard-on")
         check("live protection header follows the switch", Page().has("المراقبة اللحظية شغالة"), shot("guard-header"))
         n = adb("dumpsys", "notification", "--noredact"); check("guard: its notice is shown", P in n)
-        adb("dumpsys", "battery", "unplug"); go([]); c = [x for x in Page().click if "الحماية الحية" in x.label]
+        adb("dumpsys", "battery", "unplug"); go([]); x, _ = find("الحماية الحية"); c = [x] if x else []
         check("home says live protection is on", any("شغّالة" in x.label for x in c), shot("home-guard-on"))
         go(["الحماية"]); sw = [c for c in Page().click if c.checkable]; d.click(sw[0].x, sw[0].y); time.sleep(2); check("guard: turns off again", True, shot("guard-off"))
     except Exception as e: check("guard", None, repr(e))
