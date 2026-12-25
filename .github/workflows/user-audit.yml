@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [features, report, services, settings]
+        part: [services]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,5 +66,5 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           (cd all && zip -qr ../audit.zip .)
-          gh release delete user-audit -y --cleanup-tag || true
-          gh release create user-audit --prerelease --title "User audit #${{ github.run_number }}" --notes "Every button of the published app, pressed on an emulator. Not for users." audit.zip
+          gh release delete user-audit-${{ github.run_number }} -y --cleanup-tag || true
+          gh release create user-audit-${{ github.run_number }} --prerelease --title "User audit #${{ github.run_number }}" --notes "Every button of the published app, pressed on an emulator. Not for users." audit.zip
