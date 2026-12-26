@@ -3,7 +3,7 @@ class DeepData; class RootData; object Attest { class Result }
 object Studio { fun on(k: String) = true; val brands: List<EgApps.Brand>? = null }
 object Analyzer { fun isSideloaded(a: AppInfo, me: String) = true }
 fun main(a: Array<String>) {
-    // facts\t files written by facts.py; pack\t lists written by pack.py
+    // *.facts files written by facts.py; hashes.txt and stalker.txt written by judge.py
     val hashes = java.io.File(a[1], "hashes.txt").readLines().toSet()
     val st = java.io.File(a[1], "stalker.txt").readLines().map { it.split('\t') }.map { Stalker(it[0], it[1], it[2].split(',').filter { x -> x.isNotEmpty() }, it[3].split(',').filter { x -> x.isNotEmpty() }) }
     val intel = IntelData("lab", "lab", st, emptyMap(), emptyMap(), emptyList(), emptyList(), emptySet(), hashes)
