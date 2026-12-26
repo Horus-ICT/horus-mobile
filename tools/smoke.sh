@@ -421,7 +421,7 @@ adb shell input swipe 160 560 160 120 400
 shot 37b-result-fakes 2
 # the app is closed for good: the last report is still there when it opens again
 adb shell am force-stop $P; adb shell am start -n $A --es horus_lang en --es horus_screen home; sleep 6
-tapt "See what to do" || tapt "Open the last report" || true
+tapt "See what to do" || tapt "View report" || true
 shot 37c-report-kept 3
 adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
 if grep -q "Scan report" /tmp/ui.xml; then echo "report-kept after restart" >> shots/features.txt; fi

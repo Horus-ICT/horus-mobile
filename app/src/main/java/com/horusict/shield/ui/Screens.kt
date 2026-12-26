@@ -164,8 +164,7 @@ fun HomeScreen() = TabScreen(Tab.SECURITY) {
         }
         HCard(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 14.dp, vertical = 2.dp)) { SendRow(); HelpMeRow(last = true, danger = danger) }
         ProtectRow()
-        if (r != null && !danger) ActionText(L.t("افتح آخر تقرير", "افتح آخر تقرير", "Open the last report")) { App.screen = Screen.RESULT }
-        // no kept report (deleted, or in another language); the earlier results still are on the phone
+        // the status card opens the last report. No kept report (deleted, or in another language); the earlier results still are on the phone
         if (r == null && last != null) ActionText(L.t("الفحوصات السابقة", "الفحوصات اللي فاتت", "Earlier scans")) { App.go(Screen.REPORTS) }
         Spacer(Modifier.height(12.dp))
     }

@@ -220,6 +220,7 @@ all three languages.
 | Honest wording | `SentTest` (a link, a number or a stray word never gets "no scam signs"), `LiveTest` (a watch whose warnings are blocked is not counted as working), `OfflineLinkTest`, `CodesTest` (dial codes read left to right in Arabic) | Unit tests |
 | Ask Horus | `AskSearchTest`: real questions in Egyptian, Arabic and English find their topic, unrelated ones find nothing, and the guide never says "protected" | Unit tests |
 | Kept report | `LastReportTest`: comes back exactly as it was or not at all | Unit tests |
+| Robot user | `tools/user_audit.py`, `.github/workflows/user-audit.yml`: drives the published release APK in Egyptian Arabic, presses every button of every page and writes what each did, and checks what a person would notice (false comfort, a lost note, a lost report). It never presses what sends or deletes. Results: pre-release `user-audit-N` | By hand, and on PRs touching the tool |
 | Report questions | `QuestionsTest`: reads every finding key from the source and fails when one has no question, so no finding can drop out of the report. Smoke opens all three | Unit tests, smoke |
 | Message check accuracy | `MsgCheckTest` against the outside ASLC-448 set, plus real-format SMS (`sms_formats.tsv`: real bank, wallet, telecom and shop messages must never be flagged) | Unit tests |
 | Flavour guard | `tools/check-flavours.sh`, `tools/check-urls.sh` | CI |
