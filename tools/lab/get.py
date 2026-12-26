@@ -42,7 +42,12 @@ def malware():
         return [x for x in r.get("data") or [] if str(x.get("file_type")).lower() == "apk" and int(x.get("file_size") or 0) < 100_000_000]
     row = lambda x, g: {"sha": x["sha256_hash"].lower(), "group": g, "family": x.get("signature") or "", "seen": x.get("first_seen") or ""}
     if not done:
-        recent = sorted(ask(query="get_file_type", file_type="apk", limit=1000), key=lambda x: x["first_seen"], reverse=True)
+        # "by file type" answers with about a day's files, so tags fill the group of the newest
+        seen = {}
+        for q in ({"query": "get_file_type", "file_type": "apk"}, {"query": "get_taginfo", "tag": "apk"}, {"query": "get_taginfo", "tag": "android"}):
+            try: seen.update({x["sha256_hash"]: x for x in ask(**q, limit=1000)})
+            except Exception as e: print("  skipped", q, type(e).__name__)
+        recent = sorted(seen.values(), key=lambda x: x.get("first_seen") or "", reverse=True)
         pick = {}
         for x in recent[:N]: pick[x["sha256_hash"]] = row(x, "new")
         since = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=183)).strftime("%Y-%m-%d"); pool = list(recent[N:])
