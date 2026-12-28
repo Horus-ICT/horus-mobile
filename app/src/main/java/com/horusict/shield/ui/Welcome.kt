@@ -141,7 +141,7 @@ private fun WelcomePermissions() {
 }
 
 @Composable
-private fun Tickable(title: String, why: String?, on: Boolean, done: Boolean, change: (Boolean) -> Unit) {
+internal fun Tickable(title: String, why: String?, on: Boolean, done: Boolean, change: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = on, enabled = !done, role = Role.Checkbox, onValueChange = change).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked = on, onCheckedChange = null, enabled = !done, colors = CheckboxDefaults.colors(checkedColor = C.Action, checkmarkColor = C.OnGold, uncheckedColor = C.Muted, disabledCheckedColor = C.Safe))
         Spacer(Modifier.width(12.dp))

@@ -87,7 +87,7 @@ All under `app/src/main/java/com/horusict/shield/` unless noted.
 | Notifications | `AlertRules.kt` (pure wording), `Guard.alert`, `AutoScan.notify`, `UpdateCheck.alertOnce` | Every alert is a phone notification with one short line; a tap on a Guard, network or bait alert opens that event at the top of `TIMELINE` (extra `horus_open_alert`, the event's time; it only opens a screen). "Details in alerts" off (`guardDetail`) makes all of them neutral. A scan that finds signs of someone watching the phone (`News.WATCHED`) is always neutral, so the notification does not warn whoever planted the spyware. The lock screen shows only "Horus Shield". The same kind of event from the same app replaces its older notification |
 | Network watch | `NetWatch.kt`, `Dns.kt` | Local VPN carrying only DNS questions, matched against C2 domains. Optional blocking (`netBlock`, off by default): a matched name is answered NXDOMAIN on the phone (`Dns.blocked`) and the question is not forwarded; the alert still fires. Genuine bank and wallet apps (`EgApps.genuine`: official package, matching certificate, from a store or preinstalled) are left outside the VPN with `addDisallowedApplication`, because some payment apps refuse to work while a VPN is on; fakes and copies from outside a store stay watched. The list is fixed when the VPN opens, so it is reopened when such an app is installed. An app that looks for a VPN on the whole phone can still see it |
 | Bait file | `Canary.kt` | Optional file with a random link token; tells the person if someone opened it |
-| Trackers | `Trackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only) |
+| Trackers | `Trackers.kt`, `MyTrackers.kt`, `ui/Radar.kt` | Find AirTag, SmartTag, Tile and other trackers nearby (listen only). `MyTrackers.kt` tells the person's own from an unfamiliar one: what they say they carry, "this one is mine" for one device, and where it was heard (`WITH_YOU`, `STAYED`). Being with the person all the time never makes a tracker trusted by itself, because a planted one does the same; only the person's answer does. The answer holds for the present Bluetooth address: a day, or until removed for a Tile |
 | Reports | `ScamReports.kt` | Kept on the phone; sent only when the person taps Send |
 | Horus review | `Mdr.kt`, `ui/Review.kt` | Opt-in managed monitoring: consent, sending, "what was sent", advice. The consent screen opens with every switch off (`Mdr.START`); joining needs no invite code |
 | Studio content | `Studio.kt`, `assets/studio/*.json`, `assets/askhorus.json` | Texts, features, helplines, Ask Horus edited from Horus Studio |
@@ -133,6 +133,7 @@ Everything is in the app's private storage (`Prefs`, SharedPreferences). Main ke
 | Bait file | `canaryToken`, `canaryUri`, `canaryChecked`, `canaryOpened`, `canaryCountry` |
 | Updates and alerts | `updateChecked`, `notifiedUpdate`, `alertCache`, `alertChecked`, `alertDismissed`, `alertNotified`, `openToken` |
 | Horus review | `mdrId`, `mdrToken`, `mdrConsent`, `mdrLog` (last 50 sends, joining included), `mdrQueue`, `mdrInbox`, `mdrAudit`, `mdrSeenMsg`, `mdrTester` |
+| Trackers | `trackerPlaces`, `trackerSearches` (rough places, about 100 m, of each tracker heard and each search; 24 hours), `myTrackers` (what the person says they carry), `myTrackerMarks` (Bluetooth addresses they said are theirs) |
 | Other | `waDone` |
 
 ## 7. Every network call
@@ -162,7 +163,7 @@ line in its pull request: what is sent, to whom, why.
 | `POST_NOTIFICATIONS` | Alerts | Runtime permission, offered on the first start with its reason and again when Guard or the automatic scan is switched on |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Horus Guard service | `specialUse` needs a Play declaration (open item) |
 | `RECEIVE_BOOT_COMPLETED` | Restart Guard after a reboot | Normal |
-| `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never stored or sent |
+| `BLUETOOTH_SCAN` (+ legacy `BLUETOOTH`, `BLUETOOTH_ADMIN` up to Android 11), `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Tracker radar; Android requires location for Bluetooth scans on older versions | Location is never sent; a rough place (about 100 m) of each tracker and search stays on the phone for 24 hours |
 | `REQUEST_INSTALL_PACKAGES` + FileProvider | Self-update | **Direct build only** (`app/src/direct/AndroidManifest.xml`); `tools/check-flavours.sh` fails CI if the Play build gains them |
 | VPN (`BIND_VPN_SERVICE` on the service) | Network watch, and its optional blocking of known control servers | VpnService declaration needed for Play (open item); blocking malicious domains on the device is a security use the policy names |
 
@@ -213,6 +214,7 @@ all three languages.
 | Link check accuracy | `tools/link_eval.py`, `.github/workflows/link-eval.yml` | Daily and on PRs touching the link check |
 | QR check | `QrCheckTest`: codes drawn and read back (also inverted), real payload formats; other schemes must never count as links. Smoke: `qr checks=4/4`, a PNG read end to end (`qr LINK`, shot `44-qr-eg`) | Unit tests, CI |
 | App check | `ApkFileTest` (hidden code, app inside app, altered headers; hostile files never crash or accuse), `ApkCheckTest` (danger and suspicious cases must stay so; an ordinary app has no signs). Smoke: the test apps' own APKs are read end to end (`apk danger com.example.fakepay brand=InstaPay`, `apk danger com.gbwhatsapp`, a harmless app built like a dropper, shots `45-apk-eg` and `47-apk-packed-eg`) | Unit tests, CI |
+| Own trackers | `MyTrackersTest`: a device that moves with the person is never trusted without their answer, even when they own that kind; the "away from its owner" bits follow the IETF DULT and Google Find Hub specifications | Unit tests, smoke |
 | Doors | `DoorsTest`: the Google Messages build broken in the December 2026 write-up is found and the fixed ones are not; a phone that updates itself gets no finding | Unit tests |
 | First-start permissions | `PermsTest`: only what was ticked is asked for, the Play build never offers installing updates, the person's own VPN is left alone. Smoke: the release build is opened, everything is ticked, and Android's own records are read to confirm each one | Unit tests, smoke |
 | Bank apps outside network watch | `NetWatchBanksTest`: only a genuine bank or wallet app goes around the VPN; a copy from a file, over USB, by a dropper or with another certificate never does. Smoke: a fake InstaPay stays inside, and Android's own VPN record shows the app left out when it is treated as genuine | Unit tests, smoke |
@@ -228,7 +230,7 @@ all three languages.
 | Health check | `tools/health.py`, `.github/workflows/guard.yml`: website up, `horusict.com/download` goes to the download page `/get/` on horusict.com (or straight to the APK) and that page opens, the published APK exists, users have the approved version, Studio alert and sign-in, and the threat pack judged on its own counters (`tools/judge_intel.py`: a pack that lost a source is red even when its build was green). The site's security headers are checked as visitors get them (`tools/judge_headers.py`). Red opens an issue assigned to the owner. Reads public pages and the repo's own API only; nothing about users | Hourly and after every build |
 
 Unit test files: `AttestTest`, `CanaryTest`, `CleartextGuardTest`, `ControlTest`, `DeviceTruthTest`, `DnsTest`,
-`GuardRulesTest`, `IntelSignatureTest`, `MdrTest`, `MsgCheckTest`, `PhonePackTest`, `QrCheckTest`, `ApkCheckTest`, `ApkFileTest`, `PopularFileTest`,
+`GuardRulesTest`, `IntelSignatureTest`, `MdrTest`, `MsgCheckTest`, `MyTrackersTest`, `PhonePackTest`, `QrCheckTest`, `ApkCheckTest`, `ApkFileTest`, `PopularFileTest`,
 `TimelineTest`, `UpdatePolicyTest`, `UrlCheckTest`, `VerdictTest`, `UpdaterTest`, plus `ui/` tests.
 A change to a security check must add or update a test that fails if the check is weakened.
 

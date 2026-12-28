@@ -83,6 +83,17 @@ object Trackers {
         return when (d[1]) { 0x19.toByte() -> true; 0x02.toByte() -> false; else -> null }
     }
 
+    /**
+     * Away from its owner, for trackers that say so openly. Unwanted-tracker standard (IETF DULT, service data of FCB2):
+     * byte 0 is the network, the lowest bit of byte 1 is 1 near the owner and 0 away from it. Google's network: frame
+     * 0x41 means the tracker was put in unwanted-tracking protection mode; 0x40 does not say either way.
+     */
+    fun openSeparated(kind: Kind, d: ByteArray?): Boolean? = when (kind) {
+        Kind.DULT -> if (d == null || d.size < 2) null else (d[1].toInt() and 1) == 0
+        Kind.GOOGLE -> if (d != null && d.isNotEmpty() && d[0] == 0x41.toByte()) true else null
+        else -> null
+    }
+
     // ------------------------------------------------------------------ steadier readings
     /** Median of the last readings (drops single jumps), then eased toward it so the dot does not jump around. */
     fun smoothNext(prev: Double?, window: List<Int>): Double {
@@ -159,7 +170,12 @@ object Trackers {
                 val addr = result.device?.address ?: return
                 val apple = if (k == Kind.APPLE) result.scanRecord?.getManufacturerSpecificData(0x004C) else null
                 val cat = appleCategory(apple)
-                val sp = appleSeparated(apple)
+                val sp = when (k) {
+                    Kind.APPLE -> appleSeparated(apple)
+                    Kind.DULT -> openSeparated(k, result.scanRecord?.getServiceData(DULT))
+                    Kind.GOOGLE -> openSeparated(k, result.scanRecord?.getServiceData(EDDYSTONE))
+                    else -> null
+                }
                 val rssi = result.rssi
                 val now = System.currentTimeMillis()
                 App.scope.launch {
@@ -197,8 +213,16 @@ object Trackers {
     // ------------------------------------------------------------------ "moving with you"
     // One scan only shows what is near. To say a tracker may be moving with you, the same tracker must be
     // seen in scans at different places over time. For that the phone keeps, on the phone only and for
-    // 24 hours, a rough place (about 100 m) for each tracker it saw. Nothing is sent anywhere.
-    data class Spot(val t: Long, val lat: Double, val lon: Double)
+    // 24 hours, a rough place (about 100 m) for each tracker it saw and for each search. Nothing is sent anywhere.
+    /** [type]: kind and Apple category of the tracker heard there (see [typeOf]); empty for a search. */
+    data class Spot(val t: Long, val lat: Double, val lon: Double, val type: String = "")
+    /** What was kept: places by tracker address, and the places where a search was made. */
+    class Log(val byAddr: Map<String, List<Spot>>, val searches: List<Spot>)
+    const val FAR = 400.0
+    private const val SEARCHES = "trackerSearches"
+    /** A shorter search may simply have missed a tracker, so it does not count as "searched here, not heard". */
+    private const val MIN_SEARCH = 30_000L
+    fun typeOf(s: Seen): String = s.kind.name + ":" + (s.apple ?: "")
     private const val LOG = "trackerPlaces"
     private const val KEEP = 24 * 3600_000L
     private var here: Pair<Double, Double>? = null
@@ -227,7 +251,7 @@ object Trackers {
             val cut = System.currentTimeMillis() - KEEP
             o.keys().forEach { k ->
                 val a = o.getJSONArray(k)
-                val l = (0 until a.length()).map { val x = a.getJSONArray(it); Spot(x.getLong(0), x.getDouble(1), x.getDouble(2)) }.filter { it.t > cut }
+                val l = (0 until a.length()).map { val x = a.getJSONArray(it); Spot(x.getLong(0), x.getDouble(1), x.getDouble(2), x.optString(3)) }.filter { it.t > cut }
                 if (l.isNotEmpty()) out[k] = l.toMutableList()
             }
         } catch (e: Exception) { }
@@ -237,10 +261,21 @@ object Trackers {
     private fun save(m: Map<String, List<Spot>>) {
         val o = org.json.JSONObject()
         m.entries.sortedByDescending { e -> e.value.maxOf { it.t } }.take(60).forEach { (k, l) ->
-            o.put(k, org.json.JSONArray().apply { l.takeLast(20).forEach { put(org.json.JSONArray().put(it.t).put(it.lat).put(it.lon)) } })
+            o.put(k, org.json.JSONArray().apply { l.takeLast(20).forEach { put(org.json.JSONArray().put(it.t).put(it.lat).put(it.lon).put(it.type)) } })
         }
         Prefs.put(LOG, if (o.length() == 0) null else o.toString())
     }
+
+    private fun loadSearches(): List<Spot> = try {
+        val a = org.json.JSONArray(Prefs.str(SEARCHES) ?: "[]")
+        val cut = System.currentTimeMillis() - KEEP
+        (0 until a.length()).map { val x = a.getJSONArray(it); Spot(x.getLong(0), x.getDouble(1), x.getDouble(2)) }.filter { it.t > cut }
+    } catch (e: Exception) { emptyList() }
+
+    private fun saveSearches(l: List<Spot>) =
+        Prefs.put(SEARCHES, if (l.isEmpty()) null else org.json.JSONArray().apply { l.takeLast(40).forEach { put(org.json.JSONArray().put(it.t).put(it.lat).put(it.lon)) } }.toString())
+
+    fun log(): Log = Log(load(), loadSearches())
 
     /** After a scan: remember where each tracker that was really there (seen more than once) was seen. */
     private fun remember(ctx: Context) {
@@ -248,15 +283,16 @@ object Trackers {
         val m = load()
         val now = System.currentTimeMillis()
         seen.filter { it.hits >= 2 && it.apple != 3 }.forEach { s ->
-            m.getOrPut(s.addr) { mutableListOf() }.add(Spot(now, round3(p.first), round3(p.second)))
+            m.getOrPut(s.addr) { mutableListOf() }.add(Spot(now, round3(p.first), round3(p.second), typeOf(s)))
         }
         save(m)
+        if (now - startedAt >= MIN_SEARCH) saveSearches(loadSearches() + Spot(now, round3(p.first), round3(p.second)))
     }
 
     /** Wipe the saved places (the "clear" button on the trackers screen). */
-    fun forget() { Prefs.put(LOG, null) }
+    fun forget() { Prefs.put(LOG, null); Prefs.put(SEARCHES, null) }
 
-    private fun meters(a: Spot, b: Spot): Double {
+    fun metersBetween(a: Spot, b: Spot): Double {
         val r = 6371000.0
         val dLat = Math.toRadians(b.lat - a.lat); val dLon = Math.toRadians(b.lon - a.lon)
         val h = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(a.lat)) * Math.cos(Math.toRadians(b.lat)) * Math.sin(dLon / 2).let { it * it }
@@ -267,19 +303,19 @@ object Trackers {
     fun movesWith(spots: List<Spot>): Boolean {
         for (i in spots.indices) for (j in i + 1 until spots.size) {
             val a = spots[i]; val b = spots[j]
-            if (Math.abs(b.t - a.t) >= 15 * 60_000L && meters(a, b) >= 400.0) return true
+            if (Math.abs(b.t - a.t) >= 15 * 60_000L && metersBetween(a, b) >= FAR) return true
         }
         return false
     }
 
-    fun movingWithYou(addr: String): Boolean = load()[addr]?.let { movesWith(it) } == true
-    fun placesSeen(addr: String): Int = load()[addr]?.size ?: 0
-
     private fun spotsOf(m: Map<String, List<Spot>>, s: Seen) = (s.aka + s.addr).flatMap { m[it] ?: emptyList() }.sortedBy { it.t }
-    /** Same as [movingWithYou], also counting the addresses the tracker used before. */
-    fun movingWithYou(s: Seen): Boolean = movesWith(spotsOf(load(), s))
-    /** How many different places (about 100 m) the tracker was seen at today. */
-    fun placesSeen(s: Seen): Int = spotsOf(load(), s).map { it.lat to it.lon }.distinct().size
+    /** How many different places (about 100 m) the tracker was seen at today, also counting the addresses it used before. */
+    fun placesSeen(s: Seen, log: Log): Int = spotsOf(log.byAddr, s).map { it.lat to it.lon }.distinct().size
+    fun pattern(s: Seen, log: Log): MyTrackers.Pattern {
+        val own = (s.aka + s.addr).toSet(); val type = typeOf(s)
+        val same = log.byAddr.filterKeys { it !in own }.values.flatten().filter { it.type == type || it.type.isEmpty() }
+        return MyTrackers.pattern(spotsOf(log.byAddr, s), log.searches, same)
+    }
 
     /** Debug builds only: fills the list with sample trackers so the smoke test can show the radar. */
     fun demo() {
