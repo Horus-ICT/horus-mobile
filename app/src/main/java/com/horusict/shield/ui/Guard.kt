@@ -377,18 +377,21 @@ fun TrackersScreen() {
                 }, color = C.Text, fontSize = 14.sp)
             }
         }
+        TrackerAlertsPanel()
+        TrackerWatchCard()
         MyDevicesCard()
         // "moving with you" needs the same tracker at different places over time, never a single scan
         val blips = remember(Trackers.seen.toList(), Trackers.scanning, MyTrackers.owned, MyTrackers.marks, forgot) {
-            val log = Trackers.log(); val at = System.currentTimeMillis()
+            val log = Trackers.log(); val days = Trackers.loadDays(); val at = System.currentTimeMillis()
             Trackers.seen.map { s ->
                 val places = Trackers.placesSeen(s, log); val pt = Trackers.pattern(s, log); val mv = pt == MyTrackers.Pattern.WITH_YOU
                 val has = MyTrackers.hasKind(s.kind, s.apple, MyTrackers.owned); val mine = MyTrackers.isMine(s, MyTrackers.marks, at)
                 val sc = MyTrackers.adjust(Trackers.score(s, places, mv), s.sep, has, pt, mine)
-                Blip(s, sc, Trackers.level(sc), Trackers.zone(s), Trackers.meters(s), places, mv, mine, has, pt)
+                Blip(s, sc, Trackers.level(sc), Trackers.zone(s), Trackers.meters(s), places, mv, mine, has, pt, days[Trackers.typeOf(s)]?.size ?: 0)
             }.sortedByDescending { it.score }
         }
         var picked by remember { mutableStateOf<Int?>(null) }
+        var checking by remember { mutableStateOf<String?>(null) }
         if (blips.any { it.moving && !it.mine }) AccentPanel(C.Danger) {
             Text(L.t("جهاز تتبع غير معروف قد يكون يتحرك معك", "جهاز تتبع مش معروف ممكن يكون بيتحرك معاك", "Unknown tracker may be moving with you"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(L.t("ظهر الجهاز نفسه قريبًا منك في أماكن مختلفة خلال اليوم. فتّش حقيبتك وملابسك وسيارتك.", "نفس الجهاز ظهر جنبك في أماكن مختلفة النهارده. فتّش شنطتك وهدومك وعربيتك.", "The same tracker was near you at different places today. Check your bag, clothes and car."), color = C.Text2, fontSize = 13.sp)
@@ -396,7 +399,9 @@ fun TrackersScreen() {
         if (Trackers.scanning || blips.isNotEmpty()) {
             TrackerRadar(blips, Trackers.scanning, picked) { picked = it }
             val sel = blips.firstOrNull { it.s.id == picked }
-            if (sel != null) BlipCard(sel)
+            val chk = checking
+            if (chk != null) OwnCheckCard(chk) { checking = null }
+            else if (sel != null) BlipCard(sel) { checking = it }
             else if (blips.isNotEmpty()) Text(L.t("اضغط على أي نقطة لتعرف تفاصيلها. المسافة تقريبية، والاتجاه على الرادار ليس الاتجاه الحقيقي.", "دوس على أي نقطة تعرف تفاصيلها. المسافة تقريبية، والاتجاه على الرادار مش الاتجاه الحقيقي.", "Tap a dot for details. Distance is rough, and the direction on the radar is not the real direction."), color = C.Muted, fontSize = 12.sp)
         }
         if (blips.isNotEmpty()) {

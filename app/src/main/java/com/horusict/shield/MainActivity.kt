@@ -124,6 +124,7 @@ class MainActivity : ComponentActivity() {
         App.notifyAllowed = AutoScan.notificationsAllowed(this)
         App.linkGuard = com.horusict.shield.ui.isLinkGuard(this)
         App.recheck()
+        TrackerWatch.resume(this)
     }
 
     private var refusedAt = 0L
@@ -148,6 +149,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(i: Intent?) {
+        if (i?.getBooleanExtra("horus_trackers", false) == true) { i.removeExtra("horus_trackers"); App.screen = Screen.TRACKERS }
         if (i != null && BuildConfig.DEBUG) {
             // test hooks used by the automated smoke test (debug builds only)
             i.getStringExtra("horus_lang")?.let { App.setLang(it) }
@@ -159,6 +161,8 @@ class MainActivity : ComponentActivity() {
             if (i.hasExtra("horus_auto")) App.setAuto(i.getIntExtra("horus_auto", 0))
             if (i.getBooleanExtra("horus_runworker", false)) androidx.work.WorkManager.getInstance(this).enqueue(androidx.work.OneTimeWorkRequestBuilder<ScanWorker>().build())
             if (i.getBooleanExtra("horus_testnotify", false)) { val (t, b) = AlertRules.scan(AlertRules.News.OUTSIDE, true); AutoScan.notify(this, t, b) }
+            if (i.getBooleanExtra("horus_trackerwatch", false)) TrackerWatch.start(this)
+            if (i.getBooleanExtra("horus_trackerwatch_off", false)) { TrackerWatch.stop(this); android.util.Log.i("HorusTest", "trackerwatch on=" + TrackerWatch.on) }
             if (i.getBooleanExtra("horus_guard", false)) { Guard.clear(); Guard.start(this) }
             // a tap on the newest Guard alert's notification, without the notification shade
             if (i.getBooleanExtra("horus_lastalert", false)) Guard.events().firstOrNull { it.alert }?.let { i.putExtra("horus_open_alert", it.at) }

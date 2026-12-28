@@ -55,9 +55,10 @@ object MyTrackers {
      * is a guess (see [Trackers.pickStitch]), and a guess must not make somebody else's tracker trusted. Trackers change
      * their address at least once a day, so the answer lasts a day; a Tile keeps the same address, so there it stays.
      */
-    fun isMine(s: Trackers.Seen, marks: Map<String, Long>, now: Long): Boolean {
-        val at = marks[s.addr] ?: return false
-        return s.kind == Trackers.Kind.TILE || now - at in 0..DAY
+    fun isMine(s: Trackers.Seen, marks: Map<String, Long>, now: Long): Boolean = isMine(s.addr, s.kind, marks, now)
+    fun isMine(addr: String, kind: Trackers.Kind, marks: Map<String, Long>, now: Long): Boolean {
+        val at = marks[addr] ?: return false
+        return kind == Trackers.Kind.TILE || now - at in 0..DAY
     }
 
     /** Which answer on the list a device belongs to; null when its signal does not say. */
