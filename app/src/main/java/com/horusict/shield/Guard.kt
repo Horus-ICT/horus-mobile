@@ -471,6 +471,7 @@ class GuardBoot : BroadcastReceiver() {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Prefs.init(c)
         if (Guard.on) Guard.start(c)
+        TrackerWatch.paused(c) // it needs the app on screen to go on: say so
         // network watch, if it was on and the VPN is still allowed
         if (NetWatch.on && NetWatch.supported && NetWatch.consent(c) == null) NetWatch.start(c)
     }

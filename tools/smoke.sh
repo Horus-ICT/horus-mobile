@@ -410,12 +410,23 @@ adb shell am start -n $A --es horus_lang eg --es horus_screen whatsapp
 shot 33-whatsapp-eg 3
 adb shell input swipe 160 560 160 160 500
 shot 33b-whatsapp-eg 2
+# automatic tracker watch: starts as a location service from the open app, and stops when switched off
+for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION BLUETOOTH_SCAN; do adb shell pm grant $P android.permission.$x || true; done
+adb shell am start -n $A --es horus_lang eg --es horus_screen trackers --ez horus_trackerwatch true
+shot 34d-trackerwatch-eg 5
+adb shell dumpsys activity services $P > shots/trackerwatch.txt || true
+if grep -A25 "TrackerWatchService" shots/trackerwatch.txt | grep -q "isForeground=true"; then TW=on; else TW=off; fi
+adb shell am start -n $A --ez horus_trackerwatch_off true; sleep 3
+if adb shell dumpsys activity services $P | grep -q "TrackerWatchService"; then TW="$TW still-running"; else TW="$TW stopped"; fi
 adb shell am start -n $A --es horus_lang ar --es horus_screen trackers
 shot 34-trackers-ar 3
 adb shell am start -n $A --es horus_lang eg --es horus_screen radar
 shot 34b-radar-eg 3
 adb shell input swipe 160 560 160 200 500
 shot 34c-radar-list-eg 2
+adb shell input swipe 160 560 160 100 500
+adb shell input swipe 160 560 160 100 500
+shot 34e-radar-cards-eg 2
 adb shell am start -n $A --es horus_lang eg --es horus_screen help
 shot 35-help-eg 3
 adb shell input swipe 160 560 160 160 500
@@ -523,6 +534,7 @@ need "$STUDIO_EXPECT"
 need "studio alert-parse=t1 inactive=null"
 need "trackers cats=1,3,0,null,null,null moving=true still=false quick=false"
 need "radar checks=15/15"
+if [ "$TW" = "on stopped" ]; then echo "PASS tracker watch starts and stops" >> shots/assert.txt; else echo "FAIL tracker watch: $TW" >> shots/assert.txt; FAIL=1; fi
 need "bank checks=15/15"
 need "intel bloom=5/5"
 need "link page=4/4"

@@ -34,10 +34,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.horusict.shield.L
+import com.horusict.shield.MyTrackers
 import com.horusict.shield.Trackers
 
 /** One tracker as the radar shows it. */
-data class Blip(val s: Trackers.Seen, val score: Int, val level: Int, val zone: Int, val meters: Double, val places: Int, val moving: Boolean)
+data class Blip(val s: Trackers.Seen, val score: Int, val level: Int, val zone: Int, val meters: Double, val places: Int, val moving: Boolean,
+                val mine: Boolean = false, val has: Boolean? = null, val pattern: MyTrackers.Pattern = MyTrackers.Pattern.UNKNOWN, val days: Int = 0)
 
 fun levelColor(l: Int): Color = when (l) { 2 -> C.Danger; 1 -> C.Warn; else -> C.Muted }
 
@@ -135,19 +137,59 @@ private fun DrawScope.shape(k: Trackers.Kind, col: Color, p: Offset, s: Float) {
 
 /** The card under the radar for the tracker the user tapped. */
 @Composable
-fun BlipCard(b: Blip) {
+fun BlipCard(b: Blip, onCheck: (String) -> Unit) {
     val mins = (b.s.last - b.s.first) / 60_000L
     HCard(Modifier.fillMaxWidth(), border = levelColor(b.level)) {
         Text(Trackers.label(b.s), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-        Text(Trackers.levelName(b.level) + "  ·  ${b.score}/100", color = levelColor(b.level), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(if (b.mine) L.t("قلت إنه لك", "قلت إنه بتاعك", "You said it is yours") else Trackers.levelName(b.level) + "  ·  ${b.score}/100", color = levelColor(b.level), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         Text(Trackers.zoneName(b.zone), color = C.Text2, fontSize = 13.sp)
         val why = buildList {
             if (b.moving) add(L.t("ظهر معك في أماكن مختلفة", "ظهر معاك في أماكن مختلفة", "Seen with you at different places"))
             else if (b.places >= 2) add(L.t("ظهر في ${b.places} أماكن اليوم", "ظهر في ${b.places} أماكن النهارده", "Seen at ${b.places} places today"))
+            if (b.pattern == MyTrackers.Pattern.STAYED) add(L.t("ظهر في مكان واحد فقط، ولم يظهر حين بحثت في مكان آخر", "ظهر في مكان واحد بس، ومظهرش لما دوّرت في مكان تاني", "Heard at one place only, not when you searched elsewhere"))
+            if (b.has == false) add(L.t("قلت إنه ليس معك جهاز من هذا النوع", "قلت إن مش معاك جهاز من النوع ده", "You said you have none of this kind"))
+            if (b.has == true && !b.mine) add(L.t("عندك جهاز من هذا النوع", "عندك جهاز من النوع ده", "You have one of this kind"))
+            if (b.days >= 2) add(L.t("جهاز من هذا النوع تحرّك معك في ${b.days} أيام مختلفة", "جهاز من النوع ده اتحرك معاك في ${b.days} أيام مختلفة", "One of this kind moved with you on ${b.days} different days"))
             if (b.s.sep == true) add(L.t("بعيد عن صاحبه", "بعيد عن صاحبه", "Away from its owner"))
             if (b.s.sep == false) add(L.t("صاحبه قريب منه", "صاحبه قريب منه", "Its owner is near it"))
             add(L.t("ظاهر منذ $mins دقيقة", "ظاهر من $mins دقيقة", "Seen for $mins min"))
         }
         Text(why.joinToString("  ·  "), color = C.Muted, fontSize = 13.sp)
+        MineButton(b, onCheck)
+    }
+}
+
+/** "Is this yours?" for one device. The answer is never guessed: a planted tracker behaves just like your own keys. */
+@Composable
+fun MineButton(b: Blip, onCheck: (String) -> Unit) {
+    if (b.mine) {
+        ActionText(L.t("ليس لي، ألغِ", "مش بتاعي، إلغي", "Not mine, undo"), C.Muted) { MyTrackers.mark(b.s, false) }
+        return
+    }
+    if (b.moving) Text(L.t("ظهر معك في أكثر من مكان. هذا ما يفعله جهازك أنت، وما يفعله جهاز خبّأه أحد معك. لا تقل إنه لك إلا إذا كان في يدك وتعرفه.",
+        "ظهر معاك في أكتر من مكان. ده اللي بيعمله جهازك إنت، واللي بيعمله جهاز حد خبّاه معاك. متقولش إنه بتاعك غير لو ماسكه في إيدك وعارفه.",
+        "It was with you at more than one place. Your own device does that, and so does one somebody hid. Say it is yours only if you are holding it and know it."), color = C.Text2, fontSize = 13.sp)
+    ActionText(L.t("تأكد هل هو جهازك", "اتأكد هو بتاعك ولا لأ", "Check whether it is yours")) { onCheck(b.s.addr) }
+    ActionText(L.t("أنا متأكد أنه لي", "أنا متأكد إنه بتاعي", "I am sure it is mine"), C.Muted) { MyTrackers.mark(b.s, true) }
+}
+
+/** What the person carries, asked once and kept on the phone. It explains results; it never hides a warning by itself. */
+@Composable
+fun MyDevicesCard() {
+    val saved = MyTrackers.owned
+    var open by remember { mutableStateOf(false) }
+    var picked by remember(saved, open) { mutableStateOf(saved ?: emptySet()) }
+    HCard(Modifier.fillMaxWidth()) {
+        Text(L.t("ما الأجهزة التي معك؟", "إيه الأجهزة اللي معاك؟", "Which of these do you carry?"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (saved != null && !open) {
+            Text(if (saved.isEmpty()) L.t("لا شيء منها", "ولا واحد منهم", "None of them") else saved.sortedBy { it.ordinal }.joinToString("  ·  ") { MyTrackers.name(it) }, color = C.Text2, fontSize = 13.sp)
+            ActionText(L.t("غيّر الإجابة", "غيّر الإجابة", "Change the answer")) { open = true }
+        } else {
+            Text(L.t("يساعد هذا على التفريق بين أجهزتك وجهاز غريب. تبقى إجابتك على الهاتف.", "ده بيساعد نفرّق بين أجهزتك وجهاز غريب. إجابتك بتفضل على الموبايل.", "This helps tell your devices from an unfamiliar one. Your answer stays on the phone."), color = C.Muted, fontSize = 13.sp)
+            MyTrackers.Own.entries.forEach { o ->
+                Tickable(MyTrackers.name(o), null, o in picked, false) { on -> picked = if (on) picked + o else picked - o }
+            }
+            Secondary(if (picked.isEmpty()) L.t("ليس معي أي منها", "مش معايا ولا واحد منهم", "I carry none of them") else L.t("احفظ", "احفظ", "Save"), { MyTrackers.answer(picked); open = false }, Modifier.fillMaxWidth())
+        }
     }
 }

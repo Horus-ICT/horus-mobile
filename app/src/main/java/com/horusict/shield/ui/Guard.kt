@@ -36,6 +36,7 @@ import com.horusict.shield.App
 import com.horusict.shield.EgApps
 import com.horusict.shield.Fix
 import com.horusict.shield.L
+import com.horusict.shield.MyTrackers
 import com.horusict.shield.Prefs
 import com.horusict.shield.R
 import com.horusict.shield.ScamReports
@@ -351,6 +352,7 @@ fun TrackersScreen() {
     val ctx = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.all { it }) Trackers.start(ctx) else Trackers.problem = "perm" }
     DisposableEffect(Unit) { onDispose { Trackers.stop(ctx) } }
+    remember { MyTrackers.load() }
     var forgot by remember { mutableStateOf(false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Trackers.scanning) { while (Trackers.scanning) { now = System.currentTimeMillis(); delay(1000) } }
@@ -375,22 +377,29 @@ fun TrackersScreen() {
                 }, color = C.Text, fontSize = 14.sp)
             }
         }
+        TrackerAlertsPanel()
         // "moving with you" needs the same tracker at different places over time, never a single scan
-        val blips = remember(Trackers.seen.toList(), Trackers.scanning) {
+        val blips = remember(Trackers.seen.toList(), Trackers.scanning, MyTrackers.owned, MyTrackers.marks, forgot) {
+            val log = Trackers.log(); val days = Trackers.loadDays(); val at = System.currentTimeMillis()
             Trackers.seen.map { s ->
-                val places = Trackers.placesSeen(s); val mv = Trackers.movingWithYou(s); val sc = Trackers.score(s, places, mv)
-                Blip(s, sc, Trackers.level(sc), Trackers.zone(s), Trackers.meters(s), places, mv)
+                val places = Trackers.placesSeen(s, log); val pt = Trackers.pattern(s, log); val mv = pt == MyTrackers.Pattern.WITH_YOU
+                val has = MyTrackers.hasKind(s.kind, s.apple, MyTrackers.owned); val mine = MyTrackers.isMine(s, MyTrackers.marks, at)
+                val sc = MyTrackers.adjust(Trackers.score(s, places, mv), s.sep, has, pt, mine)
+                Blip(s, sc, Trackers.level(sc), Trackers.zone(s), Trackers.meters(s), places, mv, mine, has, pt, days[Trackers.typeOf(s)]?.size ?: 0)
             }.sortedByDescending { it.score }
         }
         var picked by remember { mutableStateOf<Int?>(null) }
-        if (blips.any { it.moving }) AccentPanel(C.Danger) {
+        var checking by remember { mutableStateOf<String?>(null) }
+        if (blips.any { it.moving && !it.mine }) AccentPanel(C.Danger) {
             Text(L.t("جهاز تتبع غير معروف قد يكون يتحرك معك", "جهاز تتبع مش معروف ممكن يكون بيتحرك معاك", "Unknown tracker may be moving with you"), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             Text(L.t("ظهر الجهاز نفسه قريبًا منك في أماكن مختلفة خلال اليوم. فتّش حقيبتك وملابسك وسيارتك.", "نفس الجهاز ظهر جنبك في أماكن مختلفة النهارده. فتّش شنطتك وهدومك وعربيتك.", "The same tracker was near you at different places today. Check your bag, clothes and car."), color = C.Text2, fontSize = 13.sp)
         }
         if (Trackers.scanning || blips.isNotEmpty()) {
             TrackerRadar(blips, Trackers.scanning, picked) { picked = it }
             val sel = blips.firstOrNull { it.s.id == picked }
-            if (sel != null) BlipCard(sel)
+            val chk = checking
+            if (chk != null) OwnCheckCard(chk) { checking = null }
+            else if (sel != null) BlipCard(sel) { checking = it }
             else if (blips.isNotEmpty()) Text(L.t("اضغط على أي نقطة لتعرف تفاصيلها. المسافة تقريبية، والاتجاه على الرادار ليس الاتجاه الحقيقي.", "دوس على أي نقطة تعرف تفاصيلها. المسافة تقريبية، والاتجاه على الرادار مش الاتجاه الحقيقي.", "Tap a dot for details. Distance is rough, and the direction on the radar is not the real direction."), color = C.Muted, fontSize = 12.sp)
         }
         if (blips.isNotEmpty()) {
@@ -399,7 +408,7 @@ fun TrackersScreen() {
                 val s = b.s
                 HCard(Modifier.fillMaxWidth(), border = if (b.level > 0) levelColor(b.level).copy(alpha = if (b.level == 2) 1f else 0.7f) else null, onClick = { picked = s.id }) {
                     Text(Trackers.label(s), color = C.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(Trackers.levelName(b.level) + "  ·  ${b.score}/100", color = levelColor(b.level), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(if (b.mine) L.t("قلت إنه لك", "قلت إنه بتاعك", "You said it is yours") else Trackers.levelName(b.level) + "  ·  ${b.score}/100", color = levelColor(b.level), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(Trackers.zoneName(b.zone) + "  ·  ${s.rssi} dBm", color = if (b.zone <= 1) C.Warn else C.Muted, fontSize = 13.sp)
                     Text(L.t("ظاهر منذ ${(s.last - s.first) / 60_000L} دقيقة", "ظاهر من ${(s.last - s.first) / 60_000L} دقيقة", "Seen for ${(s.last - s.first) / 60_000L} min") + "  ·  " + s.addr, color = C.Dim, fontSize = 12.sp, style = Ltr)
                 }
@@ -407,10 +416,15 @@ fun TrackersScreen() {
         } else if (!Trackers.scanning && Trackers.startedAt > 0 && Trackers.problem == null) {
             AccentPanel(C.Safe) { Text(L.t("لم يُعثر على أي جهاز تتبع قريب.", "ملقيناش أي جهاز تتبع قريب.", "No trackers found nearby."), color = C.Safe, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
         }
+        // below what was found: a warning must be the first thing on the screen
+        TrackerWatchCard()
+        MyDevicesCard()
         SectionTitle(L.t("كيف تقرأ النتيجة", "تقرا النتيجة إزاي", "How to read the result"))
-        Text(L.t("بحث واحد يوضح ما هو قريب منك الآن فقط. ابحث مرة أخرى بعد أن تنتقل إلى مكان آخر: إن ظهر الجهاز نفسه في أكثر من مكان، فسيخبرك Horus Shield أنه قد يتحرك معك. لذلك يحفظ الهاتف مكانًا تقريبيًا (نحو 100 متر) لكل جهاز تتبع، على الهاتف فقط ولمدة 24 ساعة، ولا يُرسل إلى أي جهة.",
-            "دوّير واحد بيقولك اللي قريب منك دلوقتي بس. دوّر تاني بعد ما تروح مكان تاني: لو نفس الجهاز ظهر في أكتر من مكان، Horus Shield هيقولك إنه ممكن يكون بيتحرك معاك. علشان كده الموبايل بيحفظ مكان تقريبي (حوالي 100 متر) لكل جهاز تتبع، على الموبايل بس ولمدة 24 ساعة، ومش بيتبعت لأي حد.",
-            "One search only shows what is near you now. Search again after you move somewhere else: if the same tracker shows up in more than one place, Horus Shield tells you it may be moving with you. For that the phone keeps a rough place (about 100 m) for each tracker, on the phone only and for 24 hours, and never sends it anywhere."), color = C.Text2, fontSize = 13.sp)
+        Text(L.t("بحث واحد يوضح ما هو قريب منك الآن فقط. ابحث مرة أخرى بعد أن تنتقل إلى مكان آخر: إن ظهر الجهاز نفسه في أكثر من مكان، فسيخبرك Horus Shield أنه قد يتحرك معك. لذلك يحفظ الهاتف مكانًا تقريبيًا (نحو 100 متر) لكل جهاز تتبع ولكل بحث، على الهاتف فقط ولمدة 24 ساعة، ولا يُرسل إلى أي جهة.",
+            "دوّير واحد بيقولك اللي قريب منك دلوقتي بس. دوّر تاني بعد ما تروح مكان تاني: لو نفس الجهاز ظهر في أكتر من مكان، Horus Shield هيقولك إنه ممكن يكون بيتحرك معاك. علشان كده الموبايل بيحفظ مكان تقريبي (حوالي 100 متر) لكل جهاز تتبع ولكل دوّير، على الموبايل بس ولمدة 24 ساعة، ومش بيتبعت لأي حد.",
+            "One search only shows what is near you now. Search again after you move somewhere else: if the same tracker shows up in more than one place, Horus Shield tells you it may be moving with you. For that the phone keeps a rough place (about 100 m) for each tracker and each search, on the phone only and for 24 hours, and never sends it anywhere."), color = C.Text2, fontSize = 13.sp)
+        Text(L.t("تغيّر معظم أجهزة التتبع هويتها مرة في اليوم على الأقل، لذلك قد يسألك Horus Shield عن جهازك من جديد.", "معظم أجهزة التتبع بتغيّر هويتها مرة في اليوم على الأقل، علشان كده ممكن Horus Shield يسألك عن جهازك تاني.",
+            "Most trackers change their identity at least once a day, so Horus Shield may ask about your own device again."), color = C.Text2, fontSize = 13.sp)
         ActionText(L.t("امسح الأماكن المحفوظة", "امسح الأماكن المتحفظة", "Clear saved places"), C.Muted) { Trackers.forget(); forgot = true }
         if (forgot) Text(L.t("مُسحت الأماكن المحفوظة.", "اتمسحت الأماكن المتحفظة.", "Saved places were cleared."), color = C.Safe, fontSize = 13.sp)
         Text(L.t("ظهور جهاز من شبكة Apple Find My طبيعي إن كان بجانبك شخص لديه آيفون أو سماعات AirPods. لكن إن ظهر الجهاز نفسه وبقي قريبًا جدًا منك في أماكن مختلفة، أو بقي معك بعد ابتعادك عن الناس، فابحث في حقيبتك وملابسك وسيارتك: اقترب حتى تصبح الإشارة «قريب جدًا منك».",

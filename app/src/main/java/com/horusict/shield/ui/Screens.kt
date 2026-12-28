@@ -282,7 +282,7 @@ fun AlertBanner() {
 @Composable
 fun AlertsOffBanner() {
     val ctx = LocalContext.current
-    if (App.notifyAllowed || !(com.horusict.shield.Guard.on || com.horusict.shield.NetWatch.on || App.autoHours > 0)) return
+    if (App.notifyAllowed || !(com.horusict.shield.Guard.on || com.horusict.shield.NetWatch.on || com.horusict.shield.TrackerWatch.on || App.autoHours > 0)) return
     HCard(Modifier.fillMaxWidth(), border = C.Warn.copy(alpha = 0.8f)) {
         Row(verticalAlignment = Alignment.Top) {
             Ico(R.drawable.ic_bell, C.Warn, 24.dp); Spacer(Modifier.width(10.dp))
