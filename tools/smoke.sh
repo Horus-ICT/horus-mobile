@@ -388,8 +388,17 @@ sleep 3
 adb shell am start -n $A --ez horus_netblock false
 adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
 sleep 2
+# bank and wallet apps go around the VPN, a fake does not: the InstaPay installed above came over USB, so it was inside.
+# Now it is treated as genuine, and Android's own record of who the VPN applies to must leave its uid out.
+bankuid=$(adb shell pm list packages -U com.egyptianbanks.instapay | tr -d '\r' | sed -n 's/.*uid:\([0-9]*\).*/\1/p' | head -1)
+adb shell am start -n $A --es horus_lang en --ez horus_netwatch true --es horus_around com.egyptianbanks.instapay
+sleep 5
+adb shell dumpsys connectivity | tr -d '\r' > shots/vpn-uids.txt || true
+python3 tools/vpn_uids.py shots/vpn-uids.txt "$bankuid" 2000 > shots/vpn-around.txt 2>&1 || true
+adb shell am start -n $A --es horus_lang en --ez horus_netwatch_off true
+sleep 2
 adb logcat -d -s HorusTest > shots/features.txt || true
-cat shots/welcome.txt shots/notifications.txt >> shots/features.txt 2>/dev/null || true
+cat shots/welcome.txt shots/notifications.txt shots/vpn-around.txt >> shots/features.txt 2>/dev/null || true
 cat shots/features.txt
 adb shell am start -n $A --es horus_lang eg --es horus_screen bankapps
 shot 31-bankapps-eg 6
@@ -487,6 +496,9 @@ if sed '/pause-call-starts/,$d' shots/features.txt | grep -q "guard-event CALL_B
 need "repairwatch private=.*io.telda.app:MONEY"
 # network watch was up and saw which name was asked for (the shell asked, through the VPN's DNS)
 need "netwatch on c2="
+need "netwatch on c2=[0-9]* around=\[\]"
+need "netwatch on c2=[0-9]* around=\[com.egyptianbanks.instapay\]"
+need "vpn bank=outside other=inside"
 need "netwatch hit c2-test.horusict.com"
 need "netwatch blocked c2-block.c2-test.horusict.com"
 # the security chip check ran; an emulator has no Google hardware root, so it must not be reported as confirmed

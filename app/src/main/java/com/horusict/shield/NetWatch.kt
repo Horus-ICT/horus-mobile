@@ -5,14 +5,19 @@
  */
 package com.horusict.shield
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants
+import androidx.core.content.ContextCompat
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -30,7 +35,9 @@ import java.util.concurrent.Executors
  * On a match, the person is alerted ("<app> contacted a known <spyware> server"). Nothing is blocked unless the person
  * switched blocking on (then a matched name gets "no such name" from the phone itself), nothing is stored except those matches, and nothing is sent anywhere unless the person joined Horus review and switched network
  * alerts on (Mdr.kt): then the matched name and the app's package name.
- * Limits, said plainly: with Private DNS on, Android asks over TLS and network watch sees nothing; another VPN app
+ * Genuine bank and wallet apps (EgApps.genuine) are left outside the VPN: some payment apps refuse to work while Android
+ * says a VPN is on. Fakes, copies from outside a store and every other app stay watched.
+ * Limits, said plainly: an app that looks for a VPN on the whole phone, not on its own connection, can still see this one; with Private DNS on, Android asks over TLS and network watch sees nothing; another VPN app
  * cannot run at the same time; an app that uses its own DNS-over-HTTPS is not seen.
  */
 object NetWatch {
@@ -44,6 +51,28 @@ object NetWatch {
         set(v) = Prefs.put("netBlock", if (v) "1" else null)
     /** Debug builds only: a name the emulator test asks for, treated as a known control server. */
     @Volatile internal var testDomain: String? = null
+    /** Debug builds only: an app the emulator test asks to leave out, as if it came from a store. */
+    @Volatile internal var testAround: String? = null
+
+    /** Bank and wallet apps on this phone that go around the VPN. */
+    internal fun around(ctx: Context): List<String> {
+        val pm = ctx.packageManager
+        val learnt = EgApps.pins()
+        return EgApps.brands.flatMap { it.packages }.distinct().filter { p ->
+            try {
+                val sys = isSystem(ctx, p) ?: return@filter false
+                val by = if (sys) null else Collector.initiatorOf(pm, p)
+                val a = AppInfo(p, p, "", if (sys) null else Collector.installerOf(pm, p), 0L, sys, true, emptySet(), emptySet(),
+                    Collector.certsOf(pm, p).map { it.first }, emptyList(), false, null, initiator = by)
+                (BuildConfig.DEBUG && p == testAround) || EgApps.genuine(a, ctx.packageName, learnt, by != null && isSystem(ctx, by) == true)
+            } catch (e: Exception) { false }
+        }
+    }
+
+    /** null when the app is not installed. */
+    private fun isSystem(ctx: Context, pkg: String): Boolean? = try {
+        ctx.packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
+    } catch (e: PackageManager.NameNotFoundException) { null }
 
     /** The intent asking the person to allow the VPN, or null if already allowed. */
     fun consent(ctx: Context): Intent? = VpnService.prepare(ctx)
@@ -79,21 +108,41 @@ class NetWatchService : VpnService() {
             if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch off: no VPN consent")
             stopSelf(); return START_NOT_STICKY
         }
+        if (!open()) {
+            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch off: establish failed")
+            stopSelf(); return START_NOT_STICKY
+        }
+        try {
+            ContextCompat.registerReceiver(this, added, IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        } catch (e: Exception) { }
+        return START_STICKY
+    }
+
+    /** Opens the VPN, or replaces the open one when the list of apps left outside it changed (Android fixes it at opening). */
+    private fun open(): Boolean {
+        val around = NetWatch.around(this)
         val t = try {
             Builder().setSession("Horus Shield")
                 .addAddress(NetWatch.ADDR, 32)
                 .addDnsServer(NetWatch.DNS)
                 .addRoute(NetWatch.DNS, 32) // only DNS questions to the made-up server come in
                 .setBlocking(true)
+                .apply { around.forEach { try { addDisallowedApplication(it) } catch (e: PackageManager.NameNotFoundException) { } } }
                 .establish()
-        } catch (e: Exception) { null } ?: run {
-            if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch off: establish failed")
-            stopSelf(); return START_NOT_STICKY
-        }
+        } catch (e: Exception) { null } ?: return false
+        val old = tun
         tun = t; running = true
+        try { old?.close() } catch (e: Exception) { }
         Thread({ loop(t) }, "netwatch").start()
-        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch on c2=${bad.size}")
-        return START_STICKY
+        if (BuildConfig.DEBUG) android.util.Log.i("HorusTest", "netwatch on c2=${bad.size} around=[${around.joinToString()}]")
+        return true
+    }
+
+    /** A bank or wallet app was installed while the watch is on. An update keeps the app's place, so it changes nothing. */
+    private val added = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) {
+            if (running && !i.getBooleanExtra(Intent.EXTRA_REPLACING, false) && i.data?.schemeSpecificPart?.let { EgApps.brandOf(it) } != null) open()
+        }
     }
 
     override fun onRevoke() { shutdown(); NetWatch.stop(this); super.onRevoke() }
@@ -101,6 +150,7 @@ class NetWatchService : VpnService() {
 
     private fun shutdown() {
         running = false
+        try { unregisterReceiver(added) } catch (e: Exception) { }
         try { tun?.close() } catch (e: Exception) { }
         tun = null
     }
@@ -109,9 +159,9 @@ class NetWatchService : VpnService() {
         val input = FileInputStream(t.fileDescriptor)
         val output = FileOutputStream(t.fileDescriptor)
         val buf = ByteArray(32767)
-        while (running) {
+        while (running && tun === t) {
             val n = try { input.read(buf) } catch (e: Exception) { -1 }
-            if (n <= 0) { if (!running) break; continue }
+            if (n <= 0) { if (!running || tun !== t) break; continue }
             val q = Dns.parse(buf, n) ?: continue
             pool.execute { answer(q, output) }
         }

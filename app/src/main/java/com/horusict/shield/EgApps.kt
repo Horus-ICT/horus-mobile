@@ -144,6 +144,20 @@ object EgApps {
         }
     }
 
+    /**
+     * The real bank or wallet app, as far as the phone can tell: an official package name, readable certificates that
+     * match the known ones, and it came with the phone or from a store. Network watch leaves only these outside its VPN,
+     * so a wrong "yes" would hide a fake from the watch: any doubt is "no".
+     * [starterIsSystem]: the app that started the install came with the phone (moving to a new phone). An ordinary app
+     * can write a store's name as the installer, but not hide that it started the install (Android 11+).
+     */
+    fun genuine(a: AppInfo, selfPkg: String, learnt: Map<String, Set<String>>, starterIsSystem: Boolean): Boolean {
+        if (brandOf(a.pkg) == null || a.certSha1.isEmpty()) return false
+        if (certMismatch(expected(a.pkg, learnt), a.certSha1)) return false
+        if (a.system) return true
+        return !Analyzer.isSideloaded(a, selfPkg) && (a.initiator == null || a.initiator == a.installer || starterIsSystem)
+    }
+
     enum class Status { STORE, OUTSIDE, SIG_CHANGED }
     data class Found(val app: AppInfo, val brand: String, val status: Status)
 
