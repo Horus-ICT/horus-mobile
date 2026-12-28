@@ -59,10 +59,10 @@ object ApkCheck {
             "بصمة هذا الملف مسجّلة كبرمجية خبيثة في قاعدة التهديدات. لا تثبّته.",
             "بصمة الملف ده متسجلة كبرمجية خبيثة في قاعدة التهديدات. متسطّبهوش.",
             "This file's fingerprint is listed as malware in the threat intel. Do not install it.")
-        else f.signerIds.firstNotNullOfOrNull { intel.badSigners[it] }?.let { k -> bad(
-            "موقّع بالمفتاح نفسه الذي وُقّعت به ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). لا تثبّته.",
-            "متوقّع بنفس المفتاح اللي اتوقّع بيه ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). متسطّبهوش.",
-            "It is signed with the same key as ${k.files} known malware files (${k.family}). Do not install it.") }
+        else f.signerIds.firstNotNullOfOrNull { intel.badSigners[it] }?.let { k -> warn(
+            "موقّع بالمفتاح نفسه الذي وُقّعت به ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). لا تثبّته إلا إذا كنت تثق بمصدره.",
+            "متوقّع بنفس المفتاح اللي اتوقّع بيه ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). متسطّبهوش غير لو واثق في مصدره.",
+            "It is signed with the same key as ${k.files} known malware files (${k.family}). Do not install it unless you trust where it came from.") }
 
         val stalker = intel.byPackage[f.pkg] ?: f.certSha1.firstNotNullOfOrNull { intel.byCert[it.uppercase()] }
         if (stalker != null) bad(

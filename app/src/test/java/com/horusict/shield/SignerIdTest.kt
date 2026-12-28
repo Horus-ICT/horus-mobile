@@ -8,7 +8,7 @@ import java.io.ByteArrayInputStream
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 
-/** An app signed with a malware maker's key is caught although its file is on no list; keys honest apps share never count. */
+/** An app signed with a key used for malware is pointed out although its file is on no list; keys honest apps share never count. */
 class SignerIdTest {
     // Android's public "testkey" (AOSP build/target/product/security/testkey.x509.pem): a real certificate with a known serial and dates
     private val testkey = CertificateFactory.getInstance("X.509").generateCertificate(
@@ -29,9 +29,9 @@ class SignerIdTest {
 
     private val intel = IntelData("2026-12-29T00:00:00Z", "test", emptyList(), emptyMap(), emptyMap(), emptyList(), emptyList(), emptySet(), badSigners = listed)
     private fun file(vararg ids: String) = ApkCheck.judge(ApkCheck.Facts("com.example.calc", "Calculator", "1.0", emptySet(), false, false, false, listOf("1111"), listOf("CN=Dev"), "b".repeat(64), signerIds = ids.toList()), intel)
-    @Test fun aNewFileByAKnownMakerIsDanger() {
+    @Test fun aNewFileWithAKeyUsedForMalwareIsSuspicious() {
         val r = file(maker)
-        assertEquals("danger", r.verdict); assertTrue(r.signals.first().text.contains("Hydra"))
+        assertEquals("suspicious", r.verdict); assertTrue(r.signals.first().text.contains("Hydra"))
         assertEquals("none", file("5d1a9b77|20240301101112|20510718101112").verdict)
         assertEquals("none", file().verdict)
     }
