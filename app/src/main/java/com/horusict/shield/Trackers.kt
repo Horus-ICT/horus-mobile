@@ -66,10 +66,11 @@ object Trackers {
     fun hasPermissions(ctx: Context) = permissions().all { ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED }
 
     private fun uuid16(x: Int): ParcelUuid = ParcelUuid.fromString(String.format("0000%04x-0000-1000-8000-00805f9b34fb", x))
-    private val SAMSUNG = listOf(uuid16(0xFD5A), uuid16(0xFD59))
-    private val TILE = listOf(uuid16(0xFEED), uuid16(0xFEEC))
-    private val DULT = uuid16(0xFCB2)
-    private val EDDYSTONE = uuid16(0xFEAA)
+    // lazy: unit tests use the plain functions here, and ParcelUuid only exists on a phone
+    private val SAMSUNG by lazy { listOf(uuid16(0xFD5A), uuid16(0xFD59)) }
+    private val TILE by lazy { listOf(uuid16(0xFEED), uuid16(0xFEEC)) }
+    private val DULT by lazy { uuid16(0xFCB2) }
+    private val EDDYSTONE by lazy { uuid16(0xFEAA) }
 
     /**
      * Apple's Find My "offline finding" frame (company 0x004C): type 0x12, length 0x19, then 25 bytes whose
