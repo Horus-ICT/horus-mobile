@@ -30,7 +30,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun TrackerWatchCard() {
     val ctx = LocalContext.current
-    var on by remember { mutableStateOf(TrackerWatch.on) }
+    var on by remember(TrackerWatch.running) { mutableStateOf(TrackerWatch.on) }
     var refused by remember { mutableStateOf(false) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // notifications may be refused: the watch still runs and the banner says that nothing can reach the person

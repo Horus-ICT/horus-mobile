@@ -424,6 +424,9 @@ adb shell am start -n $A --es horus_lang eg --es horus_screen radar
 shot 34b-radar-eg 3
 adb shell input swipe 160 560 160 200 500
 shot 34c-radar-list-eg 2
+adb shell input swipe 160 560 160 100 500
+adb shell input swipe 160 560 160 100 500
+shot 34e-radar-cards-eg 2
 adb shell am start -n $A --es horus_lang eg --es horus_screen help
 shot 35-help-eg 3
 adb shell input swipe 160 560 160 160 500
