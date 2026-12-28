@@ -72,6 +72,8 @@ class IntelData(
     val attestRevoked: Set<String> = emptySet(),
     /** The oldest safe version of apps that open content from strangers (Doors.kt). */
     val appFloors: List<AppFloor> = Doors.BUILTIN,
+    /** Keys known malware is signed with, by [SignerId]. */
+    val badSigners: Map<String, BadSigner> = emptyMap(),
 ) {
     val byPackage: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.packages.forEach { put(it, s) } } }
     val byCert: Map<String, Stalker> = buildMap { stalkerware.forEach { s -> s.certs.forEach { put(it.uppercase(), s) } } }
@@ -187,7 +189,7 @@ object Intel {
         o.optJSONObject("android_spl_counts")?.let { c -> c.keys().forEach { k -> try { splCounts[LocalDate.parse(k)] = c.optInt(k) } catch (e: Exception) { } } }
         val revoked = HashSet<String>()
         o.optJSONArray("attest_revoked")?.let { a -> for (i in 0 until a.length()) a.optString(i).lowercase().takeIf { it.isNotEmpty() }?.let { revoked.add(it) } }
-        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp, splCounts, revoked, Doors.parse(o.optJSONArray("app_floors")) ?: Doors.BUILTIN)
+        return IntelData(o.optString("generatedAt", ""), source, st, doms, ips, fin, kev, urls, hashes, Bloom.from(o.optJSONObject("phishing")), popular ?: Bloom.from(o.optJSONObject("popular")), cd, cp, splCounts, revoked, Doors.parse(o.optJSONArray("app_floors")) ?: Doors.BUILTIN, SignerId.parse(o.optJSONArray("malware_certs")))
     }
 
     /** Full signed pack -> the small subset the phone needs. */
@@ -208,6 +210,7 @@ object Intel {
         o.put("android_kev", full.optJSONObject("kev")?.optJSONArray("android") ?: JSONArray())
         o.put("malware_urls", full.optJSONObject("malware")?.optJSONArray("urls") ?: JSONArray())
         o.put("malware_sha256", full.optJSONObject("malware")?.optJSONArray("sha256") ?: JSONArray())
+        full.optJSONObject("malware")?.optJSONArray("certs")?.let { o.put("malware_certs", it) }
         full.optJSONObject("phishing")?.let { o.put("phishing", it) }
         full.optJSONObject("popular")?.let { o.put("popular", it) }
         full.optJSONObject("popularFile")?.let { o.put("popularFile", it) }

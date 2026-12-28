@@ -155,7 +155,7 @@ object AskKB {
             k == "dns-hijack" -> "wifi"
             k == "adb-wifi" -> "dev-options"
             k == "sideloaded-apps" || k == "install-unknown-apps" || k == "debug-signed" || k == "fake-system" -> "sideloaded"
-            k == "known-malware" || k == "preloaded-malware" -> "remove-app"
+            k == "known-malware" || k == "malware-signer" || k == "preloaded-malware" -> "remove-app"
             k.startsWith("root") || k == "rooted" || k == "hooking" -> "root"
             else -> null
         }

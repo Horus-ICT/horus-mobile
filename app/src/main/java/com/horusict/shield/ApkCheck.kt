@@ -25,6 +25,8 @@ object ApkCheck {
         val sha256: String,
         /** How the file is built (ApkFile). */
         val shape: ApkFile.Shape = ApkFile.Shape(),
+        /** The keys it is signed with, as [SignerId] writes them. */
+        val signerIds: List<String> = emptyList(),
     )
 
     data class Result(val verdict: String, val signals: List<Signal>, val brand: String?)
@@ -57,6 +59,10 @@ object ApkCheck {
             "بصمة هذا الملف مسجّلة كبرمجية خبيثة في قاعدة التهديدات. لا تثبّته.",
             "بصمة الملف ده متسجلة كبرمجية خبيثة في قاعدة التهديدات. متسطّبهوش.",
             "This file's fingerprint is listed as malware in the threat intel. Do not install it.")
+        else f.signerIds.firstNotNullOfOrNull { intel.badSigners[it] }?.let { k -> bad(
+            "موقّع بالمفتاح نفسه الذي وُقّعت به ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). لا تثبّته.",
+            "متوقّع بنفس المفتاح اللي اتوقّع بيه ملفات خبيثة معروفة (${k.family}، عددها ${k.files}). متسطّبهوش.",
+            "It is signed with the same key as ${k.files} known malware files (${k.family}). Do not install it.") }
 
         val stalker = intel.byPackage[f.pkg] ?: f.certSha1.firstNotNullOfOrNull { intel.byCert[it.uppercase()] }
         if (stalker != null) bad(

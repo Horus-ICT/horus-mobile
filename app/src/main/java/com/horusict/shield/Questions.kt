@@ -20,7 +20,7 @@ object Questions {
     internal val places: Map<Question, Set<String>> = mapOf(
         Question.SPY to setOf(
             "stalkerware", "hidden-app", "monitoring-tool", "watch-pattern", "daily-upload", "uploads", "keyboard",
-            "accessibility", "device-admin", "device-owner", "notification-access", "known-malware", "preloaded-malware",
+            "accessibility", "device-admin", "device-owner", "notification-access", "known-malware", "malware-signer", "preloaded-malware",
             "fake-system", "dropped-by", "spoofed-installer", "hooking", "c2-conn", "bait-opened", "proxy", "user-ca", "dns-hijack",
             "boot-failed", "bootloader-unlocked", "patch-mismatch", "attest-revoked",
             "root-exe", "root-nat", "root-hosts", "root-boot", "root-modules", "root-tmp",

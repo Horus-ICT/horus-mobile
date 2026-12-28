@@ -8,7 +8,7 @@ package com.horusict.shield
 import org.json.JSONArray
 import java.util.concurrent.TimeUnit
 
-/** The oldest safe version of an app, from the signed threat pack. [minCode] is compared with the app's versionCode. */
+/** The oldest safe version of an app, from the signed threat pack: [minCode] is compared with the versionCode, or [minName] with the version's name. */
 data class AppFloor(
     val pkg: String,
     val minCode: Long,
@@ -21,7 +21,17 @@ data class AppFloor(
     val zeroClick: Boolean = false,
     /** Used in real attacks: only then does the verdict become "exposed". */
     val exploited: Boolean = false,
-)
+    /** The version as the store shows it ("2.26.7.11"), for makers that publish that and not the versionCode; [minCode] is 0 then. */
+    val minName: String = "",
+) {
+    /** True only when the app's version was read and is lower. */
+    fun above(a: AppInfo): Boolean {
+        if (minName.isEmpty()) return a.versionCode in 1 until minCode
+        val x = Doors.parts(a.version) ?: return false; val y = Doors.parts(minName) ?: return false
+        for (i in 0 until maxOf(x.size, y.size)) { val c = x.getOrElse(i) { 0L }.compareTo(y.getOrElse(i) { 0L }); if (c != 0) return c < 0 }
+        return false
+    }
+}
 
 /** One way content from a stranger reaches the phone, and whether what opens it is up to date. */
 data class Door(val label: String, val app: String, val state: CheckState, val detail: String)
@@ -46,6 +56,8 @@ object Doors {
     /** Apps with a new version every week or two on Google Play: the only ones whose age says something. */
     private val chats = listOf("com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.facebook.orca")
     private val webViews = setOf("com.google.android.webview", "com.android.chrome", "com.google.android.trichromelibrary")
+    /** On older phones Chrome does this one's work and it sits unused, so its age matters only when it is the one in use. */
+    private const val WEBVIEW = "com.google.android.webview"
     private const val CHROME = "com.android.chrome"
     private const val GMAIL = "com.google.android.gm"
     private val oftenUpdated = (chats + webViews + GMAIL + GMESSAGES).toSet()
@@ -56,15 +68,20 @@ object Doors {
         AppFloor(GMESSAGES, 328_483_000L, "2026-11", "towerofhanoi.it, 2026-12-21", smsOnly = true, zeroClick = true),
     )
 
+    private val DOTTED = Regex("^\\d{1,9}(\\.\\d{1,9})+")
+
+    /** "2.26.7.11 beta" -> 2, 26, 7, 11; null when the name does not start with a dotted number, so nothing is said about it. */
+    internal fun parts(v: String): List<Long>? = DOTTED.find(v.trim())?.value?.split('.')?.map { it.toLong() }
+
     private val PKG = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 
     /** The pack's list; null when the pack has none, so [BUILTIN] stays in use. An entry that makes no sense is dropped. */
     fun parse(a: JSONArray?): List<AppFloor>? {
         if (a == null) return null
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { x ->
-            val pkg = x.optString("pkg"); val min = x.optLong("min", 0L)
-            if (!PKG.matches(pkg) || min <= 0L) null
-            else AppFloor(pkg, min, x.optString("fixed").take(20), x.optString("ref").take(80), x.optBoolean("smsOnly"), x.optBoolean("zeroClick"), x.optBoolean("exploited"))
+            val pkg = x.optString("pkg"); val min = x.optLong("min", 0L); val name = x.optString("minName").take(40)
+            if (!PKG.matches(pkg) || (min > 0L) == (name.isNotEmpty()) || (name.isNotEmpty() && parts(name) == null)) null
+            else AppFloor(pkg, min, x.optString("fixed").take(20), x.optString("ref").take(80), x.optBoolean("smsOnly"), x.optBoolean("zeroClick"), x.optBoolean("exploited"), name)
         }
     }
 
@@ -83,7 +100,7 @@ object Doors {
         val sms = live(d.defaultSms)
         val web = live(d.webView)
 
-        val flawed = floors.filter { f -> live(f.pkg)?.let { it.versionCode in 1 until f.minCode } == true && (!f.smsOnly || d.defaultSms == f.pkg) }
+        val flawed = floors.filter { f -> live(f.pkg)?.let { f.above(it) } == true && (!f.smsOnly || d.defaultSms == f.pkg) && (f.pkg != WEBVIEW || d.webView == WEBVIEW) }
         val flawedPkgs = flawed.map { it.pkg }.toSet()
         val P = CheckState.PASS; val W = CheckState.WARN; val F = CheckState.FAIL
 
@@ -127,7 +144,7 @@ object Doors {
             (if (f.exploited) L.t("وقد استُخدمت في هجمات حقيقية.", "واتستخدمت في هجمات حقيقية.", "It has been used in real attacks.") + " " else "") +
             L.t("هذا يعني أن هاتفك معرّض لها، لا أن أحدًا استخدمها ضدك.", "ده معناه إن موبايلك معرّض ليها، مش إن حد استخدمها ضدك.", "This means your phone is open to it, not that anyone used it against you."),
         todo = L.t("افتح صفحة التطبيق في Google Play واضغط تحديث. إن لم يظهر زر التحديث، فأعد المحاولة بعد يوم.", "افتح صفحة التطبيق على Google Play ودوس تحديث. لو الزرار مش ظاهر، جرّب تاني بعد يوم.", "Open the app's page on Google Play and tap Update. If there is no Update button, try again in a day."),
-        evidence = listOf("${f.pkg} ${a.version} (${a.versionCode})", "Fixed in ${f.minCode} (${f.fixed})", f.ref).filter { it.isNotBlank() },
+        evidence = listOf("${f.pkg} ${a.version} (${a.versionCode})", "Fixed in ${f.minName.ifEmpty { f.minCode.toString() }} (${f.fixed})", f.ref).filter { it.isNotBlank() },
         fixes = listOf(Fix.STORE_APP),
     )
 

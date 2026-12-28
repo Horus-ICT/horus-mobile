@@ -88,6 +88,24 @@ object Analyzer {
         if (intel.stalkerware.isNotEmpty() && stalkerPkgs.isEmpty())
             verified.add(L.t("لا يوجد أي برنامج من قائمة برامج التجسس المعروفة (${intel.stalkerware.size} برنامج)، بالاسم أو بالتوقيع", "مفيش أي برنامج من قايمة برامج التجسس المعروفة (${intel.stalkerware.size} برنامج)، بالاسم أو بالتوقيع", "None of the ${intel.stalkerware.size} known stalkerware apps, by name or signature"))
 
+        // 1b. signed with a key that known malware is signed with. Only apps from outside a store: a store checks and removes by author.
+        val listed = d.deep?.apkHashes.orEmpty().filterValues { it in intel.malwareHashes }.keys
+        for (a in user) {
+            if (a.pkg in stalkerPkgs || a.pkg in listed || !isSide(a)) continue
+            val k = a.signerIds.firstNotNullOfOrNull { intel.badSigners[it] } ?: continue
+            findings.add(Finding(
+                key = "malware-signer:${a.pkg}", sev = Sev.CRIT, ioc = true, pkg = a.pkg,
+                title = L.t("تطبيق من صانع برمجيات خبيثة معروفة: ${a.label}", "تطبيق من نفس اللي عامل برامج خبيثة معروفة: ${a.label}", "App from the maker of known malware: ${a.label}"),
+                why = L.t("كل تطبيق يحمل توقيع صانعه. وتوقيع هذا التطبيق هو نفسه توقيع ملفات خبيثة مسجّلة في MalwareBazaar (${k.family}، عددها ${k.files})، وقد ثُبّت من خارج المتجر.",
+                    "كل تطبيق عليه توقيع اللي عمله. وتوقيع التطبيق ده هو نفس توقيع ملفات خبيثة متسجلة في MalwareBazaar (${k.family}، عددها ${k.files})، واتسطّب من برّه المتجر.",
+                    "Every app carries its maker's signature. This one has the same signature as ${k.files} malware files listed in MalwareBazaar (${k.family}), and it was installed from outside a store."),
+                todo = L.t("احذفه الآن، وغيّر كلمة مرور حساب Google وحسابات البنوك من جهاز آخر.", "امسحه دلوقتي، وغيّر باسورد حساب Google وحسابات البنوك من جهاز تاني.", "Uninstall it now and change your Google and banking passwords from another device."),
+                evidence = listOf("${L.t("التطبيق", "التطبيق", "App")}: ${name(a.pkg)}", "${L.t("المصدر", "المصدر", "Installer")}: ${inst(a)}", "${L.t("تاريخ التثبيت", "اتسطّب", "Installed")}: ${date(a.pkg)}",
+                    "MalwareBazaar: ${k.family}, ${k.files}", "Signer: ${a.signerIds.first { it in intel.badSigners }}"),
+                fixes = listOf(Fix.UNINSTALL, Fix.APP_SETTINGS),
+            ))
+        }
+
         // 2. hidden apps with sensitive access
         val hidden = HashSet<String>()
         for (a in user) {

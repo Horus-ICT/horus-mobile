@@ -51,7 +51,8 @@ object Collector {
     } catch (e: Exception) { null }
 
     @Suppress("DEPRECATION")
-    internal fun certsOf(pm: PackageManager, pkg: String): List<Pair<String, String>> = try {
+    /** SHA-1, owner's name and [SignerId] of each certificate the app is signed with. */
+    internal fun certsOf(pm: PackageManager, pkg: String): List<Triple<String, String, String>> = try {
         val sigs: Array<android.content.pm.Signature>? = if (Build.VERSION.SDK_INT >= 28) {
             val si = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
             when {
@@ -65,8 +66,8 @@ object Collector {
         val cf = java.security.cert.CertificateFactory.getInstance("X.509")
         sigs?.map { s ->
             val b = s.toByteArray()
-            val subj = try { (cf.generateCertificate(java.io.ByteArrayInputStream(b)) as X509Certificate).subjectX500Principal.name } catch (e: Exception) { "" }
-            sha1(b) to subj
+            val x = try { cf.generateCertificate(java.io.ByteArrayInputStream(b)) as X509Certificate } catch (e: Exception) { null }
+            Triple(sha1(b), x?.subjectX500Principal?.name ?: "", x?.let { SignerId.of(it) } ?: "")
         } ?: emptyList()
     } catch (e: Exception) { emptyList() }
 
@@ -147,7 +148,7 @@ object Collector {
                     installer = if (system) null else installerOf(pm, pi.packageName),
                     firstInstall = pi.firstInstallTime, system = system, launcher = launcher.contains(pi.packageName),
                     granted = granted, requested = requested,
-                    certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second },
+                    certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second }, signerIds = certs.map { it.third }.filter { it.isNotEmpty() },
                     overlay = overlay, canInstall = canInstall,
                     initiator = if (system) null else initiatorOf(pm, pi.packageName),
                     nfcPay = pi.packageName in nfcPay,

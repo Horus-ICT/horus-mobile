@@ -186,8 +186,8 @@ object App {
             val certs = sigs.orEmpty().map { sg ->
                 val b = sg.toByteArray()
                 val sha1 = java.security.MessageDigest.getInstance("SHA-1").digest(b).joinToString("") { "%02X".format(it) }
-                val subj = try { (cf.generateCertificate(java.io.ByteArrayInputStream(b)) as java.security.cert.X509Certificate).subjectX500Principal.name } catch (e: Exception) { "" }
-                sha1 to subj
+                val x = try { cf.generateCertificate(java.io.ByteArrayInputStream(b)) as java.security.cert.X509Certificate } catch (e: Exception) { null }
+                Triple(sha1, x?.subjectX500Principal?.name ?: "", x?.let { SignerId.of(it) } ?: "")
             }
             fun bound(perm: String, list: Array<out android.content.pm.ComponentInfo>?) = list.orEmpty().any { c ->
                 when (c) { is android.content.pm.ServiceInfo -> c.permission == perm; is android.content.pm.ActivityInfo -> c.permission == perm; else -> false }
@@ -208,7 +208,7 @@ object App {
                 accessibility = bound("android.permission.BIND_ACCESSIBILITY_SERVICE", pi.services),
                 notifListener = bound("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", pi.services),
                 deviceAdmin = bound("android.permission.BIND_DEVICE_ADMIN", pi.receivers),
-                certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second },
+                certSha1 = certs.map { it.first }, certSubjects = certs.map { it.second }, signerIds = certs.map { it.third }.filter { it.isNotEmpty() },
                 sha256 = md.digest().joinToString("") { "%02x".format(it) },
                 shape = ApkFile.read(file, classes),
             )

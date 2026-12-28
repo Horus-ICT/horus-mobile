@@ -122,6 +122,8 @@ data class AppInfo(
     /** When the app was last installed or updated; a fixed old date for an untouched system app (Doors.age). */
     val lastUpdate: Long = 0L,
     val enabled: Boolean = true,
+    /** The keys it is signed with, as [SignerId] writes them. */
+    val signerIds: List<String> = emptyList(),
 )
 
 data class Snapshot(
