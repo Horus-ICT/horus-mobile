@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
  * location permission; the price is that after a restart Android lets it go on only once the app has been opened.
  */
 object TrackerWatch {
-    private const val KEY = "trackerWatch"
+    private const val SWITCH = "trackerWatch"
     private const val ALERTS = "trackerAlerts"
     private const val STATUS_CHANNEL = "tracker_status"
     private const val ALERT_CHANNEL = "tracker_alerts"
@@ -51,7 +51,7 @@ object TrackerWatch {
     /** One warning: which device, its type, since when and at how many places. Kept two days. */
     data class Alert(val addr: String, val type: String, val since: Long, val at: Long, val places: Int)
 
-    val on: Boolean get() = Prefs.str(KEY) == "1"
+    val on: Boolean get() = Prefs.str(SWITCH) == "1"
     var running by mutableStateOf(false)
     /** "off" (Bluetooth), "location", "perm", "fail" or null, as of the last check. */
     var problem by mutableStateOf<String?>(null)
@@ -59,10 +59,10 @@ object TrackerWatch {
 
     fun permissions(): Array<String> = Trackers.permissions() + (if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray())
 
-    fun start(ctx: Context) { Prefs.put(KEY, "1"); resume(ctx) }
+    fun start(ctx: Context) { Prefs.put(SWITCH, "1"); resume(ctx) }
 
     fun stop(ctx: Context) {
-        Prefs.put(KEY, null)
+        Prefs.put(SWITCH, null)
         try { ctx.stopService(Intent(ctx, TrackerWatchService::class.java)) } catch (e: Exception) { }
         try { NotificationManagerCompat.from(ctx).cancel(STATUS_ID) } catch (e: Exception) { }
     }
