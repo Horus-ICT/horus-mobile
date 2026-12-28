@@ -23,20 +23,20 @@ class SignerIdTest {
         assertEquals("1|20080229013346|20350717013346", SignerId.of(java.math.BigInteger.ONE, a, b, "CN=X"))
     }
 
-    private val key = "4c1a9b77|20240301101112|20510718101112"
-    private val listed = SignerId.parse(JSONArray("""[{"k":"$key","f":"Hydra","n":7},{"k":"","f":"x","n":9},{"k":"zz","n":9},{"k":"1|20240301101112|20510718101112","n":1}]"""))
-    @Test fun brokenLinesAreDropped() = assertEquals(mapOf(key to BadSigner("Hydra", 7)), listed)
+    private val maker = "4c1a9b77|20240301101112|20510718101112"
+    private val listed = SignerId.parse(JSONArray("""[{"k":"$maker","f":"Hydra","n":7},{"k":"","f":"x","n":9},{"k":"zz","n":9},{"k":"1|20240301101112|20510718101112","n":1}]"""))
+    @Test fun brokenLinesAreDropped() = assertEquals(mapOf(maker to BadSigner("Hydra", 7)), listed)
 
     private val intel = IntelData("2026-12-29T00:00:00Z", "test", emptyList(), emptyMap(), emptyMap(), emptyList(), emptyList(), emptySet(), badSigners = listed)
     private fun file(vararg ids: String) = ApkCheck.judge(ApkCheck.Facts("com.example.calc", "Calculator", "1.0", emptySet(), false, false, false, listOf("1111"), listOf("CN=Dev"), "b".repeat(64), signerIds = ids.toList()), intel)
     @Test fun aNewFileByAKnownMakerIsDanger() {
-        val r = file(key)
+        val r = file(maker)
         assertEquals("danger", r.verdict); assertTrue(r.signals.first().text.contains("Hydra"))
         assertEquals("none", file("5d1a9b77|20240301101112|20510718101112").verdict)
         assertEquals("none", file().verdict)
     }
 
-    private fun scan(installer: String?, initiator: String? = installer, id: String = key): List<String> {
+    private fun scan(installer: String?, initiator: String? = installer, id: String = maker): List<String> {
         val a = AppInfo("com.example.calc", "Calculator", "1", installer, 0L, false, true, emptySet(), emptySet(), listOf("1111"), listOf("CN=Dev"), false, null, initiator = initiator, signerIds = listOf(id))
         val d = DeviceData(1_798_000_000_000L, "self", listOf(a), emptySet(), emptySet(), emptySet(), true, 0, false, false, false, 34, "14", "", "", emptyList(), "", "", "", null, null, false, null, emptyList(), null, null)
         return Analyzer.analyze(d, intel).findings.map { it.key }.filter { it.startsWith("malware-signer") }
