@@ -51,7 +51,7 @@ object Collector {
     } catch (e: Exception) { null }
 
     @Suppress("DEPRECATION")
-    private fun certsOf(pm: PackageManager, pkg: String): List<Pair<String, String>> = try {
+    internal fun certsOf(pm: PackageManager, pkg: String): List<Pair<String, String>> = try {
         val sigs: Array<android.content.pm.Signature>? = if (Build.VERSION.SDK_INT >= 28) {
             val si = pm.getPackageInfo(pkg, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
             when {

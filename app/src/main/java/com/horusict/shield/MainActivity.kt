@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
             // a tap on the newest Guard alert's notification, without the notification shade
             if (i.getBooleanExtra("horus_lastalert", false)) Guard.events().firstOrNull { it.alert }?.let { i.putExtra("horus_open_alert", it.at) }
             // network watch: the test allows the VPN with appops, then asks for this name from the shell
-            if (i.getBooleanExtra("horus_netwatch", false)) { NetWatch.testDomain = "c2-test.horusict.com"; NetWatch.start(this) }
+            if (i.getBooleanExtra("horus_netwatch", false)) { NetWatch.testDomain = "c2-test.horusict.com"; NetWatch.testAround = i.getStringExtra("horus_around"); NetWatch.start(this) }
             if (i.getBooleanExtra("horus_netwatch_off", false)) NetWatch.stop(this)
             if (i.hasExtra("horus_netblock")) NetWatch.block = i.getBooleanExtra("horus_netblock", false)
             i.getStringExtra("horus_ask")?.let { com.horusict.shield.ui.Ask.open(Screen.TOOLS); com.horusict.shield.ui.Ask.ask(it) }
