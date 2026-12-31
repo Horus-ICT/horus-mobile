@@ -37,6 +37,26 @@ class DoorsTest {
         assertEquals("the version could not be read", emptyList<String>(), keys(run(phone(app(gm, 5, code = 0L, system = true)))))
     }
 
+    @Test fun aFloorByTheVersionTheStoreShows() {
+        val f = listOf(AppFloor("com.whatsapp", 0L, "2026-05", "", minName = "2.26.7.11"))
+        fun wa(v: String) = keys(run(phone(app("com.whatsapp", 5).copy(version = v), sms = null), f))
+        for (old in listOf("2.26.7.10", "2.25.30.80", "2.26.7", "2.9.99.99")) assertEquals(old, listOf("app-flaw:com.whatsapp"), wa(old))
+        for (ok in listOf("2.26.7.11", "2.26.10.1", "3.0", "2.26.7.11 beta")) assertEquals(ok, emptyList<String>(), wa(ok))
+        for (odd in listOf("", "Varies with device", "beta", "7")) assertEquals("nothing is said about '$odd'", emptyList<String>(), wa(odd))
+    }
+
+    @Test fun theUnusedWebViewIsNotADoor() {
+        val f = listOf(AppFloor("com.google.android.webview", 0L, "", "", exploited = true, minName = "157.0"))
+        val old = app("com.google.android.webview", 5, system = true).copy(version = "120.0.6099.230")
+        assertEquals(listOf("app-flaw-used:com.google.android.webview"), keys(run(phone(old, sms = null), f)))
+        assertEquals("Chrome does its work here", emptyList<String>(), keys(run(phone(old, sms = null, web = "com.android.chrome"), f)))
+    }
+
+    @Test fun thePacksListIsReadStrictly() {
+        val l = Doors.parse(JSONArray("""[{"pkg":"com.a.b","minName":"2.1"},{"pkg":"com.a.c","min":5},{"pkg":"com.a.d"},{"pkg":"com.a.e","min":5,"minName":"2.1"},{"pkg":"com.a.f","minName":"new"}]"""))!!
+        assertEquals(listOf("com.a.b", "com.a.c"), l.map { it.pkg })
+    }
+
     @Test fun onlyAFlawUsedInAttacksChangesTheVerdict() {
         val d = phone(app(gm, 5, code = 1L, system = true))
         assertEquals("clean", Verdict.of(run(d).findings))

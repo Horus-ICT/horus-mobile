@@ -88,6 +88,25 @@ object Analyzer {
         if (intel.stalkerware.isNotEmpty() && stalkerPkgs.isEmpty())
             verified.add(L.t("لا يوجد أي برنامج من قائمة برامج التجسس المعروفة (${intel.stalkerware.size} برنامج)، بالاسم أو بالتوقيع", "مفيش أي برنامج من قايمة برامج التجسس المعروفة (${intel.stalkerware.size} برنامج)، بالاسم أو بالتوقيع", "None of the ${intel.stalkerware.size} known stalkerware apps, by name or signature"))
 
+        // 1b. signed with a key that known malware is signed with. Only apps from outside a store: a store checks and removes by author.
+        // High and not critical: a key can be passed around, so it points at an app without proving what the app does.
+        val listed = d.deep?.apkHashes.orEmpty().filterValues { it in intel.malwareHashes }.keys
+        for (a in user) {
+            if (a.pkg in stalkerPkgs || a.pkg in listed || !isSide(a)) continue
+            val k = a.signerIds.firstNotNullOfOrNull { intel.badSigners[it] } ?: continue
+            findings.add(Finding(
+                key = "malware-signer:${a.pkg}", sev = Sev.HIGH, ioc = true, pkg = a.pkg,
+                title = L.t("تطبيق موقّع بمفتاح استُخدم لبرمجيات خبيثة: ${a.label}", "تطبيق متوقّع بمفتاح اتستخدم في برامج خبيثة: ${a.label}", "App signed with a key used for malware: ${a.label}"),
+                why = L.t("كل تطبيق يحمل توقيع صانعه. وتوقيع هذا التطبيق هو نفسه توقيع ملفات خبيثة مسجّلة في MalwareBazaar (${k.family}، عددها ${k.files})، وقد ثُبّت من خارج المتجر.",
+                    "كل تطبيق عليه توقيع اللي عمله. وتوقيع التطبيق ده هو نفس توقيع ملفات خبيثة متسجلة في MalwareBazaar (${k.family}، عددها ${k.files})، واتسطّب من برّه المتجر.",
+                    "Every app carries its maker's signature. This one has the same signature as ${k.files} malware files listed in MalwareBazaar (${k.family}), and it was installed from outside a store."),
+                todo = L.t("إن لم تكن تعرف مصدره وتثق به، فاحذفه. وإن كنت كتبت فيه كلمة مرور، فغيّرها من جهاز آخر.", "لو مش عارف مصدره وواثق فيه، امسحه. ولو كتبت فيه باسورد، غيّره من جهاز تاني.", "Unless you know where it came from and trust it, uninstall it. If you typed a password in it, change that password from another device."),
+                evidence = listOf("${L.t("التطبيق", "التطبيق", "App")}: ${name(a.pkg)}", "${L.t("المصدر", "المصدر", "Installer")}: ${inst(a)}", "${L.t("تاريخ التثبيت", "اتسطّب", "Installed")}: ${date(a.pkg)}",
+                    "MalwareBazaar: ${k.family}, ${k.files}", "Signer: ${a.signerIds.first { it in intel.badSigners }}"),
+                fixes = listOf(Fix.UNINSTALL, Fix.APP_SETTINGS),
+            ))
+        }
+
         // 2. hidden apps with sensitive access
         val hidden = HashSet<String>()
         for (a in user) {
