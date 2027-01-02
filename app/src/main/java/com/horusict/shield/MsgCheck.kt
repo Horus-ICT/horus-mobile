@@ -60,6 +60,7 @@ object MsgCheck {
     private val notPay = setOf("حوله", "حولك", "حولها", "حولهم", "حولنا", "sentence")
     private val needVerbs = listOf("محتاج", "نحتاج", "احتاج", "تحتاج", "need")
     private val money = listOf("جنيه", "ريال", "دولار", "درهم", "يورو", "دينار", "الف", "الاف", "تلاف", "مليون", "المبلغ", "مبلغ", "egp", "usd", "$", "pounds")
+    private val currency = listOf("جنيه", "ريال", "دولار", "درهم", "يورو", "دينار", "الف", "الاف", "تلاف", "egp", "usd")
     private val channels = listOf("فودافون كاش", "اورانج كاش", "اتصالات كاش", "وي باي", "فوري", "انستاباي", "instapay", "محفظه", "الحساب ده", "هذا الحساب",
         "الرقم ده", "هذا الرقم", "حساب شخصي", "الحساب الشخصي", "كروت شحن", "حواله", "المبلغ", "vodafone cash", "wallet")
     /** the reason the money is asked for: the bait of each scam type */
@@ -74,7 +75,22 @@ object MsgCheck {
         // not "I'll pay you back" alone: a relative asking for a loan says that too
         "romance" to listOf("مساعده ماليه", "مجمد", "حسابي البنكي", "حسابي فيه مشكله", "account is frozen"),
         "fees" to listOf("رسوم", "fees", "fee"),
+        // "Mum, my phone broke, this is my new number, send me 3000"
+        "newnumber" to listOf("رقمي الجديد", "ده رقمي", "رقم جديد ليا", "تليفوني اتكسر", "تليفوني ضاع", "تليفوني اتسرق", "موبايلي اتكسر", "موبايلي ضاع", "موبايلي اتسرق", "هاتفي ضاع", "هاتفي تعطل", "new number", "lost my phone", "phone is broken", "broke my phone"),
     )
+    private val won = listOf("ربحت", "كسبت", "فزت", "فايز", "فائز", "you won", "you have won", "winner")
+    private val callWords = listOf("اتصل", "كلمنا", "كلم ", "تواصل", "واتساب", "call", "contact", "whatsapp")
+    /** easy daily income: two of these three, with an amount and a word for earning */
+    private val fromHome = listOf("من البيت", "من المنزل", "من بيتك", "من منزلك", "اونلاين", "اون لاين", "from home", "online")
+    private val earning = listOf("دخل", "اجر", "راتب", "مرتب", "تكسب", "اكسب", "شغل", "للعمل", "عمل من", "وظيفه", "earn", "income", "salary", "work", "job")
+    private val everyDay = listOf("دخل يومي", "يوميا", "في اليوم", "يومي", "باليوم", "daily", "per day", "a day")
+    private val noExperience = listOf("من غير خبره", "بدون خبره", "لا يشترط خبره", "مش محتاج خبره", "no experience")
+    /** "money was taken, if it was not you go here" */
+    private val notYou = listOf("لو مش انت", "لو مش حضرتك", "اذا لم تكن انت", "ان لم تكن انت", "لو معملتش", "اذا لم تقم", "if this was not you", "if this wasn't you", "if it wasn't you", "if not you")
+    private val taken = listOf("سحب", "خصم", "تحويل", "شراء", "withdrawn", "withdrawal", "charged", "transferred", "purchase")
+    private val unpaidFine = listOf("لديك مخالف", "عليك مخالف", "مخالفه مروريه", "مخالفات مروريه", "مخالفه غير مدفوعه", "غرامه غير مدفوعه", "عليك غرامه", "لديك غرامه", "unpaid fine", "traffic fine", "unpaid toll", "traffic ticket", "parking fine")
+    private val settle = listOf("سدد", "سداد", "ادفع", "دفع", "pay")
+    private val guaranteed = listOf("مضمون", "بدون مخاطره", "من غير مخاطره", "guaranteed", "risk free", "risk-free")
     private val urgency = listOf("هيتقفل", "هيتوقف", "هيتلغي", "سيتم ايقاف", "سيتم تجميد", "سيتم اغلاق", "ستتوقف", "سيوقف", "ستغلق", "تجميده", "خلال ساعه",
         "خلال ساعتين", "خلال نص ساعه", "خلال نصف ساعه", "خلال ربع ساعه", "خلال عشر دقايق", "خلال 24 ساعه", "قبل فوات", "امر قبض", "امر بالقبض",
         "هتخسر", "ستخسر", "هتروح", "نهاييا", "نهائيا", "will be suspended", "will be blocked", "will be closed", "within 24 hours", "last warning")
@@ -133,6 +149,7 @@ object MsgCheck {
                 "job" in baits -> L.t("وظيفة", "وظيفة", "a job")
                 "emergency" in baits -> L.t("مريض أو حالة طارئة", "حد عيان أو حالة طارئة", "a sick person or an emergency")
                 "rental" in baits -> L.t("حجز شقة", "حجز شقة", "holding a flat")
+                "newnumber" in baits -> L.t("قريب أو صديق غيّر رقمه", "قريب أو صاحب غيّر رقمه", "a relative or friend with a new number")
                 "invest" in baits -> L.t("أرباح مضمونة", "أرباح مضمونة", "guaranteed profits")
                 else -> L.t("مساعدة مؤقتة أو رسوم", "مساعدة مؤقتة أو رسوم", "temporary help or fees")
             }
@@ -156,15 +173,29 @@ object MsgCheck {
             sigs += Signal("bad", L.t("الرقم $reported أبلغ عنه مستخدمون آخرون على أنه نصب.", "الرقم $reported متبلّغ عنه من مستخدمين تانيين إنه نصب.", "The number $reported was reported by other users as a scam."))
         }
         // 6. a bank that asks you to call a mobile number
-        if (phones.isNotEmpty() && any(text, listOf("البنك", "بنك ", "المصرف", "bank")) && any(text, listOf("اتصل", "كلمنا", "كلم ", "تواصل", "واتساب", "call", "contact", "whatsapp"))) {
+        if (phones.isNotEmpty() && any(text, listOf("البنك", "بنك ", "المصرف", "bank")) && any(text, callWords)) {
             kinds += "bankmobile"
             sigs += Signal("warn", L.t("رسالة باسم بنك تطلب منك الاتصال برقم محمول. البنوك في مصر لها أرقام قصيرة (مثل 19623) مكتوبة على ظهر بطاقتك؛ اتصل بالرقم المكتوب على البطاقة لا بالرقم المرسل.",
                 "رسالة باسم بنك بتقولك كلّم رقم موبايل. البنوك في مصر ليها أرقام قصيرة (زي 19623) مكتوبة على ضهر الكارت؛ كلّم الرقم اللي على الكارت مش الرقم اللي في الرسالة.",
                 "A message in a bank's name asks you to call a mobile number. Banks in Egypt use short numbers (such as 19623) printed on the back of your card; call that number, not the one in the message."))
         }
+        // 6b. "you won, call this mobile to collect"
+        if ("money" !in kinds && phones.isNotEmpty() && any(text, won) && any(text, callWords)) {
+            kinds += "callprize"
+            sigs += Signal("warn", L.t("الرسالة تقول إنك ربحت، وتطلب الاتصال برقم محمول لتستلم. الجوائز الحقيقية لا تُستلم هكذا: بعد المكالمة يطلبون رسومًا أو بيانات بطاقتك. لا تتصل.",
+                "الرسالة بتقولك كسبت وعايزاك تكلّم رقم موبايل علشان تستلم. الجوايز الحقيقية مش بتتسلم كده: بعد المكالمة بيطلبوا رسوم أو بيانات الكارت. متكلمهمش.",
+                "The message says you won and asks you to call a mobile number to collect. Real prizes do not work like this: on the call they ask for fees or your card details. Do not call."))
+        }
+        // 6c. easy daily income, from home or without experience
+        if ("money" !in kinds && any(text, currency) && any(text, earning) && listOf(fromHome, everyDay, noExperience).count { any(text, it) } >= 2) {
+            kinds += "easyjob"
+            sigs += Signal("warn", L.t("الرسالة تعرض دخلًا سهلًا كل يوم من المنزل أو بلا خبرة. يبدأ كثير من عمليات النصب هكذا: يدفعون لك مبلغًا صغيرًا أولًا ثم يطلبون منك إيداع مال. لا تدفع شيئًا لتعمل.",
+                "الرسالة بتعرض دخل سهل كل يوم من البيت أو من غير خبرة. كتير من النصب بيبدأ كده: يدفعولك مبلغ صغير الأول وبعدين يطلبوا منك تحط فلوس. متدفعش حاجة علشان تشتغل.",
+                "The message offers easy daily income from home or without experience. Many scams start this way: they pay you a little first, then ask you to deposit money. Never pay to work."))
+        }
         // 7. guaranteed profits
         // a bank certificate ("شهادة بعائد 27%") is a real fixed return, not this
-        if ("money" !in kinds && "invest" in baits && !any(text, listOf("شهاده", "شهادات", "وديعه", "certificate"))
+        if ("money" !in kinds && ("invest" in baits || any(text, guaranteed)) && !any(text, listOf("شهاده", "شهادات", "وديعه", "certificate"))
             && any(text, listOf("بالميه", "بالمايه", "بالمئه", "%", "مرات", "مضاعف", "تضاعف", "مليونير"))
             && any(text, listOf("استثمار", "استثمر", "تداول", "بيتكوين", "كريبتو", "عملات رقميه", "ذكاء اصطناعي", "خوارزم", "بوت", "invest", "crypto", "trading"))) {
             kinds += "invest"
@@ -185,7 +216,8 @@ object MsgCheck {
         val link = UrlCheck.extract(raw)
         val host = link?.let { runCatching { java.net.URI(if (it.contains("://")) it else "https://$it").host }.getOrNull() }
         val lure = baits.any { it in setOf("prize", "parcel", "fees") } || pressure ||
-            any(text, listOf("حدث بياناتك", "تحديث بياناتك", "تحديث البيانات", "تفعيل حسابك", "استلام الجائزه", "استلام جائزتك", "update your details", "verify your account", "claim your"))
+            any(text, listOf("حدث بياناتك", "تحديث بياناتك", "تحديث البيانات", "تفعيل حسابك", "استلام الجائزه", "استلام جائزتك", "update your details", "verify your account", "claim your")) ||
+            (any(text, notYou) && any(text, taken)) || (any(text, unpaidFine) && any(text, settle))
         if (host != null && lure && !UrlCheck.isOfficial(host)) {
             kinds += "lurelink"
             sigs += Signal("warn", L.t("الرسالة تعدك بجائزة أو شحنة أو تهددك بإيقاف خدمة، ثم ترسلك إلى موقع ليس الموقع الرسمي ($host). هذا شكل أشهر رسائل النصب: لا تفتح الرابط ولا تكتب فيه شيئًا. إن كان الأمر حقيقيًا ستجده في التطبيق الرسمي.",
@@ -243,7 +275,7 @@ object MsgCheck {
         val pay = bt.indices.any { i -> payVerbs.any { v -> bt[i].startsWith(n(v)) } && bt[i] !in notPay && !negated(t, i) }
         val need = bt.any { w -> needVerbs.any { w.startsWith(n(it)) } }
         val amount = any(s, money)
-        return (pay && (amount || any(s, channels))) || (need && amount && any(s, listOf("جنيه", "ريال", "دولار", "درهم", "يورو", "دينار", "الف", "الاف", "تلاف", "egp", "usd")))
+        return (pay && (amount || any(s, channels))) || (need && amount && any(s, currency))
     }
 
     private fun negated(t: List<String>, i: Int) = (maxOf(0, i - 2) until i).any { t[it] in negations || bare(t[it]) in negations } ||
